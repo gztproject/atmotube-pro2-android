@@ -1,0 +1,19 @@
+Atmotube Air connects to your Atmotube PRO 2 air-quality monitor over Bluetooth and shows everything it measures. This is a beta version.
+
+<b>What it shows</b>
+* CO₂, PM1, PM2.5, PM10, VOC, TVOC and NOx, each with an air-quality level
+* Temperature, humidity and pressure
+* Particle counts, typical particle size and battery
+
+<b>What it does</b>
+* Charts for every sensor, from the last hour to the last 30 days
+* Stays connected with the screen off and reconnects by itself, with little battery use
+* Downloads the readings the device recorded while your phone was away
+* Alerts for each pollutant, with levels you can edit
+* Home-screen widget and CSV export
+* Light, dark and wallpaper-color themes
+
+<b>Privacy</b>
+The app has no internet permission, no account, no ads and no tracking. Your readings stay on your phone.
+
+You need an Atmotube PRO 2. This is an unofficial app and is not affiliated with or endorsed by Atmotube.

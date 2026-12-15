@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Atmotube PRO2 example"
+rootProject.name = "atmotube-air"
 include(":app")

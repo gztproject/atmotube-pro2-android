@@ -1,0 +1,8 @@
+First beta.
+
+* All sensors with live values and charts from 1 hour to 30 days
+* Stays connected with the screen off and reconnects by itself
+* Downloads readings the device stored while you were away
+* Alerts no longer repeat when a value hovers around a limit
+* Particle charts are connected lines when the sensor measures in intervals
+* About shows the exact version and how the app was installed

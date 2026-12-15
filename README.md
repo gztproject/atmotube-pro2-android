@@ -1,38 +1,78 @@
-# Atmotube PRO 2 Android Sample App
+# Atmotube Air (for Atmotube PRO 2)
 
-This sample application demonstrates how to interact with Atmotube PRO 2 devices using Android BLE. It provides a reference implementation for scanning, connecting, reading real-time data, and downloading historical data.
+An Android app for the Atmotube PRO 2 air-quality monitor. It shows every sensor live, keeps a
+local history with charts for all of them, stays connected with the screen off, and reconnects by
+itself when the device comes back in range.
+
+It started as a fork of the vendor's BLE sample and a proof of concept; the app id is
+`com.gztproject.atmotube`, so it installs next to either of them.
 
 ## Features
 
-* [Atmotube PRO 2 API](https://support.atmotube.com/en/articles/12714501-atmotube-pro-2-api-documentation) 
-* **Device Scanning**: Scan for nearby Atmotube PRO 2 devices using BLE.
-*   **Connection Management**: Connect and disconnect from devices.
-*   **Real-time Data**: View live readings for:
-    *   TVOC
-    *   Temperature
-    *   Humidity
-    *   Pressure
-    *   PM
-*   **History Download**: Download historical data from the device's flash memory.
-*   **CSV Export**: Export downloaded history to a CSV file, which can be shared via email or other apps.
-*   **Shell Commands**: Send low-level shell commands to the device (e.g., `version app`, `pm status`).
+* **Now**: air-quality score and a tile for every reading (CO₂, PM1, PM2.5, PM10, VOC index,
+  TVOC, NOx index, temperature, humidity, pressure, particle counts and typical size, battery),
+  each with its level and a one-hour sparkline.
+* **Trends**: a chart for every metric over 1 h, 6 h, 24 h, 7 days or 30 days, with min, average
+  and max. Tap or drag a chart to read a value; tap a card for a full-screen view with the
+  level bands.
+* **Background link**: the connection lives in a `connectedDevice` foreground service, so it
+  survives the screen turning off and the app being closed.
+* **Low-power reconnect**: after a link loss Android's Bluetooth controller waits for the device
+  with autoConnect (hardware filtering, no scanning). A short, address-filtered low-power scan
+  runs only every few minutes as a fallback. Optionally restarts after the phone reboots.
+* **Device memory sync**: readings the device recorded while away are downloaded after each
+  reconnect and merged into the charts. Files are only acknowledged on the device once they are
+  stored on the phone.
+* **Alerts** per pollutant from a chosen level, with a 10 % margin so a value hovering around a
+  limit alerts once (CO₂ at 1,500 ppm alerts again only after dropping below 1,350).
+* Editable level bands, a home-screen widget,
+  CSV export, sensor settings (PM interval, GNSS mode) and a shell console.
+* Material 3 design with light, dark and wallpaper-color themes.
 
-## Requirements
+## Install
 
-*   Android Studio Ladybug or newer (recommended).
-*   `minSdk` is set to 29 (Android 10).
+The app is in **beta**. Signed APKs are on the
+[releases page](https://github.com/gztproject/atmotube-pro2-android/releases).
 
-## Setup & Running
+For automatic updates use [Obtainium](https://github.com/ImranR98/Obtainium):
 
-1.  Open the project `atmotube-pro2-android` in Android Studio.
-2.  Sync Gradle project.
-3.  Run the app on a physical Android device (BLE is typically not supported on emulators).
-4.  Grant the required permissions (Location, Bluetooth) when prompted.
+1. On the phone, open **[this link to add Atmotube Air](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.gztproject.atmotube%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fgztproject%2Fatmotube-pro2-android%22%2C%22author%22%3A%22gztproject%22%2C%22name%22%3A%22Atmotube%20Air%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%7D%22%7D)**.
+2. Or add `https://github.com/gztproject/atmotube-pro2-android` by hand and turn on
+   **Include prereleases**, since beta versions are published as pre-releases.
 
-## Key Components
+A debug build installed over USB is signed with a different key. Export your readings
+(Device → Export all as CSV) and uninstall it once before installing a release.
 
-*   **`MainActivity.kt`**: The main entry point. Sets up the UI (Jetpack Compose), handles permissions, and manages the high-level app flow.
-*   **`BleManager.kt`**: Manages BLE operations using Nordic Semiconductor's Android BLE Library. Handles connection, service discovery, and characteristic notifications.
-*   **`DataParser.kt`**: Contains logic for parsing raw byte arrays from BLE characteristics into structured data (`AtmotubeReading`, `HistoryMeasurement`). Implements specific parsing rules for PM data and sensor status flags.
-*   **`HistoryManager.kt`**: Manages the process of listing, downloading, and parsing history files from the device. Handles CSV export formatting.
-*   **`Screens.kt`**: Defines the Jetpack Compose UI screens (`ScanScreen`, `DeviceScreen`).
+The app is not on F-Droid yet; [docs/RELEASING.md](docs/RELEASING.md) says what is missing.
+
+## Building
+
+* Android Studio (recent), or the command line with JDK 21 and the Android SDK (platform 37,
+  build-tools 36).
+* `minSdk` 29 (Android 10).
+
+```bash
+./gradlew :app:assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:testDebugUnitTest
+./gradlew :app:assembleRelease      # unsigned unless a key is configured
+```
+
+Run it on a physical phone; emulators have no Bluetooth LE.
+
+On Android 12 and newer the app asks only for *Nearby devices* (no location) and, on Android 13+,
+for notifications. Android 10 and 11 need location permission for Bluetooth scanning.
+
+## Layout
+
+| Package | What it holds |
+| --- | --- |
+| `ble` | `AtmotubeBleManager` (GATT, notifications, McuMgr shell) and `HistorySync` |
+| `service` | `DeviceController` (link state machine, recording, alerts, widget), `ConnectionService`, `BootReceiver` |
+| `data` | `SampleStore` (SQLite history of every metric) and `AppSettings` |
+| `core` | Packet parsing, metrics, bands and levels, device commands |
+| `ui` | Compose screens, charts, theme |
+| `widget` | Home-screen widget |
+
+API reference: [Atmotube PRO 2 API](https://support.atmotube.com/en/articles/12714501-atmotube-pro-2-api-documentation).
+
+Unofficial app, not affiliated with or endorsed by Atmotube.

@@ -1,0 +1,195 @@
+package com.gztproject.atmotube.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.util.Locale
+import java.util.TimeZone
+
+class DeviceAndWidgetTest {
+    private val locale = Locale.US
+
+    @Test
+    fun pmAndGpsStatusMatchTheOfficialShell() {
+        val pm = parsePmStatus("1 2 1 0")
+        assertEquals(PmSensorState.ON, pm!!.state)
+        assertEquals(PmMode.MIN_15, pm.mode)
+        assertTrue(pm.charging)
+        assertEquals("0", pm.timer)
+        assertEquals(PmMode.MIN_15, parsePmStatus("\npm status 1 2 1 0\n")!!.mode)
+
+        val gps = parseGnssStatus("0 1 10")
+        assertEquals(GnssSensorState.OFF, gps!!.state)
+        assertEquals(GnssMode.TIMER, gps.mode)
+        assertEquals(10, gps.timerMinutes)
+        assertEquals(listOf("1", "1"), pmModeArgs(PmMode.ALWAYS_ON, charging = true).toList())
+        assertEquals(listOf("1"), gnssModeArg(GnssMode.TIMER).toList())
+        assertEquals(listOf("10"), gnssTimerArg(10).toList())
+        assertEquals(10, gnssTimerEditor(GnssStatus(GnssSensorState.ON, GnssMode.TIMER, 0)))
+        assertEquals(15, gnssTimerEditor(GnssStatus(GnssSensorState.ON, GnssMode.TIMER, 15)))
+        assertNull(parsePmStatus("nope"))
+        assertNull(parseGnssStatus("1 9"))
+    }
+
+    @Test
+    fun pmDecodingDoesNotDependOnTheFirmwareVersion() {
+        // Bit 15 set: whole µg/m³. Clear: tenths. Same result before the firmware version is known.
+        assertEquals(25.0, AtmotubeReading.decodePmValue(0x8000 or 25, isNewPmFormat = false), 0.0)
+        assertEquals(25.0, AtmotubeReading.decodePmValue(0x8000 or 25, isNewPmFormat = true), 0.0)
+        assertEquals(12.3, AtmotubeReading.decodePmValue(123, isNewPmFormat = false), 0.0001)
+        assertEquals(12.3, AtmotubeReading.decodePmValue(123, isNewPmFormat = true), 0.0001)
+        // Sentinels still map to "off" and "heating" values.
+        assertTrue(AtmotubeReading.decodePmValue(0xFFFF) in AtmotubeReading.offValues)
+        assertTrue(AtmotubeReading.decodePmValue(0xFFFE) in AtmotubeReading.heatingValues)
+    }
+
+    @Test
+    fun shortPacketsAreRejectedInsteadOfCrashingOrReadingAsZero() {
+        assertNull(AtmotubeReading.parse(ByteArray(10), "AA:BB:CC:DD:EE:FF"))
+        assertNull(AtmotubeReading.parsePm(ByteArray(8)))
+        assertNull(AtmotubeGpsReading.fromBytes(ByteArray(5)))
+    }
+
+    @Test
+    fun historyFileListPutsNewFilesFirst() {
+        assertEquals(
+            listOf("h_new_2", "h_active"),
+            parseHistoryFileList("history get h_active,512;h_new_2,1024;config,10"),
+        )
+        assertTrue(parseHistoryFileList("history get").isEmpty())
+    }
+
+    @Test
+    fun everyMetricHasALevelOrComfortReading() {
+        val cuts = defaultProfile().cuts
+        assertEquals(AirLevel.GOOD, metricLevel(Metric.CO2, 600.0, cuts))
+        assertEquals(AirLevel.POOR, metricLevel(Metric.CO2, 1_800.0, cuts))
+        assertEquals(AirLevel.GOOD, metricLevel(Metric.HUMIDITY, 45.0, cuts))
+        assertEquals(AirLevel.MODERATE, metricLevel(Metric.HUMIDITY, 15.0, cuts))
+        assertEquals(AirLevel.GOOD, metricLevel(Metric.TEMPERATURE, 21.0, cuts))
+        assertEquals(AirLevel.UNKNOWN, metricLevel(Metric.PRESSURE, 1013.0, cuts))
+        assertEquals(AirLevel.UNKNOWN, metricLevel(Metric.CO2, null, cuts))
+        assertEquals("Dry", metricCaption(Metric.HUMIDITY, 20.0, cuts))
+        assertEquals("Normal", metricCaption(Metric.PRESSURE, 1013.0, cuts))
+        // Database columns must stay unique.
+        assertEquals(Metric.entries.size, Metric.entries.map { it.column }.toSet().size)
+        assertEquals(Metric.HUMIDITY, Metric.byColumn("hum"))
+    }
+
+    @Test
+    fun randomStaticAddressesAreRecognised() {
+        assertTrue(isRandomStaticAddress("C4:11:22:33:44:55"))
+        assertTrue(!isRandomStaticAddress("00:11:22:33:44:55"))
+        assertTrue(!isRandomStaticAddress("garbage"))
+    }
+
+    @Test
+    fun aboutNamesTheBuildAndItsSource() {
+        assertEquals("Beta", preReleaseLabel("2.0.0-beta.1"))
+        assertEquals("Rc", preReleaseLabel("2.0.0-rc1"))
+        assertNull(preReleaseLabel("2.0.0"))
+        assertEquals("Obtainium", installSourceLabel("dev.imranr.obtainium.fdroid", null))
+        assertEquals("Computer (adb)", installSourceLabel("com.android.shell", "Shell"))
+        assertEquals("File or computer", installSourceLabel(null, null))
+        assertEquals("My Files", installSourceLabel("com.sec.android.app.myfiles", "My Files"))
+        assertEquals("some.store", installSourceLabel("some.store", null))
+    }
+
+    @Test
+    fun versionMatchesItsChangelog() {
+        // The release workflow and F-Droid both look the changelog up by version code.
+        val gradle = sourceFile("build.gradle.kts").readText()
+        val code = checkNotNull(Regex("versionCode = (\\d+)").find(gradle)).groupValues[1]
+        val changelog = listOf("../", "").map { File("${it}fastlane/metadata/android/en-US/changelogs/$code.txt") }.firstOrNull { it.exists() }
+        assertTrue("changelog for version code $code", changelog != null && changelog.readText().length in 1..500)
+    }
+
+    @Test
+    fun currentPmShowsBeforeTheHourlyAverage() {
+        assertEquals("Live", pmCardFootnote(7.0, null, locale))
+        assertEquals("This hour 4.0", pmCardFootnote(7.0, 4.0, locale))
+        assertNull(pmCardFootnote(65534.0, 4.0, locale))
+
+        val pm = AtmotubePmReading(
+            pm1 = 6.6,
+            pm25 = 7.0,
+            pm10 = 7.0,
+            pm05Particles = 0,
+            pm1Particles = 0,
+            pm25Particles = 0,
+            pm10Particles = 0,
+            typicalParticleSize = 0.6,
+        )
+        val live = widgetLines(setOf(Pollutant.PM25), null, pm, defaultProfile().cuts, hourly = null, locale = locale)
+        assertEquals("7.0 µg/m³", live.single().value)
+        assertTrue(live.single().detail.contains("live"))
+        assertTrue(!live.single().detail.contains("this hour"))
+
+        val settled = widgetLines(
+            setOf(Pollutant.PM25),
+            null,
+            pm,
+            defaultProfile().cuts,
+            HourlyPm(pm1 = null, pm25 = 4.0, pm10 = null),
+            locale = locale,
+        )
+        assertEquals("7.0 µg/m³", settled.single().value)
+        assertTrue(settled.single().detail.contains("this hour 4.0"))
+
+        assertEquals(setOf(Pollutant.PM25, Pollutant.CO2), decodeWidgetSelection(null))
+        assertTrue(decodeWidgetSelection("").isEmpty())
+        assertEquals(setOf(Pollutant.CO2), decodeWidgetSelection(encodeWidgetSelection(setOf(Pollutant.CO2))))
+        assertEquals("Connect to show live readings", widgetFreshness(null, 0L, locale, TimeZone.getTimeZone("UTC")))
+        assertEquals("Live", widgetFreshness(1_000L, 2_000L, locale, TimeZone.getTimeZone("UTC")))
+    }
+
+    @Test
+    fun pmHoldsTheBurstAverageWhileTheSensorIsOff() {
+        val first = pm(6.0, 10.0, 12.0, particles = 40)
+        val second = pm(8.0, 20.0, 16.0, particles = 60)
+        val off = pm(6553.5, 6553.5, 6553.5, particles = 65535)
+        val burst = PmTracker().accept(first).accept(second)
+        val held = burst.accept(off)
+        val frozen = checkNotNull(held.held)
+        assertEquals(15.0, frozen.pm25, 0.001)
+        assertEquals(50, frozen.pm05Particles)
+        val view = held.display(off)
+        assertTrue(view.held)
+        assertEquals(15.0, view.reading!!.pm25, 0.001)
+        val liveAgain = held.accept(pm(1.0, 4.0, 5.0, particles = 10)).display(pm(1.0, 4.0, 5.0, particles = 10))
+        assertEquals(false, liveAgain.held)
+        assertEquals(4.0, liveAgain.reading!!.pm25, 0.001)
+        assertEquals("Last read · tap", pmCardFootnote(15.0, null, locale, held = true, canMeasure = true))
+        assertEquals("Tap to measure", pmCardFootnote(6553.5, null, locale, canMeasure = true))
+        val restored = PmTracker.decode(held.encode())
+        assertEquals(15.0, restored.display(off).reading!!.pm25, 0.001)
+    }
+
+    @Test
+    fun theLinkLivesInAForegroundServiceNotInTheActivity() {
+        val manifest = sourceFile("src/main/AndroidManifest.xml").readText()
+        val service = manifest.substringAfter("<service").substringBefore("/>")
+        assertTrue(service.contains("android:name=\".service.ConnectionService\""))
+        assertTrue(service.contains("android:foregroundServiceType=\"connectedDevice\""))
+        assertTrue(manifest.contains("android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"))
+        assertTrue(manifest.contains("android:name=\".AirApp\""))
+        val activity = sourceFile("src/main/java/com/gztproject/atmotube/MainActivity.kt").readText()
+        assertTrue("the activity must not close the link", !activity.contains("disconnect"))
+    }
+
+    private fun sourceFile(relative: String): File =
+        listOf(File(relative), File("app/$relative")).first { it.exists() }
+
+    private fun pm(pm1: Double, pm25: Double, pm10: Double, particles: Int) = AtmotubePmReading(
+        pm1 = pm1,
+        pm25 = pm25,
+        pm10 = pm10,
+        pm05Particles = particles,
+        pm1Particles = particles,
+        pm25Particles = particles,
+        pm10Particles = particles,
+        typicalParticleSize = 0.6,
+    )
+}
