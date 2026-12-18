@@ -37,6 +37,10 @@ It started as a fork of the vendor's BLE sample and a proof of concept; the app 
 * **Advanced device settings**: reading interval and how it is combined, what the button shows,
   the VOC sensor on or off, how much detail the device's memory keeps, battery health and charge
   cycles, and the particle sensor's fan cleaning.
+* **Firmware update** over Bluetooth, from Atmotube's update server or from a file. The device
+  tries the new firmware once and keeps it only after it has started with it (MCUboot test, then
+  confirm). Asking the server sends the device's MAC address and firmware version to
+  `ota2.atmotube.com`; the app says so first and uses the internet for nothing else.
 * Editable level bands, a home-screen widget,
   CSV export, sensor settings (PM interval, GNSS mode) and a shell console.
 * Material 3 design with light, dark and wallpaper-color themes.

@@ -56,7 +56,7 @@ class ConnectionService : Service() {
     @OptIn(FlowPreview::class)
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val app = application as AirApp
-        if (intent?.action == ACTION_DISCONNECT) {
+        if (intent?.action == ACTION_DISCONNECT && !app.controller.updatingFirmware) {
             app.controller.disconnect()
             stopSelfSafely()
             return START_NOT_STICKY
@@ -164,6 +164,7 @@ class ConnectionService : Service() {
                 val title = if (summary.level == AirLevel.UNKNOWN) name else "${levelLabel(summary.level)} air · $name"
                 title to (parts.joinToString(" · ") + battery)
             }
+            LinkStatus.UPDATING -> name to "Updating firmware. Keep the phone next to the device."
             LinkStatus.CONNECTING -> name to "Connecting…"
             LinkStatus.WAITING -> name to "Waiting for the device to come in range"
             LinkStatus.RECONNECTING -> name to "Connection lost. Reconnecting when the device is in range…"

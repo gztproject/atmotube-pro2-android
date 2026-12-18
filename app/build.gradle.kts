@@ -89,6 +89,8 @@ dependencies {
     implementation(libs.nordic.mcumgr)
 
     testImplementation(libs.junit)
+    // Android ships org.json; plain JVM tests need the real thing.
+    testImplementation("org.json:json:20240303")
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }

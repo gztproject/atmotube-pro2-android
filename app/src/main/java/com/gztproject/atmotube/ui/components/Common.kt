@@ -151,6 +151,7 @@ fun StatusPill(status: LinkStatus, modifier: Modifier = Modifier, trailing: Stri
     val (color, text) = when (status) {
         LinkStatus.CONNECTED -> AirLevel.GOOD.tone() to "Connected"
         LinkStatus.LISTENING -> AirLevel.GOOD.tone() to "Listening"
+        LinkStatus.UPDATING -> scheme.primary to "Updating firmware"
         LinkStatus.CONNECTING -> scheme.primary to "Connecting"
         LinkStatus.WAITING -> scheme.tertiary to "Waiting for device"
         LinkStatus.RECONNECTING -> AirLevel.MODERATE.tone() to "Reconnecting"
@@ -159,7 +160,7 @@ fun StatusPill(status: LinkStatus, modifier: Modifier = Modifier, trailing: Stri
         LinkStatus.DISCONNECTED -> scheme.outline to "Disconnected"
         LinkStatus.NO_DEVICE -> scheme.outline to "No device"
     }
-    val busy = status == LinkStatus.CONNECTING || status == LinkStatus.WAITING || status == LinkStatus.RECONNECTING
+    val busy = status == LinkStatus.UPDATING || status == LinkStatus.CONNECTING || status == LinkStatus.WAITING || status == LinkStatus.RECONNECTING
     val pulse = rememberInfiniteTransition(label = "pulse")
     val alpha by pulse.animateFloat(
         initialValue = 1f,

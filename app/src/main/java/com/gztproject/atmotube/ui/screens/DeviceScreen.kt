@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.AlertDialog
@@ -90,6 +91,7 @@ fun DeviceScreen(
     onOpenConsole: () -> Unit,
     onOpenCalibration: () -> Unit,
     onOpenAdvanced: () -> Unit,
+    onOpenFirmware: () -> Unit,
 ) {
     val controller = vm.controller
     val device by vm.settings.device.collectAsStateWithLifecycle()
@@ -180,6 +182,7 @@ fun DeviceScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     when {
                         device == null -> Button(onClick = onFindDevice) { Text("Find device") }
+                        status == LinkStatus.UPDATING -> Button(onClick = onOpenFirmware) { Text("Show update") }
                         status == LinkStatus.DISCONNECTED || status == LinkStatus.NO_PERMISSION || status == LinkStatus.BLUETOOTH_OFF ->
                             Button(onClick = controller::reconnect, enabled = status == LinkStatus.DISCONNECTED) { Text("Connect") }
                         else -> FilledTonalButton(onClick = controller::disconnect) {
@@ -346,6 +349,15 @@ fun DeviceScreen(
                 trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                 modifier = Modifier.clickable(onClick = onOpenAdvanced),
+            )
+            HorizontalDivider()
+            ListItem(
+                headlineContent = { Text("Firmware update") },
+                supportingContent = { Text("Check for a newer firmware or install one from a file") },
+                leadingContent = { Icon(Icons.Outlined.SystemUpdate, contentDescription = null) },
+                trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
+                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                modifier = Modifier.clickable(onClick = onOpenFirmware),
             )
             HorizontalDivider()
             ListItem(

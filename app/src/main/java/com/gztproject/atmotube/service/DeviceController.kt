@@ -74,6 +74,7 @@ import com.gztproject.atmotube.data.AppSettings
 import com.gztproject.atmotube.data.SampleRow
 import com.gztproject.atmotube.data.SampleSource
 import com.gztproject.atmotube.data.SampleStore
+import com.gztproject.atmotube.ota.FirmwareUpdater
 import com.gztproject.atmotube.widget.AirWidgetProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -108,6 +109,8 @@ enum class LinkStatus {
     CONNECTED,
     /** No connection: the readings come from what the device broadcasts. */
     LISTENING,
+    /** The normal link is closed while new firmware is installed. */
+    UPDATING,
 }
 
 data class HistoryState(
@@ -247,6 +250,26 @@ class DeviceController(
     private var historyJob: Job? = null
     private var lastPruneAt = 0L
     private var pmMeasureJob: Job? = null
+    private var updating = false
+
+    /** Firmware updates. The updater closes the normal link while it installs. */
+    val firmware = FirmwareUpdater(
+        context = context,
+        scope = scope,
+        shell = { command -> ble.execShell(command, quiet = true).takeIf { it.ok }?.output },
+        currentFirmware = { ble.firmwareVersion.value },
+        pauseLink = {
+            updating = true
+            evaluate()
+            settings.device.value?.address?.let { remoteDevice(it) }
+        },
+        resumeLink = {
+            updating = false
+            clockCheckedAt = 0L
+            evaluate()
+        },
+        log = { ble.addLog(it) },
+    )
 
     /** Starts watching Bluetooth and settings. Safe to call more than once. */
     fun start() {
@@ -302,6 +325,7 @@ class DeviceController(
 
     /** Connects to a device picked from the scan list and remembers it. */
     fun connectTo(device: BluetoothDevice, name: String) {
+        if (updating) return
         val switching = settings.device.value?.address?.let { it != device.address } == true
         if (switching) resetForNewDevice()
         restartWith(device)
@@ -312,6 +336,7 @@ class DeviceController(
 
     /** Connects to the saved device again. */
     fun reconnect() {
+        if (updating) return
         val address = settings.device.value?.address ?: return
         // A tap means the user is waiting, so try a direct connection first.
         restartWith(remoteDevice(address))
@@ -334,11 +359,16 @@ class DeviceController(
         _problem.value = null
     }
 
+    /** True while new firmware is being installed; the link is not the user's to change then. */
+    val updatingFirmware: Boolean get() = updating
+
     fun disconnect() {
+        if (updating) return
         settings.setWantConnected(false)
     }
 
     fun forget() {
+        if (updating) return
         settings.setWantConnected(false)
         resetForNewDevice()
         settings.forgetDevice()
@@ -560,6 +590,7 @@ class DeviceController(
         val device = settings.device.value
         when {
             device == null -> goIdle(LinkStatus.NO_DEVICE)
+            updating -> goIdle(LinkStatus.UPDATING)
             !settings.wantConnected.value -> goIdle(LinkStatus.DISCONNECTED)
             adapter == null || !_bluetoothOn.value -> goIdle(LinkStatus.BLUETOOTH_OFF, disconnect = false)
             settings.passiveMode.value -> when {
@@ -716,6 +747,7 @@ class DeviceController(
     }
 
     private fun watchdog() {
+        if (updating) return
         if (!settings.wantConnected.value || settings.device.value == null || !_bluetoothOn.value) return
         val link = ble.link.value
         val idleLink = link is LinkEvent.Idle || link is LinkEvent.Disconnected || link is LinkEvent.FailedToConnect
