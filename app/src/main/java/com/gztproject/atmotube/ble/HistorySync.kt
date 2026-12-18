@@ -2,6 +2,7 @@ package com.gztproject.atmotube.ble
 
 import android.content.Context
 import com.gztproject.atmotube.core.HistoryParser
+import com.gztproject.atmotube.core.keptHistoryFileName
 import com.gztproject.atmotube.core.parseHistoryFileList
 import com.gztproject.atmotube.data.SampleStore
 import com.gztproject.atmotube.data.toRow
@@ -20,7 +21,8 @@ import kotlin.coroutines.resumeWithException
 data class HistoryProgress(val file: Int, val files: Int, val bytes: Int, val totalBytes: Int)
 
 sealed interface HistoryResult {
-    data class Done(val files: Int, val records: Int, val rejected: Int) : HistoryResult
+    /** [kept] counts files saved raw on the phone because some of their records were rejected. */
+    data class Done(val files: Int, val records: Int, val rejected: Int, val kept: Int = 0) : HistoryResult
     data object NothingNew : HistoryResult
     data class Failed(val message: String) : HistoryResult
 }
@@ -30,7 +32,11 @@ sealed interface HistoryResult {
  *
  * Each `/h_new/` file is acknowledged with `history sync` only after its records are stored,
  * so the device never drops data the phone has not kept. `/h_active/` is still being written
- * and is read but not acknowledged. Records with a bad CRC are left out.
+ * and is read but not acknowledged. Records with a bad CRC or a timestamp from before the clock
+ * was set are left out of the store. A file with such records is still acknowledged, since
+ * downloading it again gives the same bytes and the device memory would fill up, but only after
+ * the raw file is saved under `files/history_kept/`, so nothing is lost and it can be parsed
+ * again later. If saving fails, the file is not acknowledged.
  */
 class HistorySync(
     private val context: Context,
@@ -47,6 +53,7 @@ class HistorySync(
         ble.setFastLink(true)
         var stored = 0
         var rejected = 0
+        var kept = 0
         var done = 0
         var lastError: String? = null
         try {
@@ -60,13 +67,28 @@ class HistorySync(
                         local.inputStream().buffered().use { HistoryParser.parseStream(it, isNewPmFormat = true) }
                     }
                     val good = records.filter { it.crcValid && it.timestamp > MIN_PLAUSIBLE_EPOCH_S }
-                    rejected += records.size - good.size
+                    val fileRejected = records.size - good.size
+                    rejected += fileRejected
                     store.insert(good.map { it.toRow() })
                     stored += good.size
                     done++
                     if (name.contains("h_new")) {
-                        val ack = ble.execShell("history", arrayOf("sync", name), quiet = true)
-                        if (!ack.ok) ble.addLog("Could not confirm $name: ${ack.output}", LogLine.Kind.ERROR)
+                        val safeToConfirm = if (fileRejected == 0) {
+                            true
+                        } else {
+                            val saved = keepRaw(local, name)
+                            if (saved) {
+                                kept++
+                                ble.addLog("$name: $fileRejected of ${records.size} records rejected, raw file kept on the phone")
+                            } else {
+                                ble.addLog("$name: $fileRejected records rejected and the raw file could not be kept, not confirming", LogLine.Kind.ERROR)
+                            }
+                            saved
+                        }
+                        if (safeToConfirm) {
+                            val ack = ble.execShell("history", arrayOf("sync", name), quiet = true)
+                            if (!ack.ok) ble.addLog("Could not confirm $name: ${ack.output}", LogLine.Kind.ERROR)
+                        }
                     }
                 } catch (e: Exception) {
                     if (e is kotlinx.coroutines.CancellationException) throw e
@@ -81,7 +103,25 @@ class HistorySync(
         }
         if (done == 0 && lastError != null) return HistoryResult.Failed(lastError)
         ble.addLog("History: $stored records from $done files" + if (rejected > 0) ", $rejected rejected" else "")
-        return HistoryResult.Done(done, stored, rejected)
+        return HistoryResult.Done(done, stored, rejected, kept)
+    }
+
+    /** Copies a downloaded file to app storage, dropping the oldest kept files past the cap. */
+    private suspend fun keepRaw(file: File, remote: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val dir = File(context.filesDir, KEPT_DIR).apply { mkdirs() }
+            val target = File(dir, keptHistoryFileName(remote, System.currentTimeMillis()))
+            file.copyTo(target, overwrite = true)
+            check(target.length() == file.length()) { "short copy" }
+            val all = dir.listFiles()?.sortedBy { it.name }.orEmpty()
+            var total = all.sumOf { it.length() }
+            for (old in all) {
+                if (total <= KEPT_MAX_BYTES || old == target) break
+                total -= old.length()
+                old.delete()
+            }
+            true
+        }.getOrElse { false }
     }
 
     private suspend fun download(
@@ -119,5 +159,7 @@ class HistorySync(
     companion object {
         /** Records stamped before 2020 come from a device whose clock was never set. */
         private const val MIN_PLAUSIBLE_EPOCH_S = 1_577_836_800L
+        private const val KEPT_DIR = "history_kept"
+        private const val KEPT_MAX_BYTES = 20L * 1024 * 1024
     }
 }

@@ -200,7 +200,7 @@ fun DeviceScreen(
                 InfoRow("Last sync", if (lastSync > 0) relativeTime(lastSync) else "Never")
                 val resultText = when (val r = history.lastResult) {
                     is HistoryResult.Done -> "${r.records} readings from ${r.files} file${if (r.files == 1) "" else "s"}" +
-                        if (r.rejected > 0) " (${r.rejected} damaged skipped)" else ""
+                        if (r.rejected > 0) " (${r.rejected} damaged skipped" + (if (r.kept > 0) ", raw data kept)" else ")") else ""
                     HistoryResult.NothingNew -> "Nothing new on the device"
                     is HistoryResult.Failed -> "Failed: ${r.message}"
                     null -> null
