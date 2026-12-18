@@ -8,6 +8,8 @@ import com.gztproject.atmotube.core.HistoryMeasurement
 import com.gztproject.atmotube.core.Metric
 import com.gztproject.atmotube.core.pmValues
 import com.gztproject.atmotube.core.AtmotubePmReading
+import com.gztproject.atmotube.core.Co2Sample
+import com.gztproject.atmotube.core.ExposureBucket
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -182,6 +184,42 @@ class SampleStore(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, D
         }
     }
 
+    /**
+     * Bucket means for the exposure figures, one entry per bucket that has any data. Live and
+     * device-history rows of the same time fall into one bucket, so overlap is not counted twice.
+     */
+    suspend fun exposureBuckets(from: Long, to: Long, bucketMs: Long): List<ExposureBucket> = withContext(Dispatchers.IO) {
+        val sql = "SELECT (ts / $bucketMs) * $bucketMs AS b, AVG(${Metric.PM25.column}), AVG(${Metric.PM10.column}), " +
+            "AVG(${Metric.CO2.column}), AVG((flags >> $MOTION_BIT) & 1) FROM $TABLE " +
+            "WHERE ts >= ? AND ts < ? GROUP BY b ORDER BY b"
+        readableDatabase.rawQuery(sql, arrayOf(from.toString(), to.toString())).use { c ->
+            buildList(c.count) {
+                while (c.moveToNext()) {
+                    add(
+                        ExposureBucket(
+                            start = c.getLong(0),
+                            pm25 = if (c.isNull(1)) null else c.getDouble(1),
+                            pm10 = if (c.isNull(2)) null else c.getDouble(2),
+                            co2 = if (c.isNull(3)) null else c.getDouble(3),
+                            moving = if (c.isNull(4)) null else c.getDouble(4),
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    /** CO2 bucket means in time order, for the ventilation estimate. */
+    suspend fun co2Samples(from: Long, to: Long, bucketMs: Long): List<Co2Sample> = withContext(Dispatchers.IO) {
+        val sql = "SELECT (ts / $bucketMs) * $bucketMs AS b, AVG(${Metric.CO2.column}) FROM $TABLE " +
+            "WHERE ts >= ? AND ts < ? AND ${Metric.CO2.column} IS NOT NULL GROUP BY b ORDER BY b"
+        readableDatabase.rawQuery(sql, arrayOf(from.toString(), to.toString())).use { c ->
+            buildList(c.count) {
+                while (c.moveToNext()) add(Co2Sample(c.getLong(0), Math.round(c.getDouble(1)).toInt()))
+            }
+        }
+    }
+
     suspend fun summary(): StoreSummary = withContext(Dispatchers.IO) {
         readableDatabase.rawQuery(
             "SELECT COUNT(*), MIN(ts), MAX(ts), SUM(src = 1) FROM $TABLE",
@@ -244,6 +282,7 @@ class SampleStore(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, D
         private const val TABLE = "samples"
         const val HOUR_MS = 60L * 60L * 1000L
         const val QUARTER_MS = 15L * 60L * 1000L
+        private const val MOTION_BIT = 12
 
         private fun csvField(text: String): String =
             if (text.contains(',') || text.contains('"')) "\"" + text.replace("\"", "\"\"") + "\"" else text

@@ -15,6 +15,9 @@ It started as a fork of the vendor's BLE sample and a proof of concept; the app 
 * **Trends**: a chart for every metric over 1 h, 6 h, 24 h, 7 days or 30 days, with min, average
   and max. Tap or drag a chart to read a value; tap a card for a full-screen view with the
   level bands.
+* **Insights**: your particle exposure as a time-weighted average against the WHO guidelines,
+  an estimate of the PM2.5 you inhaled, time spent in stale air (CO₂ above 1,000 and 2,000 ppm),
+  and each room's air change rate, measured from how fast CO₂ falls once the room empties.
 * **Background link**: the connection lives in a `connectedDevice` foreground service, so it
   survives the screen turning off and the app being closed.
 * **Low-power reconnect**: after a link loss Android's Bluetooth controller waits for the device

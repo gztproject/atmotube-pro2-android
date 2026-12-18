@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.outlined.Air
 import androidx.compose.material.icons.outlined.Bluetooth
+import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material3.Icon
@@ -38,6 +40,7 @@ import com.gztproject.atmotube.core.Metric
 import com.gztproject.atmotube.ui.screens.CalibrationScreen
 import com.gztproject.atmotube.ui.screens.ConsoleScreen
 import com.gztproject.atmotube.ui.screens.DeviceScreen
+import com.gztproject.atmotube.ui.screens.InsightsScreen
 import com.gztproject.atmotube.ui.screens.MetricDetailScreen
 import com.gztproject.atmotube.ui.screens.NowScreen
 import com.gztproject.atmotube.ui.screens.ScanScreen
@@ -47,6 +50,7 @@ import com.gztproject.atmotube.ui.screens.TrendsScreen
 private enum class Tab(val label: String, val icon: ImageVector, val selectedIcon: ImageVector) {
     NOW("Now", Icons.Outlined.Air, Icons.Filled.Air),
     TRENDS("Trends", Icons.AutoMirrored.Outlined.ShowChart, Icons.AutoMirrored.Filled.ShowChart),
+    INSIGHTS("Insights", Icons.Outlined.Insights, Icons.Filled.Insights),
     DEVICE("Device", Icons.Outlined.Bluetooth, Icons.Filled.Bluetooth),
     SETTINGS("Settings", Icons.Outlined.Settings, Icons.Filled.Settings),
 }
@@ -127,6 +131,7 @@ fun AppRoot(
                             onEnableBluetooth = onEnableBluetooth,
                         )
                         Tab.TRENDS -> TrendsScreen(vm = vm, contentPadding = padding, onOpenMetric = openMetric)
+                        Tab.INSIGHTS -> InsightsScreen(vm = vm, contentPadding = padding)
                         Tab.DEVICE -> DeviceScreen(
                             vm = vm,
                             contentPadding = padding,

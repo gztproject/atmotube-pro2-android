@@ -8,7 +8,16 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.gztproject.atmotube.AirApp
+import com.gztproject.atmotube.core.Co2Sample
+import com.gztproject.atmotube.core.DayExposure
+import com.gztproject.atmotube.core.DecayEvent
+import com.gztproject.atmotube.core.ExposureGuides
+import com.gztproject.atmotube.core.ExposureSummary
 import com.gztproject.atmotube.core.Metric
+import com.gztproject.atmotube.core.dailyExposure
+import com.gztproject.atmotube.core.findDecays
+import com.gztproject.atmotube.core.startOfDay
+import com.gztproject.atmotube.core.summarizeExposure
 import com.gztproject.atmotube.data.SeriesSet
 import com.gztproject.atmotube.data.Stats
 import com.gztproject.atmotube.data.StoreSummary
@@ -49,6 +58,23 @@ data class TrendData(
     val series: SeriesSet,
     val stats: Map<Metric, Stats>,
     val loading: Boolean = false,
+)
+
+enum class ExposureWindow(val label: String, val durationMs: Long) {
+    H24("24 hours", DAY),
+    D7("7 days", 7 * DAY),
+    D30("30 days", 30 * DAY),
+}
+
+data class InsightsData(
+    val window: ExposureWindow,
+    val computedAt: Long,
+    val exposure: ExposureSummary,
+    /** One entry per local day, oldest first. */
+    val days: List<DayExposure>,
+    /** CO2 decays of the last two days, newest first. */
+    val decays: List<DecayEvent>,
+    val latestCo2: Co2Sample?,
 )
 
 data class FoundDevice(
@@ -92,6 +118,36 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         .debounce(200)
         .mapLatest { r -> query(r) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    // ---- Insights --------------------------------------------------------------------------
+
+    private val _exposureWindow = MutableStateFlow(ExposureWindow.H24)
+    val exposureWindow: StateFlow<ExposureWindow> = _exposureWindow.asStateFlow()
+
+    val insights: StateFlow<InsightsData?> = combine(_exposureWindow, store.version) { w, _ -> w }
+        .debounce(300)
+        .mapLatest { window ->
+            val now = System.currentTimeMillis()
+            val bucket = ExposureGuides.BUCKET_MS
+            val zone = java.util.TimeZone.getDefault()
+            val dayFrom = startOfDay(now, zone) - (INSIGHT_DAYS - 1) * DAY - 2 * HOUR // room for a daylight-saving day
+            val from = minOf(now - window.durationMs, dayFrom)
+            val buckets = store.exposureBuckets(from, now + MINUTE, bucket)
+            val co2 = store.co2Samples(now - 2 * DAY, now + MINUTE, MINUTE)
+            InsightsData(
+                window = window,
+                computedAt = now,
+                exposure = summarizeExposure(buckets.filter { it.start >= now - window.durationMs }, bucket, window.durationMs),
+                days = dailyExposure(buckets, bucket, now, INSIGHT_DAYS, zone),
+                decays = findDecays(co2).asReversed(),
+                latestCo2 = co2.lastOrNull(),
+            )
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun setExposureWindow(window: ExposureWindow) {
+        _exposureWindow.value = window
+    }
 
     val storeSummary: StateFlow<StoreSummary?> = store.version
         .debounce(500)
@@ -206,5 +262,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     companion object {
         private const val SCAN_DURATION_MS = 30_000L
+        const val INSIGHT_DAYS = 14
     }
 }
