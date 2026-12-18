@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.gztproject.atmotube.core.BandProfile
+import com.gztproject.atmotube.core.PassiveMode
 import com.gztproject.atmotube.core.Pollutant
 import com.gztproject.atmotube.core.decodeProfile
 import com.gztproject.atmotube.core.decodeWidgetSelection
@@ -30,6 +31,13 @@ class AppSettings(context: Context) {
 
     private val _autoReconnect = MutableStateFlow(prefs.getBoolean(KEY_AUTO_RECONNECT, true))
     val autoReconnect: StateFlow<Boolean> = _autoReconnect.asStateFlow()
+
+    /** Read the device's broadcasts instead of holding a connection. */
+    private val _passiveMode = MutableStateFlow(prefs.getBoolean(KEY_PASSIVE, false))
+    val passiveMode: StateFlow<Boolean> = _passiveMode.asStateFlow()
+
+    private val _passivePeriodS = MutableStateFlow(prefs.getInt(KEY_PASSIVE_PERIOD, PassiveMode.DEFAULT_PERIOD_S))
+    val passivePeriodS: StateFlow<Int> = _passivePeriodS.asStateFlow()
 
     private val _startOnBoot = MutableStateFlow(prefs.getBoolean(KEY_START_ON_BOOT, true))
     val startOnBoot: StateFlow<Boolean> = _startOnBoot.asStateFlow()
@@ -74,6 +82,13 @@ class AppSettings(context: Context) {
 
     fun setWantConnected(value: Boolean) = set(KEY_WANT_CONNECTED, value, _wantConnected)
     fun setAutoReconnect(value: Boolean) = set(KEY_AUTO_RECONNECT, value, _autoReconnect)
+    fun setPassiveMode(value: Boolean) = set(KEY_PASSIVE, value, _passiveMode)
+
+    fun setPassivePeriodS(value: Int) {
+        prefs.edit { putInt(KEY_PASSIVE_PERIOD, value) }
+        _passivePeriodS.value = value
+    }
+
     fun setStartOnBoot(value: Boolean) = set(KEY_START_ON_BOOT, value, _startOnBoot)
     fun setAutoSyncHistory(value: Boolean) = set(KEY_AUTO_SYNC, value, _autoSyncHistory)
     fun setDynamicColor(value: Boolean) = set(KEY_DYNAMIC_COLOR, value, _dynamicColor)
@@ -121,6 +136,8 @@ class AppSettings(context: Context) {
         private const val KEY_NAME = "last_name"
         private const val KEY_WANT_CONNECTED = "want_connected"
         private const val KEY_AUTO_RECONNECT = "auto_reconnect"
+        private const val KEY_PASSIVE = "passive_mode"
+        private const val KEY_PASSIVE_PERIOD = "passive_period_s"
         private const val KEY_START_ON_BOOT = "start_on_boot"
         private const val KEY_AUTO_SYNC = "auto_sync_history"
         private const val KEY_BANDS = "bands"

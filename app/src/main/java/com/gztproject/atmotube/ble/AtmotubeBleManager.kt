@@ -294,6 +294,13 @@ class AtmotubeBleManager(
         }
     }
 
+    /** Firmware version learned from the device's broadcast, when there is no connection to ask. */
+    fun noteFirmware(fw: String) {
+        if (_firmwareVersion.value == fw) return
+        _firmwareVersion.value = fw
+        _isNewPmFormat.value = checkFwNew(PM_NEW_FORMAT_FW.first, PM_NEW_FORMAT_FW.second, PM_NEW_FORMAT_FW.third, fw)
+    }
+
     private fun resetSessionState() {
         _firmwareVersion.value = null
         _isNewPmFormat.value = null

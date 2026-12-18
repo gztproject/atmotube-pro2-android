@@ -121,7 +121,7 @@ class ConnectionService : Service() {
             Intent(this, ConnectionService::class.java).setAction(ACTION_DISCONNECT),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val level = if (status == LinkStatus.CONNECTED && live.hasData) {
+        val level = if ((status == LinkStatus.CONNECTED || status == LinkStatus.LISTENING) && live.hasData) {
             summarize(pollutantValues(live.reading, live.pm), cuts = app.settings.profile.value.cuts).level
         } else {
             AirLevel.UNKNOWN
@@ -147,8 +147,14 @@ class ConnectionService : Service() {
     private fun notificationText(status: LinkStatus, live: LiveSnapshot, app: AirApp): Pair<String, String> {
         val name = app.settings.device.value?.name ?: "Atmotube"
         return when (status) {
-            LinkStatus.CONNECTED -> {
-                if (!live.hasData) return "$name connected" to "Waiting for the first reading…"
+            LinkStatus.CONNECTED, LinkStatus.LISTENING -> {
+                if (!live.hasData) {
+                    return if (status == LinkStatus.LISTENING) {
+                        name to "Listening for the device's broadcasts…"
+                    } else {
+                        "$name connected" to "Waiting for the first reading…"
+                    }
+                }
                 val cuts = app.settings.profile.value.cuts
                 val summary = summarize(pollutantValues(live.reading, live.pm), cuts = cuts)
                 val values = live.values()

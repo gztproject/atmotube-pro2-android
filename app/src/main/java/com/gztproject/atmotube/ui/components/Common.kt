@@ -150,6 +150,7 @@ fun StatusPill(status: LinkStatus, modifier: Modifier = Modifier, trailing: Stri
     val scheme = MaterialTheme.colorScheme
     val (color, text) = when (status) {
         LinkStatus.CONNECTED -> AirLevel.GOOD.tone() to "Connected"
+        LinkStatus.LISTENING -> AirLevel.GOOD.tone() to "Listening"
         LinkStatus.CONNECTING -> scheme.primary to "Connecting"
         LinkStatus.WAITING -> scheme.tertiary to "Waiting for device"
         LinkStatus.RECONNECTING -> AirLevel.MODERATE.tone() to "Reconnecting"

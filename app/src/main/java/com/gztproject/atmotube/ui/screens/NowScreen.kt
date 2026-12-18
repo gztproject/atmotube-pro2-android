@@ -56,6 +56,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gztproject.atmotube.core.AirLevel
 import com.gztproject.atmotube.core.LiveSnapshot
 import com.gztproject.atmotube.core.Metric
+import com.gztproject.atmotube.core.PassiveMode
 import com.gztproject.atmotube.core.SensorState
 import com.gztproject.atmotube.core.errorLabels
 import com.gztproject.atmotube.core.gpsHasFix
@@ -115,6 +116,9 @@ fun NowScreen(
     val values = live.values()
     val cuts = profile.cuts
     val connected = status == LinkStatus.CONNECTED
+    val listening = status == LinkStatus.LISTENING
+    val passivePeriod by vm.settings.passivePeriodS.collectAsStateWithLifecycle()
+    val freshMs = if (listening) PassiveMode.freshMs(passivePeriod) else 30_000L
     val summary = summarize(pollutantValues(live.reading, live.pm), locale, cuts)
 
     LazyColumn(
@@ -136,7 +140,7 @@ fun NowScreen(
                     )
                     Spacer(Modifier.height(6.dp))
                     val battery = values[Metric.BATTERY]?.let { "${it.toInt()}%" + if (live.charging) " ⚡" else "" }
-                    StatusPill(status, trailing = if (connected) battery else null)
+                    StatusPill(status, trailing = if (connected || listening) battery else null)
                 }
             }
         }
@@ -166,6 +170,14 @@ fun NowScreen(
                         problem ?: "Readings below are the last ones received.",
                         icon = Icons.Outlined.BluetoothDisabled,
                     ) { FilledTonalButton(onClick = { vm.controller.reconnect() }) { Text("Connect") } }
+                    LinkStatus.LISTENING -> if (now - live.updatedAt > LISTEN_QUIET_MS) {
+                        NoticeCard(
+                            if (live.updatedAt == 0L) "Nothing heard yet" else "The device has gone quiet",
+                            "Listen-only mode reads what the Atmotube broadcasts. It needs firmware 3.1.0 or newer, " +
+                                "and the device may stop broadcasting while another phone or app is connected to it.",
+                            icon = Icons.AutoMirrored.Outlined.BluetoothSearching,
+                        ) { TextButton(onClick = { vm.settings.setPassiveMode(false) }) { Text("Connect instead") } }
+                    }
                     else -> Unit
                 }
                 if (history.syncing) {
@@ -188,7 +200,7 @@ fun NowScreen(
         }
 
         item {
-            HeroCard(summary.level, summary.title, summary.detail, live, now, connected, Modifier.padding(top = 12.dp))
+            HeroCard(summary.level, summary.title, summary.detail, live, now, connected || listening, freshMs, Modifier.padding(top = 12.dp))
         }
 
         item { SectionHeader("Air quality") }
@@ -297,6 +309,7 @@ private fun HeroCard(
     live: LiveSnapshot,
     now: Long,
     connected: Boolean,
+    freshMs: Long,
     modifier: Modifier = Modifier,
 ) {
     val container by animateColorAsState(level.container(), label = "hero")
@@ -333,7 +346,7 @@ private fun HeroCard(
                     Spacer(Modifier.height(10.dp))
                     val updated = when {
                         live.updatedAt == 0L -> if (connected) "Waiting for the first reading" else "No readings yet"
-                        connected && now - live.updatedAt < 30_000 -> "Live"
+                        connected && now - live.updatedAt < freshMs -> "Live"
                         else -> "Updated ${relativeTime(live.updatedAt, now)}"
                     }
                     LevelChip(if (connected && updated == "Live") AirLevel.GOOD else AirLevel.UNKNOWN, updated)
@@ -507,3 +520,6 @@ private fun stateCaption(state: SensorState): String = when (state) {
     SensorState.HEATING -> "Warming up"
     else -> "No reading"
 }
+
+/** In listen-only mode, how long without a broadcast before the screen says so. */
+private const val LISTEN_QUIET_MS = 10L * 60L * 1000L

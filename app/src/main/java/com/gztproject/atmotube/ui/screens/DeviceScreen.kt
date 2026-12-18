@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gztproject.atmotube.ble.HistoryResult
 import com.gztproject.atmotube.core.GnssMode
+import com.gztproject.atmotube.core.PassiveMode
 import com.gztproject.atmotube.core.batteryLabel
 import com.gztproject.atmotube.core.gnssModeChoices
 import com.gztproject.atmotube.core.gnssTimerEditor
@@ -103,6 +104,9 @@ fun DeviceScreen(
     val scope = rememberCoroutineScope()
     var confirmForget by remember { mutableStateOf(false) }
     val connected = status == LinkStatus.CONNECTED
+    val passive by vm.settings.passiveMode.collectAsStateWithLifecycle()
+    val passivePeriod by vm.settings.passivePeriodS.collectAsStateWithLifecycle()
+    val lastHeard by controller.lastHeardAt.collectAsStateWithLifecycle()
     val locale = appLocale()
 
     LaunchedEffect(connected) {
@@ -160,6 +164,7 @@ fun DeviceScreen(
                 StatusPill(status)
                 Spacer(Modifier.height(14.dp))
                 InfoRow("Firmware", firmware ?: if (connected) "Reading…" else "—")
+                if (passive) InfoRow("Last broadcast", if (lastHeard > 0) relativeTime(lastHeard) else "Nothing heard yet")
                 InfoRow(
                     "Battery",
                     live.reading?.let { batteryLabel(it.batteryLevel, it.errorFlags) } ?: "—",
@@ -175,7 +180,9 @@ fun DeviceScreen(
                         device == null -> Button(onClick = onFindDevice) { Text("Find device") }
                         status == LinkStatus.DISCONNECTED || status == LinkStatus.NO_PERMISSION || status == LinkStatus.BLUETOOTH_OFF ->
                             Button(onClick = controller::reconnect, enabled = status == LinkStatus.DISCONNECTED) { Text("Connect") }
-                        else -> FilledTonalButton(onClick = controller::disconnect) { Text("Disconnect") }
+                        else -> FilledTonalButton(onClick = controller::disconnect) {
+                            Text(if (status == LinkStatus.LISTENING) "Stop listening" else "Disconnect")
+                        }
                     }
                     if (device != null) {
                         OutlinedButton(onClick = onFindDevice) {
@@ -184,6 +191,52 @@ fun DeviceScreen(
                             Text("Switch")
                         }
                         TextButton(onClick = { confirmForget = true }) { Text("Forget") }
+                    }
+                }
+            }
+        }
+
+        // ---- Link mode ----
+        if (device != null) {
+            SectionHeader("How the phone gets readings")
+            SettingsCard {
+                Column(Modifier.padding(16.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = !passive, onClick = { vm.settings.setPassiveMode(false) }, label = { Text("Connected") })
+                        FilterChip(selected = passive, onClick = { vm.settings.setPassiveMode(true) }, label = { Text("Listen only") })
+                    }
+                    Text(
+                        if (passive) {
+                            "No connection is held. The phone picks up the readings the Atmotube broadcasts. " +
+                                "Needs firmware 3.1.0 or newer. " +
+                                "No particle counts, no GPS, and device settings, memory sync and calibration need Connected."
+                        } else {
+                            "A Bluetooth connection is held. Readings arrive every second, with particle counts and GPS, " +
+                                "and device settings, memory sync and calibration work."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                    if (passive) {
+                        Spacer(Modifier.height(12.dp))
+                        Text("Listen", style = MaterialTheme.typography.titleSmall)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PassiveMode.PERIODS_S.forEach { seconds ->
+                                FilterChip(
+                                    selected = passivePeriod == seconds,
+                                    onClick = { vm.settings.setPassivePeriodS(seconds) },
+                                    label = { Text(PassiveMode.periodLabel(seconds)) },
+                                )
+                            }
+                        }
+                        Text(
+                            "Listening less often uses less of the phone's battery. Every 5 minutes is too coarse for the " +
+                                "ventilation meter. While the phone sleeps deeply, looks can come later than set.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
                     }
                 }
             }
@@ -317,12 +370,17 @@ private fun SensorSettings(vm: AppViewModel, connected: Boolean) {
     val controller = vm.controller
     val config by controller.config.collectAsStateWithLifecycle()
     val pmMeasuring by controller.pmMeasuring.collectAsStateWithLifecycle()
+    val passive by vm.settings.passiveMode.collectAsStateWithLifecycle()
 
     SettingsCard {
         Column(Modifier.padding(16.dp)) {
             if (!connected) {
                 Text(
-                    "Connect to the device to change how often its sensors run.",
+                    if (passive) {
+                        "Sensor settings need a connection. Switch to Connected above to change them."
+                    } else {
+                        "Connect to the device to change how often its sensors run."
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

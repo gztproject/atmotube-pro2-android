@@ -25,12 +25,14 @@ import com.gztproject.atmotube.core.Co2Sample
 import com.gztproject.atmotube.core.climateOffsetArgs
 import com.gztproject.atmotube.core.co2CalibrationArgs
 import com.gztproject.atmotube.core.isShellOk
+import com.gztproject.atmotube.core.parseAdvertisement
 import com.gztproject.atmotube.core.parseClimateOffsets
 import com.gztproject.atmotube.core.GnssMode
 import com.gztproject.atmotube.core.GnssStatus
 import com.gztproject.atmotube.core.HourlyPm
 import com.gztproject.atmotube.core.LiveSnapshot
 import com.gztproject.atmotube.core.Metric
+import com.gztproject.atmotube.core.PassiveMode
 import com.gztproject.atmotube.core.PmMode
 import com.gztproject.atmotube.core.PmStatus
 import com.gztproject.atmotube.core.PmTracker
@@ -90,6 +92,8 @@ enum class LinkStatus {
     /** The link dropped; Android restores it as soon as the device is reachable. */
     RECONNECTING,
     CONNECTED,
+    /** No connection: the readings come from what the device broadcasts. */
+    LISTENING,
 }
 
 data class HistoryState(
@@ -133,6 +137,10 @@ data class CalibrationState(
  *  - As a fallback, a short low-power scan filtered to the device's address runs every few
  *    minutes. If it sees the device advertising while auto-connect is still waiting, the app
  *    connects directly. This covers phones whose Bluetooth stack forgot the address type.
+ *
+ * In listen-only mode there is no connection at all. A scan filtered to the device's address
+ * reads the values it broadcasts (firmware 3.1.0 and up) and feeds them down the same path as
+ * a connected device's packets. Device settings, history sync and calibration need a connection.
  */
 class DeviceController(
     private val context: Context,
@@ -183,7 +191,7 @@ class DeviceController(
     val firmwareVersion get() = ble.firmwareVersion
     val log get() = ble.log
 
-    private enum class Phase { OFF, DIRECT, WAITING, LINKED, LINK_LOST }
+    private enum class Phase { OFF, DIRECT, WAITING, LINKED, LINK_LOST, LISTENING }
 
     private var phase = Phase.OFF
     private var pendingUserDevice: BluetoothDevice? = null
@@ -222,7 +230,9 @@ class DeviceController(
             }
         }
         scope.launch {
-            combine(settings.device, settings.wantConnected, settings.autoReconnect, _bluetoothOn) { d, w, a, b -> listOf(d, w, a, b) }
+            combine(settings.device, settings.wantConnected, settings.autoReconnect, _bluetoothOn, settings.passiveMode) { d, w, a, b, p ->
+                listOf(d, w, a, b, p)
+            }
                 .distinctUntilChanged()
                 .collect { evaluate() }
         }
@@ -245,6 +255,12 @@ class DeviceController(
         }
         // Shortening the retention applies right away.
         scope.launch { settings.retentionDays.drop(1).collect { pruneOldSamples() } }
+        // A new listening period starts with the next look.
+        scope.launch {
+            settings.passivePeriodS.drop(1).collect {
+                if (phase == Phase.LISTENING) settings.device.value?.address?.let { startListening(it) }
+            }
+        }
     }
 
     // ---- User actions -------------------------------------------------------------------------
@@ -272,9 +288,11 @@ class DeviceController(
     private fun restartWith(device: BluetoothDevice?) {
         reconnectJob?.cancel()
         stopFallbackScan()
+        stopListening()
         if (phase != Phase.OFF) {
+            val linked = phase != Phase.LISTENING
             phase = Phase.OFF
-            ble.disconnectNow()
+            if (linked) ble.disconnectNow()
         }
         pendingUserDevice = device
         backoffStep = 0
@@ -429,9 +447,20 @@ class DeviceController(
             device == null -> goIdle(LinkStatus.NO_DEVICE)
             !settings.wantConnected.value -> goIdle(LinkStatus.DISCONNECTED)
             adapter == null || !_bluetoothOn.value -> goIdle(LinkStatus.BLUETOOTH_OFF, disconnect = false)
+            settings.passiveMode.value -> when {
+                !hasScanPermission() -> goIdle(LinkStatus.NO_PERMISSION)
+                phase == Phase.LISTENING -> publishStatus()
+                else -> startListening(device.address)
+            }
             !hasConnectPermission() -> goIdle(LinkStatus.NO_PERMISSION)
             else -> when (phase) {
                 Phase.OFF -> startConnecting(device.address)
+                Phase.LISTENING -> {
+                    stopListening()
+                    phase = Phase.OFF
+                    recorderFlushAsync()
+                    startConnecting(device.address)
+                }
                 Phase.DIRECT, Phase.WAITING, Phase.LINKED, Phase.LINK_LOST -> publishStatus()
             }
         }
@@ -440,10 +469,12 @@ class DeviceController(
     private fun goIdle(status: LinkStatus, disconnect: Boolean = true) {
         reconnectJob?.cancel()
         stopFallbackScan()
+        stopListening()
         val wasActive = phase != Phase.OFF
+        val wasLinked = wasActive && phase != Phase.LISTENING
         phase = Phase.OFF
         pendingUserDevice = null
-        if (disconnect && wasActive) ble.disconnectNow()
+        if (disconnect && wasLinked) ble.disconnectNow()
         if (wasActive) recorderFlushAsync()
         _connectedSince.value = null
         _pmMeasuring.value = false
@@ -474,12 +505,12 @@ class DeviceController(
         when (event) {
             LinkEvent.Idle -> Unit
             LinkEvent.Connecting, LinkEvent.Connected -> {
-                if (phase == Phase.OFF) return
+                if (phase == Phase.OFF || phase == Phase.LISTENING) return
                 if (phase == Phase.WAITING) stopFallbackScan()
                 publishStatus(connecting = true)
             }
             LinkEvent.Ready -> {
-                if (phase == Phase.OFF) {
+                if (phase == Phase.OFF || phase == Phase.LISTENING) {
                     // A connection the user no longer wants (disconnect raced the link coming up).
                     ble.disconnectNow()
                     return
@@ -515,7 +546,7 @@ class DeviceController(
         recorderFlushAsync()
         // REASON_SUCCESS only follows a disconnect this app asked for: the user's, or cancelling a
         // background wait to connect directly. Either way the next step is already in motion.
-        if (reason == ConnectionObserver.REASON_SUCCESS || phase == Phase.OFF) return
+        if (reason == ConnectionObserver.REASON_SUCCESS || phase == Phase.OFF || phase == Phase.LISTENING) return
 
         // With auto-connect on, the Nordic manager keeps the connection open after a link loss
         // or a disconnect from the device side, and Android reconnects when it can.
@@ -538,7 +569,7 @@ class DeviceController(
     }
 
     private fun onFailed(reason: Int) {
-        if (phase == Phase.OFF) return
+        if (phase == Phase.OFF || phase == Phase.LISTENING) return
         if (reason == ConnectionObserver.REASON_NOT_SUPPORTED) {
             _problem.value = "This device is not an Atmotube PRO 2"
             settings.setWantConnected(false)
@@ -589,6 +620,119 @@ class DeviceController(
             Phase.DIRECT -> LinkStatus.CONNECTING
             Phase.WAITING -> if (connecting) LinkStatus.CONNECTING else LinkStatus.WAITING
             Phase.LINK_LOST -> if (connecting) LinkStatus.CONNECTING else LinkStatus.RECONNECTING
+            Phase.LISTENING -> LinkStatus.LISTENING
+        }
+    }
+
+    // ---- Listening without a connection ------------------------------------------------------
+
+    private var listenJob: Job? = null
+    private var listenScanning = false
+    private var heardAt = 0L
+    private var advertHandledAt = 0L
+
+    private val _lastHeardAt = MutableStateFlow(0L)
+    /** When the device's broadcast was last received in listen-only mode, or 0. */
+    val lastHeardAt: StateFlow<Long> = _lastHeardAt.asStateFlow()
+
+    private val listenCallback = object : ScanCallback() {
+        override fun onScanResult(callbackType: Int, result: ScanResult) = onAdvert(result)
+        override fun onBatchScanResults(results: MutableList<ScanResult>) = results.forEach { onAdvert(it) }
+        override fun onScanFailed(errorCode: Int) {
+            listenScanning = false
+            ble.addLog("Listening scan failed (error $errorCode)", LogLine.Kind.ERROR)
+        }
+    }
+
+    /**
+     * Drops any connection and reads the device's broadcasts instead.
+     *
+     * With a period, each look scans until the device is heard, then the radio rests until the
+     * next one. Without, the scan stays on; Android turns a scan that runs past half an hour into
+     * a passive one that reports nothing, so it is restarted before that.
+     */
+    private fun startListening(address: String) {
+        reconnectJob?.cancel()
+        stopFallbackScan()
+        stopListening()
+        if (phase != Phase.OFF && phase != Phase.LISTENING) {
+            ble.disconnectNow()
+            recorderFlushAsync()
+        }
+        historyJob?.cancel()
+        pendingUserDevice = null
+        phase = Phase.LISTENING
+        backoffStep = 0
+        _connectedSince.value = null
+        _pmMeasuring.value = false
+        _config.value = DeviceConfigState()
+        _history.update { it.copy(syncing = false, progress = null) }
+        _problem.value = null
+        publishStatus()
+        ble.addLog("Listening for broadcasts, no connection")
+
+        val periodMs = settings.passivePeriodS.value * 1000L
+        listenJob = scope.launch {
+            while (isActive && phase == Phase.LISTENING) {
+                val startedAt = System.currentTimeMillis()
+                heardAt = 0L
+                startListenScan(address, continuous = periodMs <= 0L)
+                val limit = if (periodMs <= 0L) LISTEN_RESTART_MS else LISTEN_WINDOW_MS
+                while (isActive && listenScanning && System.currentTimeMillis() - startedAt < limit) {
+                    if (periodMs > 0L && heardAt >= startedAt) break
+                    delay(500)
+                }
+                stopListenScan()
+                // Android refuses an app that starts more than five scans in thirty seconds.
+                val rest = (periodMs - (System.currentTimeMillis() - startedAt)).coerceAtLeast(LISTEN_MIN_REST_MS)
+                delay(rest)
+            }
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun startListenScan(address: String, continuous: Boolean) {
+        if (listenScanning || !hasScanPermission()) return
+        val scanSettings = ScanSettings.Builder()
+            // A short look can afford a wider scan window; a scan that never stops cannot.
+            .setScanMode(if (continuous) ScanSettings.SCAN_MODE_LOW_POWER else ScanSettings.SCAN_MODE_BALANCED)
+            .setReportDelay(0)
+            .build()
+        val filters = listOf(ScanFilter.Builder().setDeviceAddress(address).build())
+        runCatching {
+            BluetoothLeScannerCompat.getScanner().startScan(filters, scanSettings, listenCallback)
+            listenScanning = true
+        }.onFailure { ble.addLog("Could not start listening: ${it.message}", LogLine.Kind.ERROR) }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun stopListenScan() {
+        if (!listenScanning) return
+        listenScanning = false
+        runCatching { BluetoothLeScannerCompat.getScanner().stopScan(listenCallback) }
+    }
+
+    private fun stopListening() {
+        listenJob?.cancel()
+        listenJob = null
+        stopListenScan()
+    }
+
+    private fun onAdvert(result: ScanResult) {
+        if (phase != Phase.LISTENING) return
+        if (result.device.address != settings.device.value?.address) return
+        val manufacturerData = result.scanRecord?.manufacturerSpecificData ?: return
+        val now = System.currentTimeMillis()
+        if (now - advertHandledAt < ADVERT_MIN_INTERVAL_MS) return
+        for (i in 0 until manufacturerData.size()) {
+            val advert = parseAdvertisement(manufacturerData.valueAt(i) ?: continue, result.device.address) ?: continue
+            advertHandledAt = now
+            heardAt = now
+            _lastHeardAt.value = now
+            ble.noteFirmware(advert.firmware)
+            onData(advert.reading)
+            onPm(advert.pm)
+            return
         }
     }
 
@@ -897,5 +1041,9 @@ class DeviceController(
         private const val FALLBACK_PERIOD_FIRST_MS = 60_000L
         private const val FALLBACK_PERIOD_MS = 5L * 60L * 1000L
         private const val DIRECT_STALL_MS = 90_000L
+        private const val LISTEN_WINDOW_MS = 20_000L
+        private const val LISTEN_RESTART_MS = 25L * 60L * 1000L
+        private const val LISTEN_MIN_REST_MS = 7_000L
+        private const val ADVERT_MIN_INTERVAL_MS = 2_000L
     }
 }

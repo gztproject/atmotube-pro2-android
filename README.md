@@ -23,6 +23,9 @@ It started as a fork of the vendor's BLE sample and a proof of concept; the app 
 * **Low-power reconnect**: after a link loss Android's Bluetooth controller waits for the device
   with autoConnect (hardware filtering, no scanning). A short, address-filtered low-power scan
   runs only every few minutes as a fallback. Optionally restarts after the phone reboots.
+* **Listen only**: instead of holding a connection, the phone can read the values the device
+  broadcasts (firmware 3.1.0 and up), continuously or once every minute or five. Device
+  settings, memory sync and calibration need a connection.
 * **Device memory sync**: readings the device recorded while away are downloaded after each
   reconnect and merged into the charts. Files are only acknowledged on the device once they are
   stored on the phone.
