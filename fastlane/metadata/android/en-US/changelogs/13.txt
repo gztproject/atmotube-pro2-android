@@ -1,0 +1,7 @@
+Third beta.
+
+* Insights tab: particle exposure against WHO guidelines, time in stale air, room ventilation rate, and your GPS path coloured by PM2.5
+* Listen-only mode: readings from the device's broadcasts, without a connection
+* Advanced device settings: interval, button, VOC sensor, battery health
+* Firmware update over Bluetooth (new: internet permission, used only when you ask)
+* Optional Home Assistant bridge over MQTT
