@@ -59,6 +59,7 @@ import com.gztproject.atmotube.core.deviceTimeArgs
 import com.gztproject.atmotube.core.parseDeviceTime
 import com.gztproject.atmotube.core.encodeWidgetLines
 import com.gztproject.atmotube.core.gnssModeArg
+import com.gztproject.atmotube.core.gpsHasFix
 import com.gztproject.atmotube.core.gnssTimerArg
 import com.gztproject.atmotube.core.gnssTimerEditor
 import com.gztproject.atmotube.core.parseGnssStatus
@@ -287,7 +288,13 @@ class DeviceController(
         scope.launch { ble.link.collect { onLink(it) } }
         scope.launch { ble.dataPackets.collect { onData(it) } }
         scope.launch { ble.pmPackets.collect { onPm(it) } }
-        scope.launch { ble.gpsPackets.collect { gps -> _live.update { it.copy(gps = gps, updatedAt = System.currentTimeMillis()) } } }
+        scope.launch {
+            ble.gpsPackets.collect { gps ->
+                // A position with a fix is stored with the sample, for the exposure map.
+                if (gpsHasFix(gps)) recorder.position(gps.latitude, gps.longitude)
+                _live.update { it.copy(gps = gps, updatedAt = System.currentTimeMillis()) }
+            }
+        }
         scope.launch {
             ble.historyReady.collect {
                 _history.update { it.copy(pending = true) }
@@ -1160,6 +1167,15 @@ class DeviceController(
         private val counts = HashMap<Metric, Int>()
         private var lastAt = 0L
         private var flags: Int? = null
+        private var latitude: Double? = null
+        private var longitude: Double? = null
+
+        /** The newest position; it goes into the next row and is not carried further. */
+        @Synchronized
+        fun position(lat: Double, lon: Double) {
+            latitude = lat
+            longitude = lon
+        }
 
         @Synchronized
         fun add(at: Long, values: Map<Metric, Double?>, newFlags: Int?) {
@@ -1176,9 +1192,11 @@ class DeviceController(
         fun flush(): SampleRow? {
             if (counts.isEmpty()) return null
             val values = counts.mapValues { (metric, count) -> sums.getValue(metric) / count }
-            val row = SampleRow(lastAt, SampleSource.LIVE, values, flags)
+            val row = SampleRow(lastAt, SampleSource.LIVE, values, flags, latitude, longitude)
             sums.clear()
             counts.clear()
+            latitude = null
+            longitude = null
             return row
         }
     }

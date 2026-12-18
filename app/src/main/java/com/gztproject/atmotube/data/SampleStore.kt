@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import com.gztproject.atmotube.core.HistoryMeasurement
 import com.gztproject.atmotube.core.Metric
+import com.gztproject.atmotube.core.TrackPoint
 import com.gztproject.atmotube.core.pmValues
 import com.gztproject.atmotube.core.AtmotubePmReading
 import com.gztproject.atmotube.core.Co2Sample
@@ -216,6 +217,27 @@ class SampleStore(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, D
         readableDatabase.rawQuery(sql, arrayOf(from.toString(), to.toString())).use { c ->
             buildList(c.count) {
                 while (c.moveToNext()) add(Co2Sample(c.getLong(0), Math.round(c.getDouble(1)).toInt()))
+            }
+        }
+    }
+
+    /** Where the device was, one point per bucket that has a position, in time order. */
+    suspend fun track(from: Long, to: Long, bucketMs: Long): List<TrackPoint> = withContext(Dispatchers.IO) {
+        val sql = "SELECT (ts / $bucketMs) * $bucketMs AS b, AVG(lat), AVG(lon), AVG(${Metric.PM25.column}), AVG(${Metric.CO2.column}) " +
+            "FROM $TABLE WHERE ts >= ? AND ts < ? AND lat IS NOT NULL AND lon IS NOT NULL GROUP BY b ORDER BY b"
+        readableDatabase.rawQuery(sql, arrayOf(from.toString(), to.toString())).use { c ->
+            buildList(c.count) {
+                while (c.moveToNext()) {
+                    add(
+                        TrackPoint(
+                            at = c.getLong(0),
+                            latitude = c.getDouble(1),
+                            longitude = c.getDouble(2),
+                            pm25 = if (c.isNull(3)) null else c.getDouble(3),
+                            co2 = if (c.isNull(4)) null else c.getDouble(4),
+                        ),
+                    )
+                }
             }
         }
     }

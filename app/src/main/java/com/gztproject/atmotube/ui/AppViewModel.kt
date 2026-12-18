@@ -14,6 +14,8 @@ import com.gztproject.atmotube.core.DecayEvent
 import com.gztproject.atmotube.core.ExposureGuides
 import com.gztproject.atmotube.core.ExposureSummary
 import com.gztproject.atmotube.core.Metric
+import com.gztproject.atmotube.core.Track
+import com.gztproject.atmotube.core.TrackPoint
 import com.gztproject.atmotube.core.dailyExposure
 import com.gztproject.atmotube.core.findDecays
 import com.gztproject.atmotube.core.startOfDay
@@ -35,6 +37,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import no.nordicsemi.android.support.v18.scanner.BluetoothLeScannerCompat
 import no.nordicsemi.android.support.v18.scanner.ScanCallback
 import no.nordicsemi.android.support.v18.scanner.ScanResult
@@ -75,6 +78,8 @@ data class InsightsData(
     /** CO2 decays of the last two days, newest first. */
     val decays: List<DecayEvent>,
     val latestCo2: Co2Sample?,
+    /** Where the device was in the window, one point a minute. */
+    val track: List<TrackPoint>,
 )
 
 data class FoundDevice(
@@ -142,6 +147,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 days = dailyExposure(buckets, bucket, now, INSIGHT_DAYS, zone),
                 decays = findDecays(co2).asReversed(),
                 latestCo2 = co2.lastOrNull(),
+                track = store.track(now - window.durationMs, now + MINUTE, Track.BUCKET_MS),
             )
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -184,6 +190,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (rows == 0) return null
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         return uri to rows
+    }
+
+    /** Writes the path of [window] to a shareable GPX file, or returns null when there is none. */
+    suspend fun exportGpx(window: ExposureWindow): Uri? {
+        val context = getApplication<Application>()
+        val now = System.currentTimeMillis()
+        val points = store.track(now - window.durationMs, now + MINUTE, Track.BUCKET_MS)
+        if (points.isEmpty()) return null
+        val dir = File(context.cacheDir, "exports").apply { mkdirs() }
+        dir.listFiles()?.forEach { it.delete() }
+        val file = File(dir, "atmotube_${java.text.SimpleDateFormat("yyyyMMdd_HHmm", java.util.Locale.US).format(now)}.gpx")
+        withContext(kotlinx.coroutines.Dispatchers.IO) { file.writeText(Track.gpx(points, "Atmotube, last ${window.label}")) }
+        return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
     }
 
     fun clearData() {

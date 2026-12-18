@@ -43,6 +43,8 @@ It started as a fork of the vendor's BLE sample and a proof of concept; the app 
   `ota2.atmotube.com`; the app says so first and uses the internet for nothing else.
 * **Home Assistant**: optionally publishes the readings to your MQTT broker, with discovery
   messages so Home Assistant adds the device and its sensors by itself.
+* **Exposure map**: the path the device's GPS recorded, drawn with north up and coloured by the
+  PM2.5 measured along it. No street map underneath; the path exports as GPX for a map app.
 * Editable level bands, a home-screen widget,
   CSV export, sensor settings (PM interval, GNSS mode) and a shell console.
 * Material 3 design with light, dark and wallpaper-color themes.

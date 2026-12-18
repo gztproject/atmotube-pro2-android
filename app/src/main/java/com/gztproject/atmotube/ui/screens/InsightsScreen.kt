@@ -1,5 +1,8 @@
 package com.gztproject.atmotube.ui.screens
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,21 +18,34 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gztproject.atmotube.core.AirLevel
+import com.gztproject.atmotube.core.BandCuts
+import com.gztproject.atmotube.core.Metric
+import com.gztproject.atmotube.core.PlottedPoint
+import com.gztproject.atmotube.core.Pollutant
+import com.gztproject.atmotube.core.Track
+import com.gztproject.atmotube.core.TrackPoint
+import com.gztproject.atmotube.core.metricLevel
 import com.gztproject.atmotube.core.Co2Exposure
 import com.gztproject.atmotube.core.Co2Sample
 import com.gztproject.atmotube.core.DayExposure
@@ -46,6 +62,7 @@ import com.gztproject.atmotube.ui.components.SectionHeader
 import com.gztproject.atmotube.ui.components.appLocale
 import com.gztproject.atmotube.ui.theme.swatch
 import com.gztproject.atmotube.ui.theme.tone
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -56,6 +73,9 @@ import kotlin.math.roundToInt
 fun InsightsScreen(vm: AppViewModel, contentPadding: PaddingValues) {
     val window by vm.exposureWindow.collectAsStateWithLifecycle()
     val data by vm.insights.collectAsStateWithLifecycle()
+    val profile by vm.settings.profile.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val locale = appLocale()
 
     Column(
@@ -103,8 +123,90 @@ fun InsightsScreen(vm: AppViewModel, contentPadding: PaddingValues) {
         SectionHeader("Ventilation")
         VentilationCard(insights.decays, insights.latestCo2, insights.computedAt, locale)
 
+        SectionHeader("Where you were")
+        TrackCard(insights.track, insights.window, profile.cuts, locale) {
+            scope.launch {
+                val uri = vm.exportGpx(insights.window)
+                if (uri != null) shareGpx(context, uri)
+            }
+        }
+
         SectionHeader("How this is worked out")
         MethodCard()
+    }
+}
+
+private fun shareGpx(context: Context, uri: Uri) {
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "application/gpx+xml"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(Intent.createChooser(intent, "Share the path"))
+}
+
+/**
+ * The path of the window, drawn flat with north up and coloured by the PM2.5 measured along it.
+ * There is no street map under it: the app has no map data. The GPX export opens in a map app.
+ */
+@Composable
+private fun TrackCard(
+    points: List<TrackPoint>,
+    window: ExposureWindow,
+    cuts: Map<Pollutant, BandCuts>,
+    locale: Locale,
+    onShare: () -> Unit,
+) {
+    SettingsCard {
+        Column(Modifier.padding(16.dp)) {
+            val plot = remember(points) { Track.plot(points) }
+            if (plot == null) {
+                EmptyText(
+                    "No positions in the last ${window.label}. The device needs its location sensor on (Device, Sensors, Location) " +
+                        "and a view of the sky; positions are stored while it is connected, and with memory sync.",
+                )
+                return@Column
+            }
+            val unknown = MaterialTheme.colorScheme.outline
+            val marker = MaterialTheme.colorScheme.onSurface
+            Canvas(Modifier.fillMaxWidth().height(240.dp)) {
+                val pad = 14.dp.toPx()
+                val spanEast = maxOf(plot.widthMeters, Track.MIN_EXTENT_M)
+                val spanSouth = maxOf(plot.heightMeters, Track.MIN_EXTENT_M)
+                val scale = minOf((size.width - 2 * pad) / spanEast, (size.height - 2 * pad) / spanSouth).toFloat()
+                // Centre the path, including the slack added for a path smaller than the minimum.
+                val left = (size.width - (plot.widthMeters * scale).toFloat()) / 2f
+                val top = (size.height - (plot.heightMeters * scale).toFloat()) / 2f
+                fun at(p: PlottedPoint) = Offset(left + (p.east * scale).toFloat(), top + (p.south * scale).toFloat())
+                fun colour(p: PlottedPoint) =
+                    p.point.pm25?.let { metricLevel(Metric.PM25, it, cuts).swatch() } ?: unknown
+                val stroke = 5.dp.toPx()
+                for (segment in plot.segments) {
+                    if (segment.size == 1) drawCircle(colour(segment[0]), stroke * 0.8f, at(segment[0]))
+                    for (i in 1 until segment.size) {
+                        drawLine(colour(segment[i]), at(segment[i - 1]), at(segment[i]), strokeWidth = stroke, cap = StrokeCap.Round)
+                    }
+                }
+                val first = plot.segments.first().first()
+                val last = plot.segments.last().last()
+                drawCircle(marker, stroke * 1.1f, at(first), style = Stroke(width = 2.dp.toPx()))
+                drawCircle(marker, stroke * 0.9f, at(last))
+            }
+            Spacer(Modifier.height(8.dp))
+            val extent = maxOf(plot.widthMeters, plot.heightMeters, Track.MIN_EXTENT_M)
+            Text(
+                "${Track.distanceText(plot.lengthMeters, locale)} travelled · the picture spans about ${Track.distanceText(extent, locale)} · north is up",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                "Coloured by PM2.5 with your level bands; grey where there was no particle reading. Ring: start. Dot: end. " +
+                    "A gap means the device reported no position for over ${Track.MAX_GAP_MS / 60_000} minutes.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            OutlinedButton(onClick = onShare, modifier = Modifier.padding(top = 8.dp)) { Text("Share as GPX for a map app") }
+        }
     }
 }
 
