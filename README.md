@@ -1,11 +1,20 @@
-# Atmotube Air (for Atmotube PRO 2)
+# Air Libre
 
-An Android app for the Atmotube PRO 2 air-quality monitor. It shows every sensor live, keeps a
-local history with charts for all of them, stays connected with the screen off, and reconnects by
-itself when the device comes back in range.
+The open (FOSS), unofficial companion app for the Atmotube PRO 2 air-quality monitor, for
+Android. It shows every sensor live, keeps a local history with charts for all of them, stays
+connected with the screen off, and reconnects by itself when the device comes back in range.
+No account and no cloud.
 
-It started as a fork of the vendor's BLE sample and a proof of concept; the app id is
-`com.gztproject.atmotube`, so it installs next to either of them.
+Air Libre is not affiliated with or endorsed by Atmotube. Until 2.0.0-beta.3 it was called
+Atmotube Air, with the app id `com.gztproject.atmotube`; it is now `com.gztproject.airlibre`.
+Android treats that as a different app: export your readings from the old one (Device → Export
+all as CSV), install Air Libre, then uninstall the old one.
+
+It started as a fork of the vendor's BLE sample and a proof of concept.
+
+**Supported hardware:** the Atmotube PRO 2 only, the one device it has been developed and
+tested with. The plan is for Air Libre to become a companion for Atmotube devices in general;
+the older models will be looked at once there is hardware to test on.
 
 ## Features
 
@@ -56,7 +65,7 @@ The app is in **beta**. Signed APKs are on the
 
 For automatic updates use [Obtainium](https://github.com/ImranR98/Obtainium):
 
-1. On the phone, open **[this link to add Atmotube Air](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.gztproject.atmotube%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fgztproject%2Fatmotube-pro2-android%22%2C%22author%22%3A%22gztproject%22%2C%22name%22%3A%22Atmotube%20Air%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%7D%22%7D)**.
+1. On the phone, open **[this link to add Air Libre](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.gztproject.airlibre%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fgztproject%2Fatmotube-pro2-android%22%2C%22author%22%3A%22gztproject%22%2C%22name%22%3A%22Air%20Libre%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%7D%22%7D)**.
 2. Or add `https://github.com/gztproject/atmotube-pro2-android` by hand and turn on
    **Include prereleases**, since beta versions are published as pre-releases.
 

@@ -1,0 +1,281 @@
+package com.gztproject.airlibre.ui.screens
+
+import android.content.Intent
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.IosShare
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gztproject.airlibre.core.BandProfile
+import com.gztproject.airlibre.core.Metric
+import com.gztproject.airlibre.core.MetricGroup
+import com.gztproject.airlibre.core.maxChartGapMs
+import com.gztproject.airlibre.core.metricLevel
+import com.gztproject.airlibre.data.Stats
+import com.gztproject.airlibre.ui.AppViewModel
+import com.gztproject.airlibre.ui.components.appLocale
+import com.gztproject.airlibre.ui.TimeRange
+import com.gztproject.airlibre.ui.TrendData
+import com.gztproject.airlibre.ui.components.ChartSeries
+import com.gztproject.airlibre.ui.components.SectionHeader
+import com.gztproject.airlibre.ui.components.StatText
+import com.gztproject.airlibre.ui.components.TrendChart
+import com.gztproject.airlibre.ui.components.bandsFor
+import com.gztproject.airlibre.ui.components.icon
+import com.gztproject.airlibre.ui.components.metricColor
+import com.gztproject.airlibre.ui.theme.neutralTone
+import kotlinx.coroutines.launch
+import java.util.Locale
+
+/** Metrics charted on their own, in display order. Particle counts share one chart. */
+private val chartedMetrics = listOf(
+    Metric.CO2, Metric.PM25, Metric.PM10, Metric.PM1, Metric.VOC, Metric.NOX, Metric.TVOC,
+    Metric.TEMPERATURE, Metric.HUMIDITY, Metric.PRESSURE,
+    Metric.PARTICLE_SIZE, Metric.BATTERY,
+)
+
+@Composable
+fun TrendsScreen(vm: AppViewModel, contentPadding: PaddingValues, onOpenMetric: (Metric) -> Unit) {
+    val range by vm.range.collectAsStateWithLifecycle()
+    val trend by vm.trend.collectAsStateWithLifecycle()
+    val profile by vm.settings.profile.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = contentPadding.calculateTopPadding() + 8.dp,
+            bottom = contentPadding.calculateBottomPadding() + 24.dp,
+        ),
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp)) {
+                Text("Trends", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                IconButton(onClick = {
+                    scope.launch {
+                        val result = vm.exportCsv(range)
+                        if (result == null) {
+                            Toast.makeText(context, "No readings in this period", Toast.LENGTH_SHORT).show()
+                        } else {
+                            shareCsv(context, result.first)
+                        }
+                    }
+                }) { Icon(Icons.Outlined.IosShare, contentDescription = "Export CSV") }
+            }
+            Spacer(Modifier.height(8.dp))
+            RangeSelector(range, vm::setRange)
+            if (trend == null) {
+                LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
+            }
+        }
+
+        val data = trend
+        if (data != null) {
+            val groups = chartedMetrics.groupBy { it.group }
+            MetricGroup.entries.forEach { group ->
+                val metrics = groups[group].orEmpty()
+                if (metrics.isEmpty() && group != MetricGroup.PARTICLES) return@forEach
+                item(key = "header-${group.name}") { SectionHeader(group.title) }
+                if (group == MetricGroup.PARTICLES) {
+                    item(key = "counts") {
+                        CountsCard(data, Modifier.padding(bottom = 12.dp)) { onOpenMetric(Metric.PM05_COUNT) }
+                    }
+                }
+                items(metrics, key = { it.name }) { metric ->
+                    MetricChartCard(
+                        metric = metric,
+                        data = data,
+                        profile = profile,
+                        modifier = Modifier.padding(bottom = 12.dp),
+                        onClick = { onOpenMetric(metric) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun RangeSelector(range: TimeRange, onSelect: (TimeRange) -> Unit, modifier: Modifier = Modifier) {
+    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
+        TimeRange.entries.forEachIndexed { index, option ->
+            SegmentedButton(
+                selected = option == range,
+                onClick = { onSelect(option) },
+                shape = SegmentedButtonDefaults.itemShape(index, TimeRange.entries.size),
+                icon = {},
+                label = { Text(option.label) },
+            )
+        }
+    }
+}
+
+@Composable
+fun MetricChartCard(
+    metric: Metric,
+    data: TrendData,
+    profile: BandProfile,
+    modifier: Modifier = Modifier,
+    chartHeight: Int = 150,
+    onClick: (() -> Unit)? = null,
+) {
+    val stats = data.stats[metric]
+    val values = data.series[metric]
+    val latest = values.lastOrNull { !it.isNaN() }?.toDouble()
+    val cuts = metric.pollutant?.let { profile.cuts[it] }
+    val level = metricLevel(metric, latest ?: stats?.avg, profile.cuts)
+    val color = metricColor(metric, level)
+    val locale = appLocale()
+    val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    val content: @Composable () -> Unit = {
+        Column(Modifier.padding(16.dp)) {
+            ChartHeader(metric, latest?.let { metric.format(it, locale) }, color)
+            Spacer(Modifier.height(8.dp))
+            TrendChart(
+                timestamps = data.series.timestamps,
+                series = listOf(ChartSeries(values, color, metric.label, metric.maxChartGapMs)),
+                from = data.series.from,
+                to = data.series.to,
+                bucketMs = data.series.bucketMs,
+                decimals = metric.decimals,
+                unit = metric.unit,
+                zeroBased = metric.zeroBased(),
+                bands = bandsFor(cuts),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(chartHeight.dp),
+            )
+            StatsRow(metric, stats, locale)
+        }
+    }
+    if (onClick != null) {
+        Card(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, colors = colors) { content() }
+    } else {
+        Card(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, colors = colors) { content() }
+    }
+}
+
+@Composable
+fun CountsCard(data: TrendData, modifier: Modifier = Modifier, chartHeight: Int = 170, onClick: (() -> Unit)? = null) {
+    val series = Metric.particleCounts.map { m -> ChartSeries(data.series[m], m.neutralTone(), m.label.removeSuffix(" count"), m.maxChartGapMs) }
+    val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    val body: @Composable () -> Unit = {
+        Column(Modifier.padding(16.dp)) {
+            ChartHeader(Metric.PM05_COUNT, null, Metric.PM05_COUNT.neutralTone(), title = "Particle counts")
+            Spacer(Modifier.height(8.dp))
+            TrendChart(
+                timestamps = data.series.timestamps,
+                series = series,
+                from = data.series.from,
+                to = data.series.to,
+                bucketMs = data.series.bucketMs,
+                decimals = 0,
+                unit = "#/cm³",
+                zeroBased = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(chartHeight.dp),
+            )
+            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                series.forEach { s ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(s.color),
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text("≥ ${s.label}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+    if (onClick != null) {
+        Card(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, colors = colors) { body() }
+    } else {
+        Card(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, colors = colors) { body() }
+    }
+}
+
+@Composable
+private fun ChartHeader(metric: Metric, latest: String?, color: androidx.compose.ui.graphics.Color, title: String = metric.label) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(metric.icon(), contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        if (latest != null) {
+            Text(latest, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            Spacer(Modifier.width(4.dp))
+            Text(metric.unit, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+fun StatsRow(metric: Metric, stats: Stats?, locale: Locale) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        StatText("Min", stats?.let { metric.format(it.min, locale) } ?: "—")
+        StatText("Average", stats?.let { metric.format(it.avg, locale) } ?: "—")
+        StatText("Max", stats?.let { metric.format(it.max, locale) } ?: "—")
+        StatText("Samples", stats?.count?.let { String.format(locale, "%,d", it) } ?: "0")
+    }
+}
+
+/** Charts for these start at zero; the rest zoom to their range. */
+fun Metric.zeroBased(): Boolean = when (this) {
+    Metric.PM1, Metric.PM25, Metric.PM10, Metric.TVOC, Metric.NOX,
+    Metric.PM05_COUNT, Metric.PM1_COUNT, Metric.PM25_COUNT, Metric.PM10_COUNT -> true
+    else -> false
+}
+
+fun shareCsv(context: android.content.Context, uri: android.net.Uri) {
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/csv"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(Intent.createChooser(intent, "Export readings"))
+}

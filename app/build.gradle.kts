@@ -11,14 +11,14 @@ fun signingValue(name: String): String? =
 val releaseKeystore = signingValue("ATMOTUBE_KEYSTORE_FILE")
 
 android {
-    namespace = "com.gztproject.atmotube"
+    namespace = "com.gztproject.airlibre"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
         // A new id, so it installs next to the proof of concept instead of clashing with it.
-        applicationId = "com.gztproject.atmotube"
+        applicationId = "com.gztproject.airlibre"
         minSdk = 29
         targetSdk = 37
         // Plain literals: F-Droid reads them from this file. Raise versionCode for every release.

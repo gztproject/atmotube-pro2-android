@@ -1,1 +1,1 @@
-Live readings, history and alerts for the Atmotube PRO 2
+Open, unofficial companion app for the Atmotube PRO 2 air monitor

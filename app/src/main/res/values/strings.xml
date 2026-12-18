@@ -1,4 +1,4 @@
 <resources>
-    <string name="app_name">Atmotube Air</string>
+    <string name="app_name">Air Libre</string>
     <string name="widget_description">Current readings for the pollutants you pick.</string>
 </resources>

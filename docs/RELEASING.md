@@ -33,7 +33,7 @@ becomes a pre-release. Obtainium picks it up at its next check.
 
 ## F-Droid
 
-Ready: store texts and icon in `fastlane/`, a [draft build recipe](fdroid/com.gztproject.atmotube.yml),
+Ready: store texts and icon in `fastlane/`, a [draft build recipe](fdroid/com.gztproject.airlibre.yml),
 only open-source dependencies, no internet permission, no Google services, an unsigned release
 build without keys.
 

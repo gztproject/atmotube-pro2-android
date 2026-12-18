@@ -1,0 +1,27 @@
+# Draft for https://gitlab.com/fdroid/fdroiddata (metadata/com.gztproject.airlibre.yml).
+# Not ready to submit: see "F-Droid" in docs/RELEASING.md.
+Categories:
+  - Connectivity
+  - Sports & Health
+License: TODO
+AuthorName: gztproject
+SourceCode: https://github.com/gztproject/atmotube-pro2-android
+Changelog: https://github.com/gztproject/atmotube-pro2-android/releases
+
+AutoName: Air Libre
+
+RepoType: git
+Repo: https://github.com/gztproject/atmotube-pro2-android.git
+
+Builds:
+  - versionName: 2.0.0-beta.1
+    versionCode: 11
+    commit: v2.0.0-beta.1
+    subdir: app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9.]+(-beta\.[0-9]+)?$
+CurrentVersion: 2.0.0-beta.1
+CurrentVersionCode: 11

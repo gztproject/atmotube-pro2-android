@@ -1,4 +1,4 @@
-Atmotube Air connects to your Atmotube PRO 2 air-quality monitor over Bluetooth and shows everything it measures. This is a beta version.
+Air Libre is the open (FOSS), unofficial companion app for the Atmotube PRO 2 air-quality monitor. It connects over Bluetooth and shows everything the device measures. This is a beta version.
 
 <b>What it shows</b>
 * CO₂, PM1, PM2.5, PM10, VOC, TVOC and NOx, each with an air-quality level
@@ -16,4 +16,4 @@ Atmotube Air connects to your Atmotube PRO 2 air-quality monitor over Bluetooth 
 <b>Privacy</b>
 No account, no ads and no tracking. Your readings stay on your phone. The app goes online only when you ask it to look for a firmware update, and tells you first what that sends to Atmotube, or when you set it up to send readings to your own MQTT broker for Home Assistant.
 
-You need an Atmotube PRO 2. This is an unofficial app and is not affiliated with or endorsed by Atmotube.
+You need an Atmotube PRO 2; other Atmotube models are not supported yet. This is an unofficial app and is not affiliated with or endorsed by Atmotube.
