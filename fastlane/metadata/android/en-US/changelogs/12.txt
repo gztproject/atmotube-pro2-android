@@ -1,0 +1,6 @@
+Second beta.
+
+* Calibration (Device > Tools): guided CO2 recalibration in fresh air, 420 ppm by default, enabled once the reading has been steady for 5 minutes
+* Temperature and humidity offsets, stored on the device
+* The device clock is set from the phone when it is off, so stored readings get the right time
+* History files with damaged records are kept on the phone before the device deletes them
