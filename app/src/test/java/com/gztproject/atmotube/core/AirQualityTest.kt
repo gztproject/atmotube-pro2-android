@@ -298,4 +298,12 @@ class AirQualityTest {
         }
         return crc and 0xFF
     }
+
+    @Test
+    fun errorBitsFollowApiSpecification15() {
+        // Bit 1 is the clock, bit 2 is unused (it was labelled as PM laser and fan before).
+        assertEquals(listOf("Clock (RTC) error"), errorLabels(1 shl 1))
+        assertEquals(emptyList<String>(), errorLabels(1 shl 2))
+        assertEquals(listOf("PM sensor error", "CO2 error"), errorLabels((1 shl 0) or (1 shl 3)))
+    }
 }

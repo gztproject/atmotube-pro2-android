@@ -150,16 +150,25 @@ class SampleStore(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, D
         }
     }
 
-    /** Average PM over the last hour and how much of that hour it covers (0..1). */
+    /**
+     * Average PM over the last hour and how much of that hour it covers (0..1).
+     *
+     * Coverage is the smaller of two measures: how far back the oldest sample reaches, and how
+     * many quarter-hours of the hour have any sample. One old sample followed by a long gap
+     * therefore does not count as a full hour.
+     */
     suspend fun hourlyPm(now: Long): Pair<AtmotubePmReading?, Double> = withContext(Dispatchers.IO) {
         val from = now - HOUR_MS
         readableDatabase.rawQuery(
-            "SELECT AVG(pm1), AVG(pm25), AVG(pm10), MIN(ts) FROM $TABLE WHERE ts >= ? AND pm25 IS NOT NULL",
-            arrayOf(from.toString()),
+            "SELECT AVG(pm1), AVG(pm25), AVG(pm10), MIN(ts), COUNT(DISTINCT (ts - ?) / $QUARTER_MS) " +
+                "FROM $TABLE WHERE ts >= ? AND pm25 IS NOT NULL",
+            arrayOf(from.toString(), from.toString()),
         ).use { c ->
             if (!c.moveToFirst() || c.isNull(1)) return@withContext null to 0.0
             val oldest = c.getLong(3)
-            val coverage = ((now - oldest).toDouble() / HOUR_MS).coerceIn(0.0, 1.0)
+            val span = ((now - oldest).toDouble() / HOUR_MS).coerceIn(0.0, 1.0)
+            val quarters = (c.getInt(4) / 4.0).coerceIn(0.0, 1.0)
+            val coverage = minOf(span, quarters)
             AtmotubePmReading(
                 pm1 = if (c.isNull(0)) 6553.5 else c.getDouble(0),
                 pm25 = c.getDouble(1),
@@ -234,6 +243,7 @@ class SampleStore(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, D
         private const val DB_VERSION = 1
         private const val TABLE = "samples"
         const val HOUR_MS = 60L * 60L * 1000L
+        const val QUARTER_MS = 15L * 60L * 1000L
 
         private fun csvField(text: String): String =
             if (text.contains(',') || text.contains('"')) "\"" + text.replace("\"", "\"\"") + "\"" else text

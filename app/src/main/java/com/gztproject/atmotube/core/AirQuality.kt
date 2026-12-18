@@ -235,8 +235,7 @@ fun statusLabels(flags: Int): List<String> = buildList {
 fun errorLabels(flags: Int): List<String> {
     val errors = listOf(
         0 to "PM sensor error",
-        1 to "PM laser error",
-        2 to "PM fan error",
+        1 to "Clock (RTC) error",
         3 to "CO2 error",
         4 to "VOC/NOx error",
         5 to "Pressure error",

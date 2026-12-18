@@ -67,6 +67,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -201,6 +202,7 @@ class DeviceController(
     private var lastWidgetAt = 0L
     private val recorder = Recorder()
     private var historyJob: Job? = null
+    private var lastPruneAt = 0L
     private var pmMeasureJob: Job? = null
 
     /** Starts watching Bluetooth and settings. Safe to call more than once. */
@@ -237,12 +239,12 @@ class DeviceController(
                 recorder.flush()?.let { store.insert(listOf(it)) }
                 refreshHourlyPm()
                 watchdog()
+                // The service keeps this process alive for weeks, so prune here, not only at start.
+                if (System.currentTimeMillis() - lastPruneAt > DAY_MS) pruneOldSamples()
             }
         }
-        scope.launch {
-            delay(30_000)
-            store.prune(System.currentTimeMillis() - settings.retentionDays.value * DAY_MS)
-        }
+        // Shortening the retention applies right away.
+        scope.launch { settings.retentionDays.drop(1).collect { pruneOldSamples() } }
     }
 
     // ---- User actions -------------------------------------------------------------------------
@@ -770,6 +772,12 @@ class DeviceController(
         } else {
             null
         }
+    }
+
+    private suspend fun pruneOldSamples() {
+        val now = System.currentTimeMillis()
+        lastPruneAt = now
+        store.prune(now - settings.retentionDays.value * DAY_MS)
     }
 
     private fun recorderFlushAsync() {
