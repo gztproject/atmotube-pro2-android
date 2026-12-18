@@ -12,6 +12,18 @@ class OtaReplyTest {
     }
 
     @Test
+    fun realReplyWithNotesAndSwitchTime() {
+        // The server's reply for firmware 3.0.0 on 18 December 2026, release notes shortened.
+        val offer = parseOtaReply(
+            """{"status":0,"data":{"ver":"3.1.1","mandatory":false,"switch_time":80,"release_notes":{"de":"Verbessert","en":"Improved Bluetooth connection stability\nAddressed a connectivity issue affecting iOS"},"url":"https://ota2.atmotube.com/public/files/atmotube_pro_ota-3.1.1_1788531275475.bin"}}""",
+        )!!
+        assertEquals("3.1.1", offer.version)
+        assertEquals(80, offer.switchSeconds)
+        assertEquals("Improved Bluetooth connection stability\nAddressed a connectivity issue affecting iOS", offer.notes)
+        assertEquals("https://ota2.atmotube.com/public/files/atmotube_pro_ota-3.1.1_1788531275475.bin", offer.url)
+    }
+
+    @Test
     fun anythingElseMeansNoUpdate() {
         assertNull(parseOtaReply("""{"status":1}"""))
         assertNull(parseOtaReply("""{"status":0,"data":{}}"""))

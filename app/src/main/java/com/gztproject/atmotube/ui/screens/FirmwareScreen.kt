@@ -158,6 +158,7 @@ fun FirmwareScreen(vm: AppViewModel, onBack: () -> Unit) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             InfoRow("Offered", s.firmware.version)
                             InfoRow("Installed", installed ?: "—")
+                            s.firmware.notes?.let { Caption(it) }
                             Button(onClick = { updater.download(s.firmware) }, modifier = Modifier.fillMaxWidth()) { Text("Download") }
                             TextButton(onClick = updater::reset) { Text("Not now") }
                         }
@@ -174,6 +175,7 @@ fun FirmwareScreen(vm: AppViewModel, onBack: () -> Unit) {
                             InfoRow("Installed", installed ?: "—")
                             InfoRow("Size", "${s.image.sizeBytes / 1024} KB")
                             InfoRow("Source", s.source)
+                            s.notes?.let { Caption(it) }
                             val order = compareFirmware(s.image.version, installed)
                             when {
                                 order == null -> Warning("The app could not compare this with the installed version.")
@@ -221,7 +223,7 @@ fun FirmwareScreen(vm: AppViewModel, onBack: () -> Unit) {
                             }
                             Caption(
                                 "Keep the phone next to the device and leave the app open. After the restart the app waits " +
-                                    "about a minute before it checks the device.",
+                                    "a minute or two before it checks the device.",
                             )
                             if (s.step == FirmwareStage.Step.UPLOAD || s.step == FirmwareStage.Step.VALIDATE) {
                                 TextButton(onClick = updater::cancelUpload) { Text("Stop") }

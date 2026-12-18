@@ -31,7 +31,14 @@ import java.net.URL
 import java.net.URLEncoder
 
 /** An update the vendor's server offers. */
-data class OfferedFirmware(val version: String, val url: String)
+data class OfferedFirmware(
+    val version: String,
+    val url: String,
+    /** Release notes in English, when the server sends them. */
+    val notes: String? = null,
+    /** Seconds the server says the device needs to restart into the new firmware. */
+    val switchSeconds: Int? = null,
+)
 
 /** Where the update screen is. */
 sealed interface FirmwareStage {
@@ -42,7 +49,7 @@ sealed interface FirmwareStage {
     data class Downloading(val version: String) : FirmwareStage
 
     /** An image is loaded and checked, waiting for the user to start. */
-    data class Ready(val image: FirmwareImageInfo, val source: String) : FirmwareStage
+    data class Ready(val image: FirmwareImageInfo, val source: String, val notes: String? = null) : FirmwareStage
     data class Installing(val step: Step, val sentBytes: Int = 0, val totalBytes: Int = 0, val version: String) : FirmwareStage
     data class Done(val version: String) : FirmwareStage
     data class Failed(val message: String) : FirmwareStage
@@ -58,8 +65,9 @@ sealed interface FirmwareStage {
 }
 
 /**
- * Parses the update server's reply: `{"status":0,"data":{"ver":"3.1.0","url":"https://…"}}` when
- * there is an update. Anything else means there is none, as in the vendor's tool.
+ * Parses the update server's reply when there is an update:
+ * `{"status":0,"data":{"ver":"3.1.1","switch_time":80,"release_notes":{"en":"…"},"url":"https://…"}}`.
+ * Anything else means there is none, as in the vendor's tool.
  */
 fun parseOtaReply(body: String): OfferedFirmware? = runCatching {
     val json = JSONObject(body)
@@ -67,7 +75,10 @@ fun parseOtaReply(body: String): OfferedFirmware? = runCatching {
     val data = json.optJSONObject("data") ?: return@runCatching null
     val version = data.optString("ver").trim()
     val url = data.optString("url").trim()
-    if (version.isEmpty() || !url.startsWith("https://")) null else OfferedFirmware(version, url)
+    if (version.isEmpty() || !url.startsWith("https://")) return@runCatching null
+    val notes = data.optJSONObject("release_notes")?.optString("en")?.trim()?.takeIf { it.isNotEmpty() }
+    val switchSeconds = data.optInt("switch_time", 0).takeIf { it in 1..MAX_SWITCH_SECONDS }
+    OfferedFirmware(version, url, notes, switchSeconds)
 }.getOrNull()
 
 fun otaCheckUrl(mac: String, firmware: String): String =
@@ -75,6 +86,7 @@ fun otaCheckUrl(mac: String, firmware: String): String =
 
 const val OTA_HOST = "ota2.atmotube.com"
 private const val OTA_ENDPOINT = "https://$OTA_HOST/api/v1-public/ota"
+private const val MAX_SWITCH_SECONDS = 600
 
 /**
  * Updates the device's firmware over Bluetooth.
@@ -100,6 +112,7 @@ class FirmwareUpdater(
     val stage: StateFlow<FirmwareStage> = _stage.asStateFlow()
 
     private var image: ByteArray? = null
+    private var switchSeconds = DEFAULT_SWITCH_SECONDS
     private var job: Job? = null
     private var manager: FirmwareUpgradeManager? = null
     private var transport: McuMgrBleTransport? = null
@@ -131,7 +144,7 @@ class FirmwareUpdater(
         job = scope.launch {
             val bytes = runCatching { withContext(Dispatchers.IO) { httpGet(offer.url, Firmware.MAX_IMAGE_BYTES) } }
             bytes.fold(
-                onSuccess = { accept(it, "Downloaded from Atmotube") },
+                onSuccess = { accept(it, "Downloaded from Atmotube", offer.notes, offer.switchSeconds) },
                 onFailure = { _stage.value = FirmwareStage.Failed("Download failed (${it.message ?: it.javaClass.simpleName})") },
             )
         }
@@ -153,7 +166,7 @@ class FirmwareUpdater(
         }
     }
 
-    private fun accept(bytes: ByteArray, source: String) {
+    private fun accept(bytes: ByteArray, source: String, notes: String? = null, switch: Int? = null) {
         val info = inspectFirmwareImage(bytes)
         if (info == null) {
             image = null
@@ -161,7 +174,8 @@ class FirmwareUpdater(
             return
         }
         image = bytes
-        _stage.value = FirmwareStage.Ready(info, source)
+        switchSeconds = switch ?: DEFAULT_SWITCH_SECONDS
+        _stage.value = FirmwareStage.Ready(info, source, notes)
     }
 
     /** Installs the loaded image. The caller has checked the battery and asked the user. */
@@ -186,7 +200,7 @@ class FirmwareUpdater(
             manager = upgrade
             upgrade.setMode(FirmwareUpgradeManager.Mode.TEST_AND_CONFIRM)
             val settings = FirmwareUpgradeManager.Settings.Builder()
-                .setEstimatedSwapTime(SWAP_TIME_MS)
+                .setEstimatedSwapTime(switchSeconds * 1000)
                 .setEraseAppSettings(false)
                 .build()
             try {
@@ -343,8 +357,8 @@ class FirmwareUpdater(
         private const val HTTP_TIMEOUT_MS = 15_000
         private const val MAX_REPLY_BYTES = 64 * 1024
         private const val LINK_CLOSE_WAIT_MS = 2_500L
-        /** The vendor's tool waits a minute after the restart before talking to the device. */
-        private const val SWAP_TIME_MS = 60_000
+        /** What the update server gave for firmware 3.1.1; the vendor's tool waits a minute. */
+        private const val DEFAULT_SWITCH_SECONDS = 80
         private const val LATE_CONFIRM_TRIES = 4
         private const val LATE_CONFIRM_WAIT_MS = 20_000L
     }
