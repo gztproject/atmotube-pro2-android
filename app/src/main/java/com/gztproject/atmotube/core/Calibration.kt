@@ -34,8 +34,12 @@ object Calibration {
 fun co2CalibrationArgs(ppm: Int): Array<String> =
     arrayOf(ppm.coerceIn(Calibration.CO2_MIN_PPM, Calibration.CO2_MAX_PPM).toString())
 
-/** True when the shell answered a setter with `ok`. */
-fun isShellOk(output: String): Boolean = output.trim().equals("ok", ignoreCase = true)
+/**
+ * True when the shell answered a setter with `ok`. Some replies come with the command echoed in
+ * front or a stray character behind, so the last word is what counts.
+ */
+fun isShellOk(output: String): Boolean =
+    output.split(Regex("[^A-Za-z0-9]+")).lastOrNull { it.isNotEmpty() }.equals("ok", ignoreCase = true)
 
 data class ClimateOffsets(
     /** Added to the measured temperature, °C. */
@@ -45,7 +49,8 @@ data class ClimateOffsets(
 )
 
 fun parseClimateOffsets(raw: String): ClimateOffsets? {
-    val parts = raw.trim().split(Regex("\\s+"))
+    // The last two numbers, so a reply with the command echoed in front still reads.
+    val parts = raw.trim().split(Regex("\\s+")).filter { it.toDoubleOrNull() != null }.takeLast(2)
     if (parts.size != 2) return null
     val t = parts[0].toDoubleOrNull() ?: return null
     val h = parts[1].toIntOrNull() ?: parts[1].toDoubleOrNull()?.roundToInt() ?: return null

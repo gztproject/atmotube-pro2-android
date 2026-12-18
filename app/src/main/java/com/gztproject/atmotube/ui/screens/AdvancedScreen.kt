@@ -128,6 +128,7 @@ fun AdvancedScreen(vm: AppViewModel, onBack: () -> Unit) {
                     InfoRow("Hardware", state.hardware ?: "—")
                     InfoRow("Battery health", state.battery?.let { "${it.healthPercent} %" } ?: "—")
                     InfoRow("Charge cycles", state.battery?.cycles?.toString() ?: "—")
+                    if (state.battery == null && state.loaded) Unavailable(state.replies["battery status"])
                 }
             }
 
@@ -138,7 +139,7 @@ fun AdvancedScreen(vm: AppViewModel, onBack: () -> Unit) {
                         "How often the device reports a value, and how the measurements taken in between are combined into it.",
                     )
                     val interval = state.interval
-                    if (interval == null && state.loaded) Unavailable()
+                    if (interval == null && state.loaded) Unavailable(state.replies["interval"])
                     Label("Every")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         (intervalChoices + listOfNotNull(interval?.seconds)).distinct().sorted().forEach { seconds ->
@@ -169,7 +170,7 @@ fun AdvancedScreen(vm: AppViewModel, onBack: () -> Unit) {
                 Column(Modifier.padding(16.dp)) {
                     Caption("What the light shows when you press the button on the device.")
                     val button = state.button
-                    if (button == null && state.loaded) Unavailable()
+                    if (button == null && state.loaded) Unavailable(state.replies["button mode"])
                     Spacer(Modifier.height(8.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ButtonMode.entries.forEach { mode ->
@@ -196,7 +197,7 @@ fun AdvancedScreen(vm: AppViewModel, onBack: () -> Unit) {
                         "The gas sensor behind the VOC index, TVOC and NOx. Switching it off saves the device's " +
                             "battery; those three readings stop until it is on again.",
                     )
-                    if (state.vocOn == null && state.loaded) Unavailable()
+                    if (state.vocOn == null && state.loaded) Unavailable(state.replies["voc mode"])
                     SwitchLine("VOC sensor on", checked = state.vocOn == true, enabled = canEdit && state.vocOn != null) { checked ->
                         if (checked) controller.setVocSensor(true) else confirmVocOff = true
                     }
@@ -210,7 +211,7 @@ fun AdvancedScreen(vm: AppViewModel, onBack: () -> Unit) {
                         "What each record in the device's memory holds. Particle counts add the number of particles " +
                             "per size and their typical size; GPS details add altitude, satellites and accuracy.",
                     )
-                    if (state.historyMode == null && state.loaded) Unavailable()
+                    if (state.historyMode == null && state.loaded) Unavailable(state.replies["history mode"])
                     Spacer(Modifier.height(8.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         HistoryMode.entries.forEach { mode ->
@@ -282,9 +283,9 @@ private fun Label(text: String) {
 }
 
 @Composable
-private fun Unavailable() {
+private fun Unavailable(reply: String?) {
     Text(
-        UNAVAILABLE,
+        if (reply.isNullOrEmpty()) UNAVAILABLE else "The app could not read the device's answer: \"$reply\"",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.error,
         modifier = Modifier.padding(top = 6.dp),

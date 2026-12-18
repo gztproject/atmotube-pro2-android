@@ -146,6 +146,8 @@ data class AdvancedState(
     val battery: BatteryHealth? = null,
     val serial: String? = null,
     val hardware: String? = null,
+    /** What the device said to each read command, by command, to show when a value is missing. */
+    val replies: Map<String, String> = emptyMap(),
     val message: String? = null,
 )
 
@@ -524,8 +526,12 @@ class DeviceController(
     // ---- Advanced settings --------------------------------------------------------------------
 
     fun refreshAdvanced() = runAdvanced {
-        suspend fun read(command: String, vararg args: String): String? =
-            ble.execShell(command, arrayOf(*args), quiet = true).takeIf { it.ok }?.output
+        val replies = LinkedHashMap<String, String>()
+        suspend fun read(command: String, vararg args: String): String? {
+            val result = ble.execShell(command, arrayOf(*args), quiet = true)
+            replies[(listOf(command) + args).joinToString(" ")] = result.output.trim().take(80)
+            return result.output.takeIf { result.ok }
+        }
         val interval = read("interval")?.let(::parseReadingInterval)
         val button = read("button", "mode")?.let(::parseButtonSetting)
         val voc = read("voc", "mode")?.let(::parseVocMode)
@@ -543,6 +549,7 @@ class DeviceController(
                 battery = battery,
                 serial = serial,
                 hardware = hardware,
+                replies = replies,
             )
         }
         null

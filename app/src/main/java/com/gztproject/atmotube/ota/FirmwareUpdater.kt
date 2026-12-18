@@ -243,7 +243,12 @@ class FirmwareUpdater(
                 else -> "Firmware update stopped"
             },
         )
-        resumeLink()
+        // Give this transport time to let go of the device before the normal link comes back;
+        // reconnecting at once left the first session after an update without a working shell.
+        scope.launch {
+            delay(RELEASE_WAIT_MS)
+            resumeLink()
+        }
     }
 
     private inner class Callback(private val version: String, private val hashHex: String) :
@@ -357,6 +362,7 @@ class FirmwareUpdater(
         private const val HTTP_TIMEOUT_MS = 15_000
         private const val MAX_REPLY_BYTES = 64 * 1024
         private const val LINK_CLOSE_WAIT_MS = 2_500L
+        private const val RELEASE_WAIT_MS = 3_000L
         /** What the update server gave for firmware 3.1.1; the vendor's tool waits a minute. */
         private const val DEFAULT_SWITCH_SECONDS = 80
         private const val LATE_CONFIRM_TRIES = 4

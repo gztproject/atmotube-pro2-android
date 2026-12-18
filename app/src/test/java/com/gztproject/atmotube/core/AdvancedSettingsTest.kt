@@ -15,6 +15,8 @@ class AdvancedSettingsTest {
         assertNull(parseReadingInterval("60 4"))
         assertNull(parseReadingInterval("err"))
         assertNull(parseReadingInterval("60"))
+        assertEquals(ReadingInterval(60, IntervalMode.AVERAGE), parseReadingInterval("interval 60 0"))
+        assertNull(parseReadingInterval("60 0 1"))
         assertArrayEquals(arrayOf("10", "1"), readingIntervalArgs(ReadingInterval(10, IntervalMode.MEDIAN)))
         assertArrayEquals(arrayOf("60", "0"), readingIntervalArgs(ReadingInterval(600, IntervalMode.AVERAGE)))
     }
@@ -40,6 +42,9 @@ class AdvancedSettingsTest {
         assertEquals(HistoryMode.DEFAULT, parseHistoryMode("0"))
         assertNull(parseHistoryMode("4"))
         assertNull(parseHistoryMode("ok"))
+        assertEquals(HistoryMode.EXTENDED_PM, parseHistoryMode("history mode 1"))
+        assertEquals(true, parseVocMode("voc mode 1"))
+        assertEquals(BatteryHealth(12, 98), parseBatteryHealth("battery status 12 98"))
         assertArrayEquals(arrayOf("2"), historyModeArgs(HistoryMode.EXTENDED_GPS))
     }
 

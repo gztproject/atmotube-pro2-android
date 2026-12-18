@@ -12,7 +12,8 @@ object DeviceClock {
     const val MAX_DRIFT_S = 30L
 }
 
-fun parseDeviceTime(raw: String): Long? = raw.trim().takeIf { it.matches(Regex("\\d{1,12}")) }?.toLongOrNull()
+fun parseDeviceTime(raw: String): Long? =
+    raw.trim().split(Regex("\\s+")).lastOrNull()?.takeIf { it.matches(Regex("\\d{1,12}")) }?.toLongOrNull()
 
 /** True when the device clock is unknown or further than [DeviceClock.MAX_DRIFT_S] from the phone's. */
 fun deviceClockNeedsSet(deviceSeconds: Long?, phoneMillis: Long): Boolean =

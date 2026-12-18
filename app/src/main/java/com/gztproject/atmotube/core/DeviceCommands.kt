@@ -142,9 +142,15 @@ const val INTERVAL_MAX_S = 60
 
 private fun words(raw: String): List<String> = raw.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
 
+/**
+ * The reply's words when there are exactly [count] of them and all are whole numbers, after any
+ * echoed command words in front. Null otherwise.
+ */
+private fun lastNumbers(raw: String, count: Int): List<String>? =
+    words(raw).dropWhile { it.toIntOrNull() == null }.takeIf { it.size == count && it.all { w -> w.toIntOrNull() != null } }
+
 fun parseReadingInterval(raw: String): ReadingInterval? {
-    val parts = words(raw)
-    if (parts.size != 2) return null
+    val parts = lastNumbers(raw, 2) ?: return null
     val seconds = parts[0].toIntOrNull()?.takeIf { it in INTERVAL_MIN_S..INTERVAL_MAX_S } ?: return null
     val mode = IntervalMode.entries.firstOrNull { it.code == parts[1].toIntOrNull() } ?: return null
     return ReadingInterval(seconds, mode)
@@ -154,8 +160,7 @@ fun readingIntervalArgs(interval: ReadingInterval): Array<String> =
     arrayOf(interval.seconds.coerceIn(INTERVAL_MIN_S, INTERVAL_MAX_S).toString(), interval.mode.code.toString())
 
 fun parseButtonSetting(raw: String): ButtonSetting? {
-    val parts = words(raw)
-    if (parts.size != 2) return null
+    val parts = lastNumbers(raw, 2) ?: return null
     val mode = ButtonMode.entries.firstOrNull { it.code == parts[0].toIntOrNull() } ?: return null
     val pm = parts[1].toIntOrNull()?.takeIf { it == 0 || it == 1 } ?: return null
     return ButtonSetting(mode, pm == 1)
@@ -165,7 +170,7 @@ fun buttonSettingArgs(setting: ButtonSetting): Array<String> =
     arrayOf(setting.mode.code.toString(), if (setting.startsPm) "1" else "0")
 
 /** True when the VOC and NOx sensor runs, false when it is switched off, null when unreadable. */
-fun parseVocMode(raw: String): Boolean? = when (raw.trim()) {
+fun parseVocMode(raw: String): Boolean? = when (words(raw).lastOrNull()) {
     "0" -> false
     "1" -> true
     else -> null
@@ -174,15 +179,14 @@ fun parseVocMode(raw: String): Boolean? = when (raw.trim()) {
 fun vocModeArgs(on: Boolean): Array<String> = arrayOf(if (on) "1" else "0")
 
 fun parseHistoryMode(raw: String): HistoryMode? {
-    val parts = words(raw)
-    if (parts.size != 1) return null
+    val parts = lastNumbers(raw, 1) ?: return null
     return HistoryMode.entries.firstOrNull { it.code == parts[0].toIntOrNull() }
 }
 
 fun historyModeArgs(mode: HistoryMode): Array<String> = arrayOf(mode.code.toString())
 
 fun parseBatteryHealth(raw: String): BatteryHealth? {
-    val parts = words(raw)
+    val parts = words(raw).dropWhile { it.toIntOrNull() == null }
     if (parts.size < 2) return null
     val cycles = parts[0].toIntOrNull()?.takeIf { it >= 0 } ?: return null
     val health = parts[1].toIntOrNull()?.takeIf { it in 0..100 } ?: return null

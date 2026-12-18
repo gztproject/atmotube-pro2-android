@@ -278,7 +278,7 @@ class AtmotubeBleManager(
     private fun fetchFirmwareVersion() {
         firmwareJob?.cancel()
         firmwareJob = scope.launch {
-            for (attempt in 0 until 4) {
+            for (attempt in 0 until FIRMWARE_READ_TRIES) {
                 if (!isReady) return@launch
                 val result = execShell("version", arrayOf("app"), quiet = true)
                 val fw = if (result.ok) parseFirmwareVersion(result.output) else null
@@ -288,7 +288,7 @@ class AtmotubeBleManager(
                     addLog("Firmware $fw")
                     return@launch
                 }
-                delay(2_000L * (attempt + 1))
+                delay((2_000L * (attempt + 1)).coerceAtMost(8_000L))
             }
             addLog("Could not read the firmware version", LogLine.Kind.ERROR)
         }
@@ -332,6 +332,8 @@ class AtmotubeBleManager(
         private const val PREFERRED_MTU = 498
         private val PM_NEW_FORMAT_FW = Triple(3, 0, 17)
 
+        /** About a minute in all: the shell can be slow to answer right after the device restarts. */
+        private const val FIRMWARE_READ_TRIES = 10
         private const val RETRY_COUNT = 2
         private const val RETRY_DELAY_MS = 300
         private const val DIRECT_CONNECT_TIMEOUT_MS = 20_000L

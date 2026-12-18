@@ -17,6 +17,7 @@ class DeviceClockTest {
         assertNull(parseDeviceTime("err"))
         assertNull(parseDeviceTime("-1"))
         assertNull(parseDeviceTime(""))
+        assertEquals(1_766_000_000L, parseDeviceTime("time 1766000000"))
     }
 
     @Test

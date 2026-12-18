@@ -28,6 +28,9 @@ class CalibrationTest {
         assertTrue(isShellOk(" OK\n"))
         assertFalse(isShellOk("err"))
         assertFalse(isShellOk(""))
+        assertTrue(isShellOk("time ok"))
+        assertTrue(isShellOk("ok\u0000"))
+        assertFalse(isShellOk("ok err"))
     }
 
     @Test
