@@ -38,6 +38,9 @@ import com.gztproject.atmotube.core.Pollutant
 import com.gztproject.atmotube.core.alertLevel
 import com.gztproject.atmotube.core.crossingAlerts
 import com.gztproject.atmotube.core.defaultCuts
+import com.gztproject.atmotube.core.deviceClockNeedsSet
+import com.gztproject.atmotube.core.deviceTimeArgs
+import com.gztproject.atmotube.core.parseDeviceTime
 import com.gztproject.atmotube.core.encodeWidgetLines
 import com.gztproject.atmotube.core.gnssModeArg
 import com.gztproject.atmotube.core.gnssTimerArg
@@ -297,6 +300,8 @@ class DeviceController(
         historyJob = scope.launch {
             if (auto) delay(3_000)
             _history.update { it.copy(syncing = true, progress = null) }
+            // New records are stamped with the device clock, so fix it before reading more.
+            syncDeviceClock()
             val result = historySync.sync { p -> _history.update { it.copy(progress = p) } }
             if (result !is HistoryResult.Failed) settings.setLastHistorySync(System.currentTimeMillis())
             _history.update {
@@ -483,6 +488,8 @@ class DeviceController(
                 _problem.value = null
                 _connectedSince.value = System.currentTimeMillis()
                 publishStatus()
+                clockCheckedAt = 0L // a new link may follow a reset or a flat battery
+                scope.launch { syncDeviceClock() }
                 refreshDeviceConfig()
                 val lastSync = settings.lastHistorySync.value
                 if (settings.autoSyncHistory.value && System.currentTimeMillis() - lastSync > AUTO_SYNC_AFTER_MS) {
@@ -649,6 +656,33 @@ class DeviceController(
         directStartedAt = System.currentTimeMillis()
         ble.connectNow(device, reconnectOnLinkLoss = settings.autoReconnect.value)
         publishStatus()
+    }
+
+    // ---- Device clock -------------------------------------------------------------------------
+
+    private var clockCheckedAt = 0L
+
+    /**
+     * Sets the device clock from the phone when it is off by more than half a minute. The device
+     * stamps history with it; the vendor tools set it the same way after a firmware update.
+     */
+    private suspend fun syncDeviceClock() {
+        val now = System.currentTimeMillis()
+        if (now - clockCheckedAt < CLOCK_CHECK_INTERVAL_MS) return
+        val read = ble.execShell("time", quiet = true)
+        val deviceSeconds = if (read.ok) parseDeviceTime(read.output) else null
+        if (!read.ok) return // not connected or shell not up yet; try again next time
+        clockCheckedAt = now
+        val phoneNow = System.currentTimeMillis()
+        if (!deviceClockNeedsSet(deviceSeconds, phoneNow)) return
+        val set = ble.execShell("time", deviceTimeArgs(phoneNow), quiet = true)
+        if (set.ok && set.output.trim().equals("ok", ignoreCase = true)) {
+            val drift = deviceSeconds?.let { "${it - phoneNow / 1000} s off" } ?: "unreadable"
+            ble.addLog("Device clock set from the phone (was $drift)")
+        } else {
+            clockCheckedAt = 0L
+            ble.addLog("Could not set the device clock: ${set.output.trim()}", LogLine.Kind.ERROR)
+        }
     }
 
     // ---- Packets ------------------------------------------------------------------------------
@@ -845,6 +879,7 @@ class DeviceController(
         private const val AUTO_SYNC_AFTER_MS = 15L * 60L * 1000L
         private const val WIDGET_MIN_INTERVAL_MS = 30_000L
         private const val CO2_SAMPLE_KEEP_MS = 10L * 60L * 1000L
+        private const val CLOCK_CHECK_INTERVAL_MS = 10L * 60L * 1000L
         private const val WIDGET_REFRESH_MS = 5L * 60L * 1000L
         private const val HOURLY_MIN_COVERAGE = 0.75
         private val BACKOFF_MS = longArrayOf(2_000, 5_000, 15_000, 30_000, 60_000)
