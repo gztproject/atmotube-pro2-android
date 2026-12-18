@@ -68,6 +68,7 @@ fun SettingsScreen(
     contentPadding: PaddingValues,
     notificationsAllowed: Boolean,
     onRequestNotifications: () -> Unit,
+    onOpenBridge: () -> Unit,
 ) {
     val settings = vm.settings
     val autoReconnect by settings.autoReconnect.collectAsStateWithLifecycle()
@@ -79,6 +80,8 @@ fun SettingsScreen(
     val widgetPollutants by settings.widgetPollutants.collectAsStateWithLifecycle()
     val retention by settings.retentionDays.collectAsStateWithLifecycle()
     var confirmClear by remember { mutableStateOf(false) }
+    val mqtt by settings.mqtt.collectAsStateWithLifecycle()
+    val bridge by vm.bridge.state.collectAsStateWithLifecycle()
 
     Column(
         Modifier
@@ -145,6 +148,24 @@ fun SettingsScreen(
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                 SwitchRow("Wallpaper colors", "Tint the app with colors from your wallpaper.", dynamicColor, settings::setDynamicColor)
             }
+        }
+
+        SectionHeader("Smart home")
+        SettingsCard {
+            ListItem(
+                headlineContent = { Text("Home Assistant") },
+                supportingContent = {
+                    Text(
+                        when {
+                            !mqtt.enabled -> "Send readings to an MQTT broker. Off."
+                            bridge.connected -> "Sending readings to ${mqtt.host}"
+                            else -> bridge.problem ?: "Connecting to ${mqtt.host}"
+                        },
+                    )
+                },
+                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                modifier = Modifier.clickable(onClick = onOpenBridge),
+            )
         }
 
         SectionHeader("Alerts")

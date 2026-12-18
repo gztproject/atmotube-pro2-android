@@ -79,8 +79,11 @@ import com.gztproject.atmotube.widget.AirWidgetProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -216,6 +219,10 @@ class DeviceController(
     private val _calibration = MutableStateFlow(CalibrationState())
     val calibration: StateFlow<CalibrationState> = _calibration.asStateFlow()
 
+    private val _recorded = MutableSharedFlow<Map<Metric, Double?>>(extraBufferCapacity = 4)
+    /** Each live sample as it is stored, one per recording interval, for the Home Assistant bridge. */
+    val recorded: SharedFlow<Map<Metric, Double?>> = _recorded.asSharedFlow()
+
     private val _advanced = MutableStateFlow(AdvancedState())
     val advanced: StateFlow<AdvancedState> = _advanced.asStateFlow()
 
@@ -304,7 +311,10 @@ class DeviceController(
         scope.launch {
             while (isActive) {
                 delay(RECORD_INTERVAL_MS)
-                recorder.flush()?.let { store.insert(listOf(it)) }
+                recorder.flush()?.let {
+                    store.insert(listOf(it))
+                    _recorded.tryEmit(it.values)
+                }
                 refreshHourlyPm()
                 watchdog()
                 // The service keeps this process alive for weeks, so prune here, not only at start.

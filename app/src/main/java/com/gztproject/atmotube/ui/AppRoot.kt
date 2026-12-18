@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gztproject.atmotube.core.Metric
 import com.gztproject.atmotube.ui.screens.AdvancedScreen
+import com.gztproject.atmotube.ui.screens.BridgeScreen
 import com.gztproject.atmotube.ui.screens.CalibrationScreen
 import com.gztproject.atmotube.ui.screens.ConsoleScreen
 import com.gztproject.atmotube.ui.screens.DeviceScreen
@@ -63,6 +64,7 @@ private object Overlay {
     const val CALIBRATION = "calibration"
     const val ADVANCED = "advanced"
     const val FIRMWARE = "firmware"
+    const val BRIDGE = "bridge"
     const val SCAN = "scan"
     const val DETAIL_PREFIX = "detail:"
 }
@@ -150,6 +152,7 @@ fun AppRoot(
                             contentPadding = padding,
                             notificationsAllowed = notificationsAllowed,
                             onRequestNotifications = onRequestNotifications,
+                            onOpenBridge = { overlay = Overlay.BRIDGE },
                         )
                     }
                 }
@@ -170,6 +173,7 @@ fun AppRoot(
                 key == Overlay.CALIBRATION -> CalibrationScreen(vm = vm, onBack = { overlay = null })
                 key == Overlay.ADVANCED -> AdvancedScreen(vm = vm, onBack = { overlay = null })
                 key == Overlay.FIRMWARE -> FirmwareScreen(vm = vm, onBack = { overlay = null })
+                key == Overlay.BRIDGE -> BridgeScreen(vm = vm, onBack = { overlay = null })
                 key == Overlay.SCAN -> ScanScreen(
                     vm = vm,
                     hasPermissions = hasPermissions,

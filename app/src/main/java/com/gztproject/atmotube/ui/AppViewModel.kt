@@ -90,6 +90,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val air = app as AirApp
     val controller = air.controller
     val settings = air.settings
+    val bridge = air.bridge
     private val store = air.store
 
     // ---- Trends ----------------------------------------------------------------------------

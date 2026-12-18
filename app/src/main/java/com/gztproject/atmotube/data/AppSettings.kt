@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.gztproject.atmotube.core.BandProfile
+import com.gztproject.atmotube.core.HomeAssistant
 import com.gztproject.atmotube.core.PassiveMode
 import com.gztproject.atmotube.core.Pollutant
 import com.gztproject.atmotube.core.decodeProfile
@@ -17,6 +18,17 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 data class SavedDevice(val address: String, val name: String)
+
+/** Where readings are sent for Home Assistant. The password stays in the app's private storage. */
+data class MqttConfig(
+    val enabled: Boolean = false,
+    val host: String = "",
+    val port: Int = 1883,
+    val tls: Boolean = false,
+    val user: String = "",
+    val password: String = "",
+    val prefix: String = HomeAssistant.DEFAULT_PREFIX,
+)
 
 /** Preferences, exposed as flows so the service and the screens see the same values. */
 class AppSettings(context: Context) {
@@ -38,6 +50,19 @@ class AppSettings(context: Context) {
 
     private val _passivePeriodS = MutableStateFlow(prefs.getInt(KEY_PASSIVE_PERIOD, PassiveMode.DEFAULT_PERIOD_S))
     val passivePeriodS: StateFlow<Int> = _passivePeriodS.asStateFlow()
+
+    private val _mqtt = MutableStateFlow(
+        MqttConfig(
+            enabled = prefs.getBoolean(KEY_MQTT_ENABLED, false),
+            host = prefs.getString(KEY_MQTT_HOST, null).orEmpty(),
+            port = prefs.getInt(KEY_MQTT_PORT, 1883),
+            tls = prefs.getBoolean(KEY_MQTT_TLS, false),
+            user = prefs.getString(KEY_MQTT_USER, null).orEmpty(),
+            password = prefs.getString(KEY_MQTT_PASSWORD, null).orEmpty(),
+            prefix = prefs.getString(KEY_MQTT_PREFIX, null) ?: HomeAssistant.DEFAULT_PREFIX,
+        ),
+    )
+    val mqtt: StateFlow<MqttConfig> = _mqtt.asStateFlow()
 
     private val _startOnBoot = MutableStateFlow(prefs.getBoolean(KEY_START_ON_BOOT, true))
     val startOnBoot: StateFlow<Boolean> = _startOnBoot.asStateFlow()
@@ -89,6 +114,19 @@ class AppSettings(context: Context) {
         _passivePeriodS.value = value
     }
 
+    fun setMqtt(value: MqttConfig) {
+        prefs.edit {
+            putBoolean(KEY_MQTT_ENABLED, value.enabled)
+            putString(KEY_MQTT_HOST, value.host)
+            putInt(KEY_MQTT_PORT, value.port)
+            putBoolean(KEY_MQTT_TLS, value.tls)
+            putString(KEY_MQTT_USER, value.user)
+            putString(KEY_MQTT_PASSWORD, value.password)
+            putString(KEY_MQTT_PREFIX, value.prefix)
+        }
+        _mqtt.value = value
+    }
+
     fun setStartOnBoot(value: Boolean) = set(KEY_START_ON_BOOT, value, _startOnBoot)
     fun setAutoSyncHistory(value: Boolean) = set(KEY_AUTO_SYNC, value, _autoSyncHistory)
     fun setDynamicColor(value: Boolean) = set(KEY_DYNAMIC_COLOR, value, _dynamicColor)
@@ -138,6 +176,13 @@ class AppSettings(context: Context) {
         private const val KEY_AUTO_RECONNECT = "auto_reconnect"
         private const val KEY_PASSIVE = "passive_mode"
         private const val KEY_PASSIVE_PERIOD = "passive_period_s"
+        private const val KEY_MQTT_ENABLED = "mqtt_enabled"
+        private const val KEY_MQTT_HOST = "mqtt_host"
+        private const val KEY_MQTT_PORT = "mqtt_port"
+        private const val KEY_MQTT_TLS = "mqtt_tls"
+        private const val KEY_MQTT_USER = "mqtt_user"
+        private const val KEY_MQTT_PASSWORD = "mqtt_password"
+        private const val KEY_MQTT_PREFIX = "mqtt_prefix"
         private const val KEY_START_ON_BOOT = "start_on_boot"
         private const val KEY_AUTO_SYNC = "auto_sync_history"
         private const val KEY_BANDS = "bands"
