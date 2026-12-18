@@ -25,6 +25,9 @@ It started as a fork of the vendor's BLE sample and a proof of concept; the app 
   stored on the phone.
 * **Alerts** per pollutant from a chosen level, with a 10 % margin so a value hovering around a
   limit alerts once (CO₂ at 1,500 ppm alerts again only after dropping below 1,350).
+* **Calibration**: a guided forced recalibration of the CO₂ sensor in fresh air (420 ppm by
+  default, enabled only once the reading has been steady for 5 minutes), and temperature and
+  humidity offsets stored on the device.
 * Editable level bands, a home-screen widget,
   CSV export, sensor settings (PM interval, GNSS mode) and a shell console.
 * Material 3 design with light, dark and wallpaper-color themes.

@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -85,6 +86,7 @@ fun DeviceScreen(
     contentPadding: PaddingValues,
     onFindDevice: () -> Unit,
     onOpenConsole: () -> Unit,
+    onOpenCalibration: () -> Unit,
 ) {
     val controller = vm.controller
     val device by vm.settings.device.collectAsStateWithLifecycle()
@@ -273,6 +275,15 @@ fun DeviceScreen(
         // ---- Tools ----
         SectionHeader("Tools")
         SettingsCard {
+            ListItem(
+                headlineContent = { Text("Calibration") },
+                supportingContent = { Text("Recalibrate CO₂ in fresh air, set temperature and humidity offsets") },
+                leadingContent = { Icon(Icons.Outlined.Tune, contentDescription = null) },
+                trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
+                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                modifier = Modifier.clickable(onClick = onOpenCalibration),
+            )
+            HorizontalDivider()
             ListItem(
                 headlineContent = { Text("Shell console") },
                 supportingContent = { Text("Send commands to the device and read the link log") },

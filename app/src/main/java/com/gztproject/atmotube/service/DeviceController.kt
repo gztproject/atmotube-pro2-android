@@ -20,6 +20,12 @@ import com.gztproject.atmotube.ble.LinkEvent
 import com.gztproject.atmotube.ble.LogLine
 import com.gztproject.atmotube.core.AirLevel
 import com.gztproject.atmotube.core.BandCuts
+import com.gztproject.atmotube.core.ClimateOffsets
+import com.gztproject.atmotube.core.Co2Sample
+import com.gztproject.atmotube.core.climateOffsetArgs
+import com.gztproject.atmotube.core.co2CalibrationArgs
+import com.gztproject.atmotube.core.isShellOk
+import com.gztproject.atmotube.core.parseClimateOffsets
 import com.gztproject.atmotube.core.GnssMode
 import com.gztproject.atmotube.core.GnssStatus
 import com.gztproject.atmotube.core.HourlyPm
@@ -96,6 +102,16 @@ data class DeviceConfigState(
     val message: String? = null,
 )
 
+/** Calibration screen state. [message] is the outcome of the last command, for a snackbar. */
+data class CalibrationState(
+    val busy: Boolean = false,
+    val offsets: ClimateOffsets? = null,
+    val message: String? = null,
+    /** Wall-clock time of the last CO2 calibration the device accepted in this session. */
+    val co2CalibratedAt: Long? = null,
+    val co2CalibratedPpm: Int? = null,
+)
+
 /**
  * Owns the Atmotube link for the whole app process.
  *
@@ -149,6 +165,13 @@ class DeviceController(
     /** Last connection problem worth showing, cleared once connected. */
     private val _problem = MutableStateFlow<String?>(null)
     val problem: StateFlow<String?> = _problem.asStateFlow()
+
+    private val _calibration = MutableStateFlow(CalibrationState())
+    val calibration: StateFlow<CalibrationState> = _calibration.asStateFlow()
+
+    /** Recent usable CO2 readings, for the calibration steadiness check. */
+    private val _co2Samples = MutableStateFlow<List<Co2Sample>>(emptyList())
+    val co2Samples: StateFlow<List<Co2Sample>> = _co2Samples.asStateFlow()
 
     private val _connectedSince = MutableStateFlow<Long?>(null)
     val connectedSince: StateFlow<Long?> = _connectedSince.asStateFlow()
@@ -338,6 +361,56 @@ class DeviceController(
             }
             delay(35_000)
             _pmMeasuring.value = false
+        }
+    }
+
+    // ---- Calibration --------------------------------------------------------------------------
+
+    fun readClimateOffsets() = runCalibration {
+        val result = ble.execShell("calibration")
+        val offsets = if (result.ok) parseClimateOffsets(result.output) else null
+        _calibration.update { if (offsets != null) it.copy(offsets = offsets) else it }
+        when {
+            !result.ok -> result.output
+            offsets == null -> "Could not read the offsets (device said \"${result.output.trim()}\")"
+            else -> null
+        }
+    }
+
+    fun setClimateOffsets(offsets: ClimateOffsets) = runCalibration {
+        val result = ble.execShell("calibration", climateOffsetArgs(offsets))
+        if (result.ok && isShellOk(result.output)) {
+            val read = ble.execShell("calibration", quiet = true)
+            val stored = if (read.ok) parseClimateOffsets(read.output) else null
+            _calibration.update { it.copy(offsets = stored ?: offsets) }
+            "Offsets saved"
+        } else {
+            "The device refused the offsets (${result.output.trim()})"
+        }
+    }
+
+    /** Forced recalibration: the device takes the air it is in now as [ppm]. */
+    fun calibrateCo2(ppm: Int) = runCalibration {
+        val args = co2CalibrationArgs(ppm)
+        val result = ble.execShell("calibration_co2", args)
+        if (result.ok && isShellOk(result.output)) {
+            // Readings from before the correction no longer count as steady.
+            _co2Samples.value = emptyList()
+            _calibration.update { it.copy(co2CalibratedAt = System.currentTimeMillis(), co2CalibratedPpm = args[0].toInt()) }
+            "CO₂ sensor calibrated to ${args[0]} ppm"
+        } else {
+            "The device refused the calibration (${result.output.trim()})"
+        }
+    }
+
+    fun clearCalibrationMessage() = _calibration.update { it.copy(message = null) }
+
+    private fun runCalibration(block: suspend () -> String?) {
+        if (_status.value != LinkStatus.CONNECTED || _calibration.value.busy) return
+        _calibration.update { it.copy(busy = true, message = null) }
+        scope.launch {
+            val message = block()
+            _calibration.update { it.copy(busy = false, message = message) }
         }
     }
 
@@ -583,6 +656,12 @@ class DeviceController(
     private fun onData(reading: com.gztproject.atmotube.core.AtmotubeReading) {
         val now = System.currentTimeMillis()
         recorder.add(now, readingValues(reading, keepClimateWhileCharging = false), reading.errorFlags)
+        val co2 = readingValues(reading, keepClimateWhileCharging = true)[Metric.CO2]
+        if (co2 != null) {
+            _co2Samples.update { samples ->
+                (samples + Co2Sample(now, co2.toInt())).filter { now - it.at <= CO2_SAMPLE_KEEP_MS }
+            }
+        }
         _live.update { it.copy(reading = reading, updatedAt = now) }
         afterSnapshotChange()
     }
@@ -670,6 +749,8 @@ class DeviceController(
         _live.value = LiveSnapshot()
         _hourlyPm.value = null
         _history.value = HistoryState()
+        _calibration.value = CalibrationState()
+        _co2Samples.value = emptyList()
         previousLevels = emptyMap()
         Pollutant.entries.forEach { alerts.cancel(it) }
     }
@@ -763,6 +844,7 @@ class DeviceController(
         private const val DAY_MS = 24L * 60L * 60L * 1000L
         private const val AUTO_SYNC_AFTER_MS = 15L * 60L * 1000L
         private const val WIDGET_MIN_INTERVAL_MS = 30_000L
+        private const val CO2_SAMPLE_KEEP_MS = 10L * 60L * 1000L
         private const val WIDGET_REFRESH_MS = 5L * 60L * 1000L
         private const val HOURLY_MIN_COVERAGE = 0.75
         private val BACKOFF_MS = longArrayOf(2_000, 5_000, 15_000, 30_000, 60_000)
