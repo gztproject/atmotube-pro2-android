@@ -1,0 +1,5 @@
+Fourth beta. The app is now called Air Libre.
+
+* New name and app id: this installs as a new app next to Atmotube Air. Export your readings there first (Device > Export all as CSV), then uninstall the old app
+* After a firmware update the app reconnects cleanly and shows the new version
+* Advanced settings and the device clock: the device's answers are read more tolerantly, and an answer the app cannot read is shown
