@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gztproject.atmotube.core.Metric
+import com.gztproject.atmotube.ui.screens.AdvancedScreen
 import com.gztproject.atmotube.ui.screens.CalibrationScreen
 import com.gztproject.atmotube.ui.screens.ConsoleScreen
 import com.gztproject.atmotube.ui.screens.DeviceScreen
@@ -59,6 +60,7 @@ private enum class Tab(val label: String, val icon: ImageVector, val selectedIco
 private object Overlay {
     const val CONSOLE = "console"
     const val CALIBRATION = "calibration"
+    const val ADVANCED = "advanced"
     const val SCAN = "scan"
     const val DETAIL_PREFIX = "detail:"
 }
@@ -138,6 +140,7 @@ fun AppRoot(
                             onFindDevice = { overlay = Overlay.SCAN },
                             onOpenConsole = { overlay = Overlay.CONSOLE },
                             onOpenCalibration = { overlay = Overlay.CALIBRATION },
+                            onOpenAdvanced = { overlay = Overlay.ADVANCED },
                         )
                         Tab.SETTINGS -> SettingsScreen(
                             vm = vm,
@@ -162,6 +165,7 @@ fun AppRoot(
                 key == null -> Unit
                 key == Overlay.CONSOLE -> ConsoleScreen(vm = vm, onBack = { overlay = null })
                 key == Overlay.CALIBRATION -> CalibrationScreen(vm = vm, onBack = { overlay = null })
+                key == Overlay.ADVANCED -> AdvancedScreen(vm = vm, onBack = { overlay = null })
                 key == Overlay.SCAN -> ScanScreen(
                     vm = vm,
                     hasPermissions = hasPermissions,

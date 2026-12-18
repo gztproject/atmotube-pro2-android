@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Air
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.IosShare
+import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.SwapHoriz
@@ -88,6 +89,7 @@ fun DeviceScreen(
     onFindDevice: () -> Unit,
     onOpenConsole: () -> Unit,
     onOpenCalibration: () -> Unit,
+    onOpenAdvanced: () -> Unit,
 ) {
     val controller = vm.controller
     val device by vm.settings.device.collectAsStateWithLifecycle()
@@ -335,6 +337,15 @@ fun DeviceScreen(
                 trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                 modifier = Modifier.clickable(onClick = onOpenCalibration),
+            )
+            HorizontalDivider()
+            ListItem(
+                headlineContent = { Text("Advanced settings") },
+                supportingContent = { Text("Reading interval, button, VOC sensor, memory detail, battery health, fan cleaning") },
+                leadingContent = { Icon(Icons.Outlined.Memory, contentDescription = null) },
+                trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
+                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                modifier = Modifier.clickable(onClick = onOpenAdvanced),
             )
             HorizontalDivider()
             ListItem(

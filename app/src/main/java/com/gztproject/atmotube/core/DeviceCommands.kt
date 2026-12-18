@@ -93,3 +93,104 @@ fun gnssTimerArg(minutes: Int): Array<String> = arrayOf(minutes.coerceIn(1, 60).
 /** Editor value for the quiet-time control. A zero from the device means the usual 10 minutes. */
 fun gnssTimerEditor(status: GnssStatus): Int =
     if (status.timerMinutes in 1..60) status.timerMinutes else 10
+
+// ---- Advanced settings ------------------------------------------------------------------------
+//
+// These follow the vendor's command-line tool (config.py, device_config.py and test.py in
+// atmotube-pro2-python). Each setter replies "ok" or "err".
+//
+// `interval` is `<seconds> <mode>`; `interval <1-60> <0-3>` sets both.
+// `button mode` is `<mode> <pm>`; `button mode <0-5> <0|1>` sets both.
+// `voc mode` is `0` or `1`. `history mode` is `0`..`3`.
+// `battery status` is `<charge cycles> <health %>`. `pm clean` runs the fan cleaning.
+// `identity` is a list of words, the serial number fifth.
+
+/** How the readings inside one interval become the reported value. */
+enum class IntervalMode(val code: Int, val label: String) {
+    AVERAGE(0, "Average"),
+    MEDIAN(1, "Median"),
+    MIN(2, "Lowest"),
+    MAX(3, "Highest"),
+}
+
+data class ReadingInterval(val seconds: Int, val mode: IntervalMode)
+
+/** What a press of the device button shows on its light. */
+enum class ButtonMode(val code: Int, val label: String) {
+    OFF(0, "Off"),
+    AQS(1, "Air quality score"),
+    CO2(2, "CO₂"),
+    TVOC(3, "TVOC"),
+    NOX(4, "NOx"),
+    PM(5, "Particles"),
+}
+
+data class ButtonSetting(val mode: ButtonMode, val startsPm: Boolean)
+
+/** What the device stores in each record of its memory. */
+enum class HistoryMode(val code: Int, val label: String) {
+    DEFAULT(0, "Standard"),
+    EXTENDED_PM(1, "With particle counts"),
+    EXTENDED_GPS(2, "With GPS details"),
+    EXTENDED_PM_GPS(3, "With both"),
+}
+
+data class BatteryHealth(val cycles: Int, val healthPercent: Int)
+
+const val INTERVAL_MIN_S = 1
+const val INTERVAL_MAX_S = 60
+
+private fun words(raw: String): List<String> = raw.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+
+fun parseReadingInterval(raw: String): ReadingInterval? {
+    val parts = words(raw)
+    if (parts.size != 2) return null
+    val seconds = parts[0].toIntOrNull()?.takeIf { it in INTERVAL_MIN_S..INTERVAL_MAX_S } ?: return null
+    val mode = IntervalMode.entries.firstOrNull { it.code == parts[1].toIntOrNull() } ?: return null
+    return ReadingInterval(seconds, mode)
+}
+
+fun readingIntervalArgs(interval: ReadingInterval): Array<String> =
+    arrayOf(interval.seconds.coerceIn(INTERVAL_MIN_S, INTERVAL_MAX_S).toString(), interval.mode.code.toString())
+
+fun parseButtonSetting(raw: String): ButtonSetting? {
+    val parts = words(raw)
+    if (parts.size != 2) return null
+    val mode = ButtonMode.entries.firstOrNull { it.code == parts[0].toIntOrNull() } ?: return null
+    val pm = parts[1].toIntOrNull()?.takeIf { it == 0 || it == 1 } ?: return null
+    return ButtonSetting(mode, pm == 1)
+}
+
+fun buttonSettingArgs(setting: ButtonSetting): Array<String> =
+    arrayOf(setting.mode.code.toString(), if (setting.startsPm) "1" else "0")
+
+/** True when the VOC and NOx sensor runs, false when it is switched off, null when unreadable. */
+fun parseVocMode(raw: String): Boolean? = when (raw.trim()) {
+    "0" -> false
+    "1" -> true
+    else -> null
+}
+
+fun vocModeArgs(on: Boolean): Array<String> = arrayOf(if (on) "1" else "0")
+
+fun parseHistoryMode(raw: String): HistoryMode? {
+    val parts = words(raw)
+    if (parts.size != 1) return null
+    return HistoryMode.entries.firstOrNull { it.code == parts[0].toIntOrNull() }
+}
+
+fun historyModeArgs(mode: HistoryMode): Array<String> = arrayOf(mode.code.toString())
+
+fun parseBatteryHealth(raw: String): BatteryHealth? {
+    val parts = words(raw)
+    if (parts.size < 2) return null
+    val cycles = parts[0].toIntOrNull()?.takeIf { it >= 0 } ?: return null
+    val health = parts[1].toIntOrNull()?.takeIf { it in 0..100 } ?: return null
+    return BatteryHealth(cycles, health)
+}
+
+/** Serial number from `identity`, the fifth word as in the vendor's tool. */
+fun parseSerial(raw: String): String? {
+    val parts = words(raw)
+    return parts.getOrNull(4)?.takeIf { parts.size >= 5 && it.length in 4..40 && it != "err" }
+}

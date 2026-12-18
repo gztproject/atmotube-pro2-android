@@ -20,6 +20,8 @@ import com.gztproject.atmotube.ble.LinkEvent
 import com.gztproject.atmotube.ble.LogLine
 import com.gztproject.atmotube.core.AirLevel
 import com.gztproject.atmotube.core.BandCuts
+import com.gztproject.atmotube.core.BatteryHealth
+import com.gztproject.atmotube.core.ButtonSetting
 import com.gztproject.atmotube.core.ClimateOffsets
 import com.gztproject.atmotube.core.Co2Sample
 import com.gztproject.atmotube.core.climateOffsetArgs
@@ -29,6 +31,7 @@ import com.gztproject.atmotube.core.parseAdvertisement
 import com.gztproject.atmotube.core.parseClimateOffsets
 import com.gztproject.atmotube.core.GnssMode
 import com.gztproject.atmotube.core.GnssStatus
+import com.gztproject.atmotube.core.HistoryMode
 import com.gztproject.atmotube.core.HourlyPm
 import com.gztproject.atmotube.core.LiveSnapshot
 import com.gztproject.atmotube.core.Metric
@@ -36,6 +39,17 @@ import com.gztproject.atmotube.core.PassiveMode
 import com.gztproject.atmotube.core.PmMode
 import com.gztproject.atmotube.core.PmStatus
 import com.gztproject.atmotube.core.PmTracker
+import com.gztproject.atmotube.core.ReadingInterval
+import com.gztproject.atmotube.core.buttonSettingArgs
+import com.gztproject.atmotube.core.historyModeArgs
+import com.gztproject.atmotube.core.parseBatteryHealth
+import com.gztproject.atmotube.core.parseButtonSetting
+import com.gztproject.atmotube.core.parseHistoryMode
+import com.gztproject.atmotube.core.parseReadingInterval
+import com.gztproject.atmotube.core.parseSerial
+import com.gztproject.atmotube.core.parseVocMode
+import com.gztproject.atmotube.core.readingIntervalArgs
+import com.gztproject.atmotube.core.vocModeArgs
 import com.gztproject.atmotube.core.Pollutant
 import com.gztproject.atmotube.core.alertLevel
 import com.gztproject.atmotube.core.crossingAlerts
@@ -110,6 +124,24 @@ data class DeviceConfigState(
     val message: String? = null,
 )
 
+/**
+ * Advanced settings screen state. A value stays null when the device did not answer the command
+ * that reads it, which is how firmware without that command shows up.
+ */
+data class AdvancedState(
+    val busy: Boolean = false,
+    /** True once every value has been asked for in this session. */
+    val loaded: Boolean = false,
+    val interval: ReadingInterval? = null,
+    val button: ButtonSetting? = null,
+    val vocOn: Boolean? = null,
+    val historyMode: HistoryMode? = null,
+    val battery: BatteryHealth? = null,
+    val serial: String? = null,
+    val hardware: String? = null,
+    val message: String? = null,
+)
+
 /** Calibration screen state. [message] is the outcome of the last command, for a snackbar. */
 data class CalibrationState(
     val busy: Boolean = false,
@@ -180,6 +212,9 @@ class DeviceController(
 
     private val _calibration = MutableStateFlow(CalibrationState())
     val calibration: StateFlow<CalibrationState> = _calibration.asStateFlow()
+
+    private val _advanced = MutableStateFlow(AdvancedState())
+    val advanced: StateFlow<AdvancedState> = _advanced.asStateFlow()
 
     /** Recent usable CO2 readings, for the calibration steadiness check. */
     private val _co2Samples = MutableStateFlow<List<Co2Sample>>(emptyList())
@@ -436,6 +471,86 @@ class DeviceController(
         scope.launch {
             val message = block()
             _calibration.update { it.copy(busy = false, message = message) }
+        }
+    }
+
+    // ---- Advanced settings --------------------------------------------------------------------
+
+    fun refreshAdvanced() = runAdvanced {
+        suspend fun read(command: String, vararg args: String): String? =
+            ble.execShell(command, arrayOf(*args), quiet = true).takeIf { it.ok }?.output
+        val interval = read("interval")?.let(::parseReadingInterval)
+        val button = read("button", "mode")?.let(::parseButtonSetting)
+        val voc = read("voc", "mode")?.let(::parseVocMode)
+        val history = read("history", "mode")?.let(::parseHistoryMode)
+        val battery = read("battery", "status")?.let(::parseBatteryHealth)
+        val serial = read("identity")?.let(::parseSerial)
+        val hardware = read("version", "hw")?.trim()?.takeIf { it.isNotEmpty() && it.length <= 40 && it != "err" }
+        _advanced.update {
+            it.copy(
+                loaded = true,
+                interval = interval,
+                button = button,
+                vocOn = voc,
+                historyMode = history,
+                battery = battery,
+                serial = serial,
+                hardware = hardware,
+            )
+        }
+        null
+    }
+
+    fun setReadingInterval(value: ReadingInterval) = runAdvanced {
+        val saved = sendSetting("interval", readingIntervalArgs(value))
+        val stored = ble.execShell("interval", quiet = true).takeIf { it.ok }?.output?.let(::parseReadingInterval)
+        if (stored != null) _advanced.update { it.copy(interval = stored) }
+        saved ?: "Interval saved"
+    }
+
+    fun setButton(value: ButtonSetting) = runAdvanced {
+        val saved = sendSetting("button", arrayOf("mode") + buttonSettingArgs(value))
+        val stored = ble.execShell("button", arrayOf("mode"), quiet = true).takeIf { it.ok }?.output?.let(::parseButtonSetting)
+        if (stored != null) _advanced.update { it.copy(button = stored) }
+        saved ?: "Button setting saved"
+    }
+
+    fun setVocSensor(on: Boolean) = runAdvanced {
+        val saved = sendSetting("voc", arrayOf("mode") + vocModeArgs(on))
+        val stored = ble.execShell("voc", arrayOf("mode"), quiet = true).takeIf { it.ok }?.output?.let(::parseVocMode)
+        if (stored != null) _advanced.update { it.copy(vocOn = stored) }
+        saved ?: if (on) "VOC sensor on" else "VOC sensor off"
+    }
+
+    fun setHistoryMode(value: HistoryMode) = runAdvanced {
+        val saved = sendSetting("history", arrayOf("mode") + historyModeArgs(value))
+        val stored = ble.execShell("history", arrayOf("mode"), quiet = true).takeIf { it.ok }?.output?.let(::parseHistoryMode)
+        if (stored != null) _advanced.update { it.copy(historyMode = stored) }
+        saved ?: "Memory setting saved"
+    }
+
+    fun cleanPmSensor() = runAdvanced {
+        sendSetting("pm", arrayOf("clean")) ?: "Fan cleaning started"
+    }
+
+    fun clearAdvancedMessage() = _advanced.update { it.copy(message = null) }
+
+    /** Sends a setter and returns null when the device said ok, else what to tell the user. */
+    private suspend fun sendSetting(command: String, args: Array<String>): String? {
+        val result = ble.execShell(command, args)
+        return when {
+            !result.ok -> result.output
+            isShellOk(result.output) -> null
+            else -> "The device refused the change (${result.output.trim()})"
+        }
+    }
+
+    private fun runAdvanced(block: suspend () -> String?) {
+        if (_status.value != LinkStatus.CONNECTED || _advanced.value.busy) return
+        _advanced.update { it.copy(busy = true, message = null) }
+        scope.launch {
+            val message = block()
+            _advanced.update { it.copy(busy = false, message = message) }
         }
     }
 
@@ -936,6 +1051,7 @@ class DeviceController(
         _hourlyPm.value = null
         _history.value = HistoryState()
         _calibration.value = CalibrationState()
+        _advanced.value = AdvancedState()
         _co2Samples.value = emptyList()
         previousLevels = emptyMap()
         Pollutant.entries.forEach { alerts.cancel(it) }
