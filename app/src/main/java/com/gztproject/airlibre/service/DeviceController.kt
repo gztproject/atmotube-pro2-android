@@ -23,8 +23,10 @@ import com.gztproject.airlibre.core.BandCuts
 import com.gztproject.airlibre.core.BatteryHealth
 import com.gztproject.airlibre.core.ButtonSetting
 import com.gztproject.airlibre.core.ClimateOffsets
+import com.gztproject.airlibre.core.Co2Attempt
 import com.gztproject.airlibre.core.Co2Sample
 import com.gztproject.airlibre.core.climateOffsetArgs
+import com.gztproject.airlibre.core.co2Attempt
 import com.gztproject.airlibre.core.co2CalibrationArgs
 import com.gztproject.airlibre.core.isShellOk
 import com.gztproject.airlibre.core.parseAdvertisement
@@ -156,9 +158,8 @@ data class CalibrationState(
     val busy: Boolean = false,
     val offsets: ClimateOffsets? = null,
     val message: String? = null,
-    /** Wall-clock time of the last CO2 calibration the device accepted in this session. */
-    val co2CalibratedAt: Long? = null,
-    val co2CalibratedPpm: Int? = null,
+    /** The last CO2 calibration sent in this session and how the device answered it. */
+    val co2Attempt: Co2Attempt? = null,
 )
 
 /**
@@ -498,17 +499,22 @@ class DeviceController(
         }
     }
 
-    /** Forced recalibration: the device takes the air it is in now as [ppm]. */
-    fun calibrateCo2(ppm: Int) = runCalibration {
+    /**
+     * Forced recalibration: the device takes the air it is in now as [ppm]. [readBefore] is the
+     * steady reading the sensor had going in, kept to show how far the readings moved.
+     */
+    fun calibrateCo2(ppm: Int, readBefore: Int? = null) = runCalibration {
         val args = co2CalibrationArgs(ppm)
         val result = ble.execShell("calibration_co2", args)
-        if (result.ok && isShellOk(result.output)) {
-            // Readings from before the correction no longer count as steady.
-            _co2Samples.value = emptyList()
-            _calibration.update { it.copy(co2CalibratedAt = System.currentTimeMillis(), co2CalibratedPpm = args[0].toInt()) }
-            "CO₂ sensor calibrated to ${args[0]} ppm"
-        } else {
-            "The device refused the calibration (${result.output.trim()})"
+        val attempt = co2Attempt(System.currentTimeMillis(), args[0].toInt(), readBefore, result.answered, result.ok, result.output)
+        // The steady window starts over whatever the answer: after a correction the earlier
+        // readings no longer count, and the sensor was seen restarting after a refused attempt.
+        _co2Samples.value = emptyList()
+        _calibration.update { it.copy(co2Attempt = attempt) }
+        when (attempt) {
+            is Co2Attempt.Accepted -> "CO₂ sensor calibrated to ${attempt.ppm} ppm"
+            is Co2Attempt.Refused -> "The device refused the calibration (${attempt.reply})"
+            is Co2Attempt.Unanswered -> "No answer from the device (${attempt.error})"
         }
     }
 

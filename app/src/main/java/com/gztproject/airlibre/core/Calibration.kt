@@ -8,7 +8,8 @@ import kotlin.math.roundToInt
  * Sensor calibration from the PRO 2 shell, as Atmotube's own setup tools use it.
  *
  * `calibration_co2 <ppm>` runs a forced recalibration of the CO2 sensor: the device takes the
- * air it is in right now as `<ppm>`. It answers `ok`, or `err` for a value it rejects.
+ * air it is in right now as `<ppm>`. It answers `ok` or `err`. The API specification names no
+ * reason for an `err` beyond the value's range, so the app keeps the reply to show.
  * `calibration` answers the stored offsets as `<temperature °C> <humidity %>`, and
  * `calibration <t> <h>` stores new ones (temperature −5…5 °C, humidity −10…10 %, whole numbers).
  */
@@ -29,6 +30,11 @@ object Calibration {
     const val MAX_SAMPLE_GAP_MS = 90_000L
     /** Outdoor air far from the reference looks like indoor air or a nearby source. */
     const val OUTDOOR_WARN_DELTA_PPM = 150
+    /**
+     * How long the screen shows an accepted calibration as done. Longer than the steady window,
+     * which starts over after a calibration and would otherwise read as a countdown still running.
+     */
+    const val CO2_RESULT_SHOWN_MS = 15 * 60_000L
 }
 
 fun co2CalibrationArgs(ppm: Int): Array<String> =
@@ -40,6 +46,35 @@ fun co2CalibrationArgs(ppm: Int): Array<String> =
  */
 fun isShellOk(output: String): Boolean =
     output.split(Regex("[^A-Za-z0-9]+")).lastOrNull { it.isNotEmpty() }.equals("ok", ignoreCase = true)
+
+/** How a `calibration_co2 <ppm>` sent at [at] ended. */
+sealed interface Co2Attempt {
+    val at: Long
+    val ppm: Int
+
+    /** The device answered ok. [readBefore] is the steady reading the sensor had going in. */
+    data class Accepted(override val at: Long, override val ppm: Int, val readBefore: Int?) : Co2Attempt
+
+    /** The device answered, with something other than ok. */
+    data class Refused(override val at: Long, override val ppm: Int, val reply: String) : Co2Attempt
+
+    /** No answer arrived, so the device may or may not have calibrated. */
+    data class Unanswered(override val at: Long, override val ppm: Int, val error: String) : Co2Attempt
+}
+
+/**
+ * Sorts a shell result into a [Co2Attempt]. [answered] says a reply arrived at all, [ok] that it
+ * carried no error code; only a reply that also reads `ok` counts as accepted.
+ */
+fun co2Attempt(at: Long, ppm: Int, readBefore: Int?, answered: Boolean, ok: Boolean, output: String): Co2Attempt = when {
+    ok && isShellOk(output) -> Co2Attempt.Accepted(at, ppm, readBefore)
+    answered || ok -> Co2Attempt.Refused(at, ppm, output.trim())
+    else -> Co2Attempt.Unanswered(at, ppm, output.trim())
+}
+
+/** True while an accepted calibration is recent enough to show as the result, in place of the wait for another one. */
+fun co2ResultShown(attempt: Co2Attempt?, now: Long): Boolean =
+    attempt is Co2Attempt.Accepted && now - attempt.at < Calibration.CO2_RESULT_SHOWN_MS
 
 data class ClimateOffsets(
     /** Added to the measured temperature, °C. */

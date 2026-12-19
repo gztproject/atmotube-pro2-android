@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.WarningAmber
@@ -51,9 +52,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gztproject.airlibre.core.Calibration
 import com.gztproject.airlibre.core.ClimateOffsets
+import com.gztproject.airlibre.core.Co2Attempt
 import com.gztproject.airlibre.core.Co2Readiness
 import com.gztproject.airlibre.core.Metric
 import com.gztproject.airlibre.core.co2Readiness
+import com.gztproject.airlibre.core.co2ResultShown
 import com.gztproject.airlibre.service.LinkStatus
 import com.gztproject.airlibre.ui.AppViewModel
 import com.gztproject.airlibre.ui.components.NoticeCard
@@ -130,8 +133,7 @@ fun CalibrationScreen(vm: AppViewModel, onBack: () -> Unit) {
                 busy = state.busy,
                 readinessFor = { ref -> co2Readiness(samples, now, live.climateUnreliable, ref) },
                 currentPpm = live.values()[Metric.CO2]?.roundToInt(),
-                calibratedAt = state.co2CalibratedAt,
-                calibratedPpm = state.co2CalibratedPpm,
+                attempt = state.co2Attempt,
                 now = now,
                 onCalibrate = controller::calibrateCo2,
             )
@@ -160,14 +162,17 @@ private fun Co2Section(
     busy: Boolean,
     readinessFor: (Int) -> Co2Readiness,
     currentPpm: Int?,
-    calibratedAt: Long?,
-    calibratedPpm: Int?,
+    attempt: Co2Attempt?,
     now: Long,
-    onCalibrate: (Int) -> Unit,
+    onCalibrate: (ppm: Int, readBefore: Int?) -> Unit,
 ) {
     var reference by rememberSaveable { mutableIntStateOf(Calibration.CO2_OUTDOOR_PPM) }
     var confirm by remember { mutableStateOf(false) }
     val check = readinessFor(reference)
+    // An accepted calibration shows as done until the user asks for another one. Without this the
+    // steady window, which starts over after a calibration, reads as a countdown still running.
+    var followedUp by rememberSaveable { mutableStateOf<Long?>(null) }
+    val done = (attempt as? Co2Attempt.Accepted)?.takeIf { it.at != followedUp && co2ResultShown(it, now) }
 
     SettingsCard {
         Column(Modifier.padding(16.dp)) {
@@ -197,7 +202,7 @@ private fun Co2Section(
                     Text("Now", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(currentPpm?.let { "$it ppm" } ?: "—", style = MaterialTheme.typography.headlineSmall)
                 }
-                Column(horizontalAlignment = Alignment.End) {
+                if (done == null) Column(horizontalAlignment = Alignment.End) {
                     Text("Reference", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
@@ -213,22 +218,22 @@ private fun Co2Section(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            ReadinessLine(check)
-            Spacer(Modifier.height(12.dp))
+            if (done != null) {
+                CalibratedNote(done, now, onAgain = { followedUp = done.at })
+            } else {
+                ReadinessLine(check)
+                Spacer(Modifier.height(12.dp))
 
-            Button(
-                onClick = { confirm = true },
-                enabled = connected && !busy && check is Co2Readiness.Ready,
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(if (busy) "Working…" else "Calibrate to $reference ppm") }
+                Button(
+                    onClick = { confirm = true },
+                    enabled = connected && !busy && check is Co2Readiness.Ready,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(if (busy) "Working…" else "Calibrate to $reference ppm") }
 
-            if (calibratedAt != null && calibratedPpm != null) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Calibrated to $calibratedPpm ppm ${relativeTime(calibratedAt, now)}.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (attempt != null) {
+                    Spacer(Modifier.height(8.dp))
+                    AttemptLine(attempt, now)
+                }
             }
         }
     }
@@ -264,12 +269,62 @@ private fun Co2Section(
             confirmButton = {
                 TextButton(onClick = {
                     confirm = false
-                    onCalibrate(reference)
+                    onCalibrate(reference, ready?.mean)
                 }) { Text("Calibrate") }
             },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } },
         )
     }
+}
+
+/** The result of a calibration the device accepted: it is finished, and there is nothing to wait for. */
+@Composable
+private fun CalibratedNote(result: Co2Attempt.Accepted, now: Long, onAgain: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            "Calibrated to ${result.ppm} ppm ${relativeTime(result.at, now)}",
+            style = MaterialTheme.typography.titleSmall,
+        )
+    }
+    Spacer(Modifier.height(6.dp))
+    Text(
+        buildString {
+            append("The device accepted the calibration and it is finished. There is nothing more to wait for.")
+            result.readBefore?.let {
+                append(" The sensor read $it ppm before, so its readings moved by about ${signed(result.ppm - it)} ppm.")
+            }
+            append(" The reading can be missing for a moment while the sensor restarts.")
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(Modifier.height(8.dp))
+    OutlinedButton(onClick = onAgain) { Text("Calibrate again") }
+}
+
+/** The last attempt, under the Calibrate button. A failed one stays here with the device's own answer. */
+@Composable
+private fun AttemptLine(attempt: Co2Attempt, now: Long) {
+    val time = relativeTime(attempt.at, now)
+    val text = when (attempt) {
+        is Co2Attempt.Accepted -> "Calibrated to ${attempt.ppm} ppm $time."
+        is Co2Attempt.Refused -> {
+            val answer = if (attempt.reply.isEmpty()) "an empty answer" else "“${attempt.reply}”"
+            "Last attempt, $time: the device refused to calibrate to ${attempt.ppm} ppm (it gave $answer). " +
+                "The CO₂ sensor may restart after an attempt, so wait for a steady reading and try again."
+        }
+        is Co2Attempt.Unanswered ->
+            "Last attempt, $time: no answer from the device (${attempt.error.ifEmpty { "no reason given" }}). " +
+                "It may have calibrated anyway. If the reading now sits near ${attempt.ppm} ppm it did; " +
+                "if not, try again once the reading is steady."
+    }
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = if (attempt is Co2Attempt.Accepted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+    )
 }
 
 @Composable
@@ -298,7 +353,10 @@ private fun ReadinessLine(readiness: Co2Readiness) {
             Spacer(Modifier.height(6.dp))
             val seconds = (readiness.remainingMs / 1000).toInt()
             Text(
-                String.format(Locale.ROOT, "Steady so far (±%d ppm). %d:%02d to go.", readiness.spread / 2, seconds / 60, seconds % 60),
+                String.format(
+                    Locale.ROOT, "Steady so far (±%d ppm). You can calibrate in %d:%02d.",
+                    readiness.spread / 2, seconds / 60, seconds % 60,
+                ),
                 style = MaterialTheme.typography.bodyMedium, color = muted,
             )
         }

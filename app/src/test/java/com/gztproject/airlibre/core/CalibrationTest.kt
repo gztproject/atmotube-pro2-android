@@ -34,6 +34,29 @@ class CalibrationTest {
     }
 
     @Test
+    fun anAttemptIsAcceptedOnlyOnAnOkReply() {
+        assertEquals(Co2Attempt.Accepted(5L, 420, 612), co2Attempt(5L, 420, 612, answered = true, ok = true, output = "calibration_co2 ok\n"))
+        // An answer that is not ok is a refusal, with or without an error code.
+        assertEquals(Co2Attempt.Refused(5L, 420, "calibration_co2 err"), co2Attempt(5L, 420, 612, true, true, " calibration_co2 err\n"))
+        assertEquals(Co2Attempt.Refused(5L, 420, "Error 3"), co2Attempt(5L, 420, 612, answered = true, ok = false, output = "Error 3"))
+        assertEquals(Co2Attempt.Refused(5L, 420, ""), co2Attempt(5L, 420, null, true, true, ""))
+        // No answer leaves it open whether the device calibrated.
+        assertEquals(Co2Attempt.Unanswered(5L, 420, "Timeout"), co2Attempt(5L, 420, 612, answered = false, ok = false, output = "Timeout"))
+    }
+
+    @Test
+    fun anAcceptedCalibrationShowsAsDoneWhileTheSteadyWindowRestarts() {
+        val accepted = Co2Attempt.Accepted(at = 10 * minute, ppm = 420, readBefore = 612)
+        assertTrue(co2ResultShown(accepted, 10 * minute))
+        // The steady window starts over after a calibration; the result outlasts it.
+        assertTrue(co2ResultShown(accepted, 10 * minute + Calibration.STEADY_WINDOW_MS + Calibration.MAX_SAMPLE_GAP_MS))
+        assertFalse(co2ResultShown(accepted, 10 * minute + Calibration.CO2_RESULT_SHOWN_MS))
+        assertFalse(co2ResultShown(Co2Attempt.Refused(10 * minute, 420, "err"), 10 * minute))
+        assertFalse(co2ResultShown(Co2Attempt.Unanswered(10 * minute, 420, "Timeout"), 10 * minute))
+        assertFalse(co2ResultShown(null, 10 * minute))
+    }
+
+    @Test
     fun parsesOffsetsInTheVendorFormat() {
         assertEquals(ClimateOffsets(1.0, 2), parseClimateOffsets("1.0 2"))
         assertEquals(ClimateOffsets(-0.5, -3), parseClimateOffsets(" -0.5 -3\n"))

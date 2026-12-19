@@ -31,6 +31,7 @@ import no.nordicsemi.android.ble.ConnectionPriorityRequest
 import no.nordicsemi.android.ble.observer.ConnectionObserver
 import no.nordicsemi.android.mcumgr.McuMgrTransport
 import no.nordicsemi.android.mcumgr.ble.McuMgrBleTransport
+import no.nordicsemi.android.mcumgr.exception.McuMgrErrorException
 import no.nordicsemi.android.mcumgr.managers.ShellManager
 import java.util.UUID
 
@@ -46,7 +47,11 @@ sealed interface LinkEvent {
     data class FailedToConnect(val reason: Int) : LinkEvent
 }
 
-data class ShellResult(val ok: Boolean, val output: String)
+/**
+ * [answered] is true when the device replied at all, also with an error. When it is false no reply
+ * arrived, so a command that changes something may or may not have run.
+ */
+data class ShellResult(val ok: Boolean, val output: String, val answered: Boolean = ok)
 
 data class LogLine(val time: Long, val text: String, val kind: Kind) {
     enum class Kind { COMMAND, RESPONSE, ERROR, INFO }
@@ -256,12 +261,12 @@ class AtmotubeBleManager(
                     ShellResult(true, response.o.orEmpty())
                 } else {
                     addLog("$shown: error ${response.ret}", LogLine.Kind.ERROR)
-                    ShellResult(false, "Error ${response.ret}")
+                    ShellResult(false, "Error ${response.ret}", answered = true)
                 }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 addLog("$shown: ${e.message ?: e.javaClass.simpleName}", LogLine.Kind.ERROR)
-                ShellResult(false, e.message ?: "Command failed")
+                ShellResult(false, e.message ?: "Command failed", answered = e is McuMgrErrorException)
             }
         }
     }
