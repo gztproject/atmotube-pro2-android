@@ -1,0 +1,5 @@
+Fifth beta.
+
+* CO2 calibration: once the device accepts it, the screen says it is done and shows how far the readings moved, instead of starting a new 5-minute countdown
+* A calibration the device refuses stays on screen with the device's own answer, and a reply that never arrived is no longer called a refusal
+* The wait for a steady reading restarts right after every attempt
