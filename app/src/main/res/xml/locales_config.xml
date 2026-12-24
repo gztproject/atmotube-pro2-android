@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The languages the app is translated into, for the per-app language setting of Android 13 and
+  later. One entry for English and one for every values-<language> folder with strings; a unit
+  test checks that.
+-->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
+    <locale android:name="sl" />
+</locale-config>
