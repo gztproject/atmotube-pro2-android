@@ -154,7 +154,12 @@
     <string name="channel_connection_name">Povezava v živo</string>
     <string name="channel_connection_description">Prikazuje trenutno stanje zraka, ko je Atmotube povezan v ozadju.</string>
     <string name="notification_disconnect">Prekini povezavo</string>
-    <string name="notification_level_title">%1$s kakovost zraka · %2$s</string>
+    <string name="notification_level_good">Zelo dobra kakovost zraka · %1$s</string>
+    <string name="notification_level_fair">Dobra kakovost zraka · %1$s</string>
+    <string name="notification_level_moderate">Sprejemljiva kakovost zraka · %1$s</string>
+    <string name="notification_level_poor">Slaba kakovost zraka · %1$s</string>
+    <string name="notification_level_very_poor">Zelo slaba kakovost zraka · %1$s</string>
+    <string name="notification_level_extremely_poor">Izredno slaba kakovost zraka · %1$s</string>
     <string name="notification_connected_title">%1$s: povezano</string>
     <string name="notification_first_reading">Čakanje na prvo meritev …</string>
     <string name="notification_listening">Poslušanje oddajanja naprave …</string>
@@ -211,7 +216,6 @@
     <string name="time_days_ago">pred %1$d d</string>
 
     <!-- Date patterns, with the letters of java.text.SimpleDateFormat: d day, MMM short month, MMMM month, EEE short weekday, EEEE weekday. Change their order and punctuation, not the letters. -->
-    <string name="date_day_month">d. MMM</string>
     <string name="date_weekday_day_month">EEE, d. MMM</string>
     <string name="date_weekday_day_month_long">EEEE, d. MMMM</string>
 
@@ -662,6 +666,7 @@
     <string name="controller_change_refused">Naprava je zavrnila spremembo (%1$s)</string>
     <string name="controller_not_atmotube">Ta naprava ni Atmotube PRO 2</string>
     <string name="controller_unreachable">Naprave ni bilo mogoče doseči</string>
+    <string name="controller_connection_lost">Povezava je prekinjena</string>
     <string name="controller_log_listening">Poslušanje oddajanja, brez povezave</string>
     <string name="controller_log_listen_scan_failed">Iskanje pri poslušanju ni uspelo (napaka %1$d)</string>
     <string name="controller_log_listen_start_failed">Poslušanja ni bilo mogoče začeti: %1$s</string>

@@ -71,16 +71,16 @@ object Mqtt {
     val disconnect: ByteArray get() = byteArrayOf(0xE0.toByte(), 0)
 
     /** Why the broker refused, from the return code in its CONNACK; null when it accepted. */
-    fun connackProblem(packet: ByteArray): String? {
-        if (packet.size < 4 || (packet[0].toInt() and 0xF0) != 0x20) return "The server did not answer like an MQTT broker"
+    fun connackProblem(packet: ByteArray, phrases: Phrasebook): String? {
+        if (packet.size < 4 || (packet[0].toInt() and 0xF0) != 0x20) return phrases.text(Phrase.MQTT_NOT_A_BROKER)
         return when (packet[3].toInt()) {
             0 -> null
-            1 -> "The broker does not accept this MQTT version"
-            2 -> "The broker rejected the client name"
-            3 -> "The broker is not available"
-            4 -> "Wrong user name or password"
-            5 -> "Not authorised. Check the user name and password"
-            else -> "The broker refused the connection (code ${packet[3].toInt()})"
+            1 -> phrases.text(Phrase.MQTT_VERSION_REFUSED)
+            2 -> phrases.text(Phrase.MQTT_CLIENT_NAME_REFUSED)
+            3 -> phrases.text(Phrase.MQTT_UNAVAILABLE)
+            4 -> phrases.text(Phrase.MQTT_WRONG_LOGIN)
+            5 -> phrases.text(Phrase.MQTT_NOT_AUTHORISED)
+            else -> phrases.text(Phrase.MQTT_REFUSED_CODE, packet[3].toInt())
         }
     }
 }
@@ -131,7 +131,7 @@ object HomeAssistant {
         sensors.map { sensor ->
             val metric = sensor.metric
             val fields = buildList {
-                add("\"name\":${json(metric.label)}")
+                add("\"name\":${json(metric.label.english)}")
                 add("\"unique_id\":${json("${deviceId}_${metric.column}")}")
                 add("\"state_topic\":${json(stateTopic(prefix, deviceId, metric))}")
                 add("\"availability_topic\":${json(availabilityTopic(prefix, deviceId))}")

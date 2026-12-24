@@ -58,7 +58,8 @@
     <string name="widget_last_read_after">zadnja meritev</string>
     <string name="widget_live_after">v živo</string>
     <string name="widget_connect">Povežite se za prikaz meritev v živo</string>
-    <string name="widget_updated">Posodobljeno ob %1$s</string>
+    <string name="date_day_month">d. MMM</string>
+    <string name="widget_updated">Posodobljeno %1$s</string>
 
     <string name="group_air_quality">Kakovost zraka</string>
     <string name="group_climate">Mikroklima</string>

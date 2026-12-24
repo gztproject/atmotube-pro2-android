@@ -43,10 +43,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gztproject.airlibre.R
 import com.gztproject.airlibre.core.AirLevel
 import com.gztproject.airlibre.core.BandCuts
 import com.gztproject.airlibre.core.Pollutant
@@ -64,6 +67,7 @@ import com.gztproject.airlibre.ui.components.SectionHeader
 import com.gztproject.airlibre.ui.components.ScrollToTopOnReselect
 import com.gztproject.airlibre.ui.components.ToggleRow
 import com.gztproject.airlibre.ui.components.appLocale
+import com.gztproject.airlibre.ui.components.phrase
 import java.text.DateFormat
 import java.util.Date
 
@@ -104,38 +108,42 @@ fun SettingsScreen(
             .padding(horizontal = 16.dp)
             .padding(top = contentPadding.calculateTopPadding() + 8.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
     ) {
-        Text("Settings", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+        Text(
+            stringResource(R.string.settings_title),
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
+        )
 
-        SectionHeader("Connection")
+        SectionHeader(stringResource(R.string.settings_connection))
         SettingsCard {
             Column {
                 SwitchRow(
-                    "Reconnect automatically",
-                    "Android's Bluetooth chip waits for the device in the background and reconnects when it is back in range. Uses very little battery.",
+                    stringResource(R.string.settings_reconnect),
+                    stringResource(R.string.settings_reconnect_text),
                     autoReconnect,
                     settings::setAutoReconnect,
                 )
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                 SwitchRow(
-                    "Start after phone restart",
-                    "Resume the connection when the phone boots.",
+                    stringResource(R.string.settings_boot),
+                    stringResource(R.string.settings_boot_text),
                     startOnBoot,
                     settings::setStartOnBoot,
                 )
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                 SwitchRow(
-                    "Sync device memory",
-                    "After each reconnect, copy readings the device recorded while you were away.",
+                    stringResource(R.string.settings_sync),
+                    stringResource(R.string.settings_sync_text),
                     autoSync,
                     settings::setAutoSyncHistory,
                 )
             }
         }
 
-        SectionHeader("Appearance")
+        SectionHeader(stringResource(R.string.settings_appearance))
         SettingsCard {
             Column(Modifier.padding(16.dp)) {
-                Text("Theme", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(8.dp))
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     val modes = ThemeMode.entries
@@ -147,11 +155,13 @@ fun SettingsScreen(
                             icon = {},
                             label = {
                                 Text(
-                                    when (mode) {
-                                        ThemeMode.SYSTEM -> "System"
-                                        ThemeMode.LIGHT -> "Light"
-                                        ThemeMode.DARK -> "Dark"
-                                    },
+                                    stringResource(
+                                        when (mode) {
+                                            ThemeMode.SYSTEM -> R.string.theme_system
+                                            ThemeMode.LIGHT -> R.string.theme_light
+                                            ThemeMode.DARK -> R.string.theme_dark
+                                        },
+                                    ),
                                 )
                             },
                         )
@@ -160,20 +170,25 @@ fun SettingsScreen(
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-                SwitchRow("Wallpaper colors", "Tint the app with colors from your wallpaper.", dynamicColor, settings::setDynamicColor)
+                SwitchRow(
+                    stringResource(R.string.settings_wallpaper),
+                    stringResource(R.string.settings_wallpaper_text),
+                    dynamicColor,
+                    settings::setDynamicColor,
+                )
             }
         }
 
-        SectionHeader("Smart home")
+        SectionHeader(stringResource(R.string.settings_smart_home))
         SettingsCard {
             ListItem(
                 headlineContent = { Text("Home Assistant") },
                 supportingContent = {
                     Text(
                         when {
-                            !mqtt.enabled -> "Send readings to an MQTT broker. Off."
-                            bridge.connected -> "Sending readings to ${mqtt.host}"
-                            else -> bridge.problem ?: "Connecting to ${mqtt.host}"
+                            !mqtt.enabled -> stringResource(R.string.settings_bridge_off)
+                            bridge.connected -> stringResource(R.string.settings_bridge_sending, mqtt.host)
+                            else -> bridge.problem ?: stringResource(R.string.settings_bridge_connecting, mqtt.host)
                         },
                     )
                 },
@@ -182,14 +197,14 @@ fun SettingsScreen(
             )
         }
 
-        SectionHeader("Alerts")
+        SectionHeader(stringResource(R.string.settings_alerts))
         SettingsCard {
             Column(Modifier.padding(vertical = 8.dp)) {
                 if (!notificationsAllowed) {
                     ListItem(
-                        headlineContent = { Text("Notifications are off") },
-                        supportingContent = { Text("Allow notifications so the app can warn you about bad air.") },
-                        trailingContent = { TextButton(onClick = onRequestNotifications) { Text("Allow") } },
+                        headlineContent = { Text(stringResource(R.string.settings_notifications_off)) },
+                        supportingContent = { Text(stringResource(R.string.settings_notifications_text)) },
+                        trailingContent = { TextButton(onClick = onRequestNotifications) { Text(stringResource(R.string.action_allow)) } },
                         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     )
                     HorizontalDivider(Modifier.padding(horizontal = 16.dp))
@@ -207,9 +222,9 @@ fun SettingsScreen(
             }
         }
 
-        SectionHeader("Air quality levels")
+        SectionHeader(stringResource(R.string.settings_levels))
         Text(
-            "Where each level starts. Charts, colors, alerts and the widget all use these.",
+            stringResource(R.string.settings_levels_text),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
@@ -227,11 +242,11 @@ fun SettingsScreen(
             }
         }
 
-        SectionHeader("Home screen widget")
+        SectionHeader(stringResource(R.string.settings_widget))
         SettingsCard {
             Column(Modifier.padding(16.dp)) {
                 Text(
-                    "Values shown on the widget",
+                    stringResource(R.string.settings_widget_values),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -252,10 +267,10 @@ fun SettingsScreen(
             }
         }
 
-        SectionHeader("Data")
+        SectionHeader(stringResource(R.string.settings_data))
         SettingsCard {
             Column(Modifier.padding(16.dp)) {
-                Text("Keep readings for", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.settings_keep), style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(8.dp))
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     retentionChoices.forEachIndexed { index, days ->
@@ -279,27 +294,27 @@ fun SettingsScreen(
                 }
                 Spacer(Modifier.height(12.dp))
                 TextButton(onClick = { confirmClear = true }) {
-                    Text("Delete all stored readings", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.settings_delete_all), color = MaterialTheme.colorScheme.error)
                 }
             }
         }
 
-        SectionHeader("About")
+        SectionHeader(stringResource(R.string.settings_about))
         AboutCard()
     }
 
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            title = { Text("Delete all readings?") },
-            text = { Text("Every reading stored on this phone is deleted. This cannot be undone. Readings still in the device's memory are not affected.") },
+            title = { Text(stringResource(R.string.settings_delete_all_title)) },
+            text = { Text(stringResource(R.string.settings_delete_all_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmClear = false
                     vm.clearData()
-                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 
@@ -308,26 +323,39 @@ fun SettingsScreen(
         val oldest = stored?.oldest?.let { DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(it)) }
         AlertDialog(
             onDismissRequest = { confirmRetention = null },
-            title = { Text("Delete readings older than ${retentionLabel(days)}?") },
+            title = {
+                Text(
+                    if (days >= 365) {
+                        stringResource(R.string.settings_delete_older_year)
+                    } else {
+                        pluralStringResource(R.plurals.settings_delete_older_days, days, days)
+                    },
+                )
+            },
             text = {
                 Text(
-                    "They are deleted from this phone now. This cannot be undone." +
-                        (oldest?.let { " Your oldest reading is from $it." } ?: "") +
-                        " To keep a copy, export first: Device, Export all as CSV.",
+                    stringResource(R.string.settings_delete_older_text) +
+                        (oldest?.let { " " + stringResource(R.string.settings_delete_older_oldest, it) } ?: "") +
+                        " " + stringResource(R.string.settings_delete_older_export),
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     confirmRetention = null
                     settings.setRetentionDays(days)
-                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmRetention = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmRetention = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }
 
-private fun retentionLabel(days: Int): String = if (days >= 365) "1 year" else "$days days"
+@Composable
+private fun retentionLabel(days: Int): String = if (days >= 365) {
+    stringResource(R.string.settings_retention_year)
+} else {
+    pluralStringResource(R.plurals.settings_retention_days, days, days)
+}
 
 @Composable
 private fun SwitchRow(title: String, text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
@@ -353,7 +381,7 @@ private fun AlertRow(pollutant: Pollutant, alert: PollutantAlert, onChange: (Pol
         AnimatedVisibility(alert.enabled) {
             Column {
                 Text(
-                    "Notify from",
+                    stringResource(R.string.settings_notify_from),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -362,7 +390,7 @@ private fun AlertRow(pollutant: Pollutant, alert: PollutantAlert, onChange: (Pol
                         FilterChip(
                             selected = alert.from == level,
                             onClick = { onChange(alert.copy(from = level)) },
-                            label = { Text(levelLabel(level)) },
+                            label = { Text(phrase(levelLabel(level))) },
                         )
                     }
                 }
@@ -398,7 +426,7 @@ private fun BandEditor(pollutant: Pollutant, cuts: BandCuts, onSave: (BandCuts) 
                     OutlinedTextField(
                         value = texts[index],
                         onValueChange = { new -> texts = texts.toMutableList().also { it[index] = new } },
-                        label = { Text("${levelLabel(level)} from") },
+                        label = { Text(levelStartLabel(level)) },
                         suffix = { Text(pollutant.unit) },
                         singleLine = true,
                         isError = parsed[index] == null,
@@ -410,13 +438,13 @@ private fun BandEditor(pollutant: Pollutant, cuts: BandCuts, onSave: (BandCuts) 
                 }
                 if (candidate == null) {
                     Text(
-                        "Each value must be a positive number larger than the one above.",
+                        stringResource(R.string.settings_band_invalid),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
                 Text(
-                    defaultNote(pollutant),
+                    phrase(defaultNote(pollutant)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp),
@@ -427,7 +455,7 @@ private fun BandEditor(pollutant: Pollutant, cuts: BandCuts, onSave: (BandCuts) 
                         onSave(defaults)
                         texts = listOf(defaults.goodBelow, defaults.fairBelow, defaults.moderateBelow, defaults.poorBelow, defaults.veryPoorBelow)
                             .map(::formatCut)
-                    }) { Text("Reset") }
+                    }) { Text(stringResource(R.string.action_reset)) }
                     Spacer(Modifier.width(8.dp))
                     TextButton(
                         onClick = {
@@ -437,11 +465,23 @@ private fun BandEditor(pollutant: Pollutant, cuts: BandCuts, onSave: (BandCuts) 
                             }
                         },
                         enabled = candidate != null && candidate != cuts,
-                    ) { Text("Save") }
+                    ) { Text(stringResource(R.string.action_save)) }
                 }
             }
         }
     }
+}
+
+/** Label of the field with the value [level] starts at. */
+@Composable
+private fun levelStartLabel(level: AirLevel): String = when (level) {
+    AirLevel.FAIR -> stringResource(R.string.settings_from_fair)
+    AirLevel.MODERATE -> stringResource(R.string.settings_from_moderate)
+    AirLevel.POOR -> stringResource(R.string.settings_from_poor)
+    AirLevel.VERY_POOR -> stringResource(R.string.settings_from_very_poor)
+    AirLevel.EXTREMELY_POOR -> stringResource(R.string.settings_from_extremely_poor)
+    // No field asks where these two start.
+    AirLevel.GOOD, AirLevel.UNKNOWN -> phrase(levelLabel(level))
 }
 
 @OptIn(ExperimentalLayoutApi::class)

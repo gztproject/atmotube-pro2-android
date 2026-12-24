@@ -44,12 +44,12 @@ object Ventilation {
     const val FRESH_PPM = 800.0
 }
 
-enum class VentilationRating(val label: String) {
-    VERY_LOW("Very low"),
-    LOW("Low"),
-    ADEQUATE("Adequate"),
-    GOOD("Good"),
-    HIGH("High, as with open windows"),
+enum class VentilationRating(val label: Phrase) {
+    VERY_LOW(Phrase.VENTILATION_VERY_LOW),
+    LOW(Phrase.VENTILATION_LOW),
+    ADEQUATE(Phrase.VENTILATION_ADEQUATE),
+    GOOD(Phrase.VENTILATION_GOOD),
+    HIGH(Phrase.VENTILATION_HIGH),
 }
 
 /** Rough classes of air change rate for lived-in rooms. */

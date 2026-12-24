@@ -3,6 +3,7 @@ package com.gztproject.airlibre.widget
 import com.gztproject.airlibre.AirApp
 import com.gztproject.airlibre.MainActivity
 import com.gztproject.airlibre.R
+import com.gztproject.airlibre.ResourcePhrasebook
 import com.gztproject.airlibre.core.AirLevel
 import com.gztproject.airlibre.core.WidgetLine
 import com.gztproject.airlibre.core.decodeWidgetLines
@@ -98,12 +99,13 @@ internal fun renderWidget(context: Context, lines: List<WidgetLine>, updatedAtMi
             updatedAtMillis,
             System.currentTimeMillis(),
             current,
+            ResourcePhrasebook(context.resources),
             Locale.getDefault(),
             use24Hour = DateFormat.is24HourFormat(context),
         ),
     )
     val shown = lines.ifEmpty {
-        listOf(WidgetLine("Atmotube", "—", "Connect to show readings", AirLevel.UNKNOWN))
+        listOf(WidgetLine("Atmotube", "—", context.getString(R.string.widget_connect_readings), AirLevel.UNKNOWN))
     }
     val rows = intArrayOf(R.id.widget_row_0, R.id.widget_row_1, R.id.widget_row_2, R.id.widget_row_3, R.id.widget_row_4, R.id.widget_row_5)
     val labels = intArrayOf(R.id.widget_label_0, R.id.widget_label_1, R.id.widget_label_2, R.id.widget_label_3, R.id.widget_label_4, R.id.widget_label_5)

@@ -10,6 +10,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import com.gztproject.airlibre.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -80,6 +82,9 @@ fun TrendChart(
     var selectedX by remember(timestamps) { mutableStateOf<Float?>(null) }
     val locale = appLocale()
     val clock = appClockPattern()
+    val noData = stringResource(R.string.chart_no_data_period)
+    val dayMonth = stringResource(R.string.date_day_month)
+    val weekdayDayMonth = stringResource(R.string.date_weekday_day_month)
     val described = if (description != null) Modifier.semantics { contentDescription = description } else Modifier
 
     val gesture = if (interactive && timestamps.isNotEmpty()) {
@@ -111,7 +116,7 @@ fun TrendChart(
             hi = max(hi, v)
         }
         if (lo == Float.POSITIVE_INFINITY) {
-            val text = measurer.measure("No data for this period", labelStyle.copy(fontSize = 13.sp))
+            val text = measurer.measure(noData, labelStyle.copy(fontSize = 13.sp))
             drawText(text, topLeft = Offset((size.width - text.size.width) / 2f, (size.height - text.size.height) / 2f))
             return@Canvas
         }
@@ -157,7 +162,7 @@ fun TrendChart(
                 drawText(label, topLeft = Offset(2.dp.toPx(), gy - label.size.height - 1.dp.toPx()))
                 g += step
             }
-            drawTimeAxis(measurer, labelStyle, from, to, plot, plotTop, locale, clock)
+            drawTimeAxis(measurer, labelStyle, from, to, plot, plotTop, locale, clock, dayMonth)
         }
 
         val gapMs = max(bucketMs * 3, 90_000L)
@@ -182,7 +187,7 @@ fun TrendChart(
                         parts += prefix + formatValue(v, decimals, locale) + if (unit.isNotEmpty()) " $unit" else ""
                     }
                 }
-                val time = formatTooltipTime(timestamps[idx], to - from, locale, clock)
+                val time = formatTooltipTime(timestamps[idx], to - from, locale, clock, weekdayDayMonth)
                 val text = measurer.measure(parts.joinToString("  ·  ") + "\n" + time, tooltipStyle)
                 val pad = 8.dp.toPx()
                 val w = text.size.width + pad * 2
@@ -302,12 +307,13 @@ private fun DrawScope.drawTimeAxis(
     plotTop: Float,
     locale: Locale,
     clock: String,
+    dayMonth: String,
 ) {
     val span = to - from
     val pattern = when {
         span <= DAY_CHART_MS -> clock
         span <= 8 * 86_400_000L -> "EEE"
-        else -> "d MMM"
+        else -> dayMonth
     }
     val format = SimpleDateFormat(pattern, locale)
     val ticks = 4
@@ -355,8 +361,8 @@ private fun formatAxis(value: Float, step: Float): String =
 fun formatValue(value: Float, decimals: Int, locale: Locale): String =
     if (decimals == 0) String.format(locale, "%,.0f", value) else String.format(locale, "%.${decimals}f", value)
 
-private fun formatTooltipTime(t: Long, span: Long, locale: Locale, clock: String): String {
-    val pattern = if (span <= DAY_CHART_MS) clock else "EEE d MMM, $clock"
+private fun formatTooltipTime(t: Long, span: Long, locale: Locale, clock: String, weekdayDayMonth: String): String {
+    val pattern = if (span <= DAY_CHART_MS) clock else "$weekdayDayMonth, $clock"
     return SimpleDateFormat(pattern, locale).format(Date(t))
 }
 
@@ -364,14 +370,62 @@ private fun formatTooltipTime(t: Long, span: Long, locale: Locale, clock: String
 private const val DAY_CHART_MS = 26 * 3_600_000L
 
 /**
+ * The words [chartDescription] and [chartMoment] put around the numbers. The app reads them from
+ * its string resources with [chartWords]; [English] is the same wording for the unit tests, and a
+ * test compares the two.
+ */
+data class ChartWords(
+    val description: String,
+    val noData: String,
+    val steady: String,
+    val highest: String,
+    val highestLowest: String,
+    val momentTime: String,
+    val momentDayTime: String,
+    val dayPattern: String,
+) {
+    companion object {
+        val English = ChartWords(
+            description = "%1\$s chart, %2\$s. %3\$s",
+            noData = "No data.",
+            steady = "steady at %1\$s",
+            highest = "highest %1\$s %2\$s",
+            highestLowest = "highest %1\$s %2\$s, lowest %3\$s %4\$s",
+            momentTime = "at %1\$s",
+            momentDayTime = "on %1\$s at %2\$s",
+            dayPattern = "EEEE d MMMM",
+        )
+    }
+}
+
+@Composable
+fun chartWords(): ChartWords = ChartWords(
+    description = stringResource(R.string.chart_description),
+    noData = stringResource(R.string.chart_no_data),
+    steady = stringResource(R.string.chart_steady),
+    highest = stringResource(R.string.chart_highest),
+    highestLowest = stringResource(R.string.chart_highest_lowest),
+    momentTime = stringResource(R.string.chart_moment_time),
+    momentDayTime = stringResource(R.string.chart_moment_day_time),
+    dayPattern = stringResource(R.string.date_weekday_day_month_long),
+)
+
+/**
  * When a reading was taken, as a phrase for [chartDescription]: "at 21:40", or with the day spelled
  * out on charts longer than a day, since screen readers stumble over "Tue 22 Dec".
  */
-internal fun chartMoment(t: Long, span: Long, locale: Locale, clock: String, zone: TimeZone = TimeZone.getDefault()): String {
+internal fun chartMoment(
+    t: Long,
+    span: Long,
+    locale: Locale,
+    clock: String,
+    words: ChartWords,
+    zone: TimeZone = TimeZone.getDefault(),
+): String {
     val time = SimpleDateFormat(clock, locale).apply { timeZone = zone }.format(Date(t))
-    if (span <= DAY_CHART_MS) return "at $time"
-    val day = SimpleDateFormat("EEEE d MMMM", locale).apply { timeZone = zone }.format(Date(t))
-    return "on $day at $time"
+    if (span <= DAY_CHART_MS) return String.format(locale, words.momentTime, time)
+    val day = SimpleDateFormat(words.dayPattern, locale).apply { timeZone = zone }.format(Date(t))
+    return String.format(locale, words.momentDayTime, day, time)
 }
 
 /**
@@ -388,6 +442,7 @@ internal fun chartDescription(
     unit: String,
     decimals: Int,
     locale: Locale,
+    words: ChartWords,
     moment: (Long) -> String,
 ): String {
     val several = lines.size > 1
@@ -404,11 +459,11 @@ internal fun chartDescription(
         fun amount(i: Int) = formatValue(values[i], decimals, locale) + if (unit.isNotEmpty()) " $unit" else ""
         val text = when {
             // Compared as shown: 420.2 and 420.4 are the same reading on a chart without decimals.
-            amount(hi) == amount(lo) -> "steady at ${amount(hi)}"
-            several -> "highest ${amount(hi)} ${moment(timestamps[hi])}"
-            else -> "highest ${amount(hi)} ${moment(timestamps[hi])}, lowest ${amount(lo)} ${moment(timestamps[lo])}"
+            amount(hi) == amount(lo) -> String.format(locale, words.steady, amount(hi))
+            several -> String.format(locale, words.highest, amount(hi), moment(timestamps[hi]))
+            else -> String.format(locale, words.highestLowest, amount(hi), moment(timestamps[hi]), amount(lo), moment(timestamps[lo]))
         }
         if (several) "$label: $text" else text.replaceFirstChar { it.uppercase(locale) }
     }
-    return "$title chart, $period. " + if (parts.isEmpty()) "No data." else parts.joinToString(". ") + "."
+    return String.format(locale, words.description, title, period, if (parts.isEmpty()) words.noData else parts.joinToString(". ") + ".")
 }

@@ -12,6 +12,9 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.ContextCompat
+import androidx.annotation.StringRes
+import com.gztproject.airlibre.R
+import com.gztproject.airlibre.ResourcePhrasebook
 import com.gztproject.airlibre.ble.AtmotubeBleManager
 import com.gztproject.airlibre.ble.HistoryProgress
 import com.gztproject.airlibre.ble.HistoryResult
@@ -444,9 +447,9 @@ class DeviceController(
                     gnss = gnssStatus,
                     message = when {
                         !pm.ok -> pm.output
-                        pmStatus == null -> "Could not read PM settings"
+                        pmStatus == null -> text(R.string.controller_pm_settings_unread)
                         !gnss.ok -> gnss.output
-                        gnssStatus == null -> "Could not read GPS settings"
+                        gnssStatus == null -> text(R.string.controller_gps_settings_unread)
                         else -> null
                     },
                 )
@@ -480,7 +483,7 @@ class DeviceController(
             val result = ble.execShell("pm", arrayOf("keepalive", "30"))
             if (!result.ok) {
                 _pmMeasuring.value = false
-                _problem.value = "Could not start a PM reading"
+                _problem.value = text(R.string.controller_pm_start_failed)
                 return@launch
             }
             delay(35_000)
@@ -496,7 +499,7 @@ class DeviceController(
         _calibration.update { if (offsets != null) it.copy(offsets = offsets) else it }
         when {
             !result.ok -> result.output
-            offsets == null -> "Could not read the offsets (device said \"${result.output.trim()}\")"
+            offsets == null -> text(R.string.controller_offsets_unread, result.output.trim())
             else -> null
         }
     }
@@ -507,9 +510,9 @@ class DeviceController(
             val read = ble.execShell("calibration", quiet = true)
             val stored = if (read.ok) parseClimateOffsets(read.output) else null
             _calibration.update { it.copy(offsets = stored ?: offsets) }
-            "Offsets saved"
+            text(R.string.controller_offsets_saved)
         } else {
-            "The device refused the offsets (${result.output.trim()})"
+            text(R.string.controller_offsets_refused, result.output.trim())
         }
     }
 
@@ -526,9 +529,9 @@ class DeviceController(
         _co2Samples.value = emptyList()
         _calibration.update { it.copy(co2Attempt = attempt) }
         when (attempt) {
-            is Co2Attempt.Accepted -> "CO₂ sensor calibrated to ${attempt.ppm} ppm"
-            is Co2Attempt.Refused -> "The device refused the calibration (${attempt.reply})"
-            is Co2Attempt.Unanswered -> "No answer from the device (${attempt.error})"
+            is Co2Attempt.Accepted -> text(R.string.controller_co2_calibrated, attempt.ppm)
+            is Co2Attempt.Refused -> text(R.string.controller_calibration_refused, attempt.reply)
+            is Co2Attempt.Unanswered -> text(R.string.controller_no_answer, attempt.error)
         }
     }
 
@@ -579,32 +582,32 @@ class DeviceController(
         val saved = sendSetting("interval", readingIntervalArgs(value))
         val stored = ble.execShell("interval", quiet = true).takeIf { it.ok }?.output?.let(::parseReadingInterval)
         if (stored != null) _advanced.update { it.copy(interval = stored) }
-        saved ?: "Interval saved"
+        saved ?: text(R.string.controller_interval_saved)
     }
 
     fun setButton(value: ButtonSetting) = runAdvanced {
         val saved = sendSetting("button", arrayOf("mode") + buttonSettingArgs(value))
         val stored = ble.execShell("button", arrayOf("mode"), quiet = true).takeIf { it.ok }?.output?.let(::parseButtonSetting)
         if (stored != null) _advanced.update { it.copy(button = stored) }
-        saved ?: "Button setting saved"
+        saved ?: text(R.string.controller_button_saved)
     }
 
     fun setVocSensor(on: Boolean) = runAdvanced {
         val saved = sendSetting("voc", arrayOf("mode") + vocModeArgs(on))
         val stored = ble.execShell("voc", arrayOf("mode"), quiet = true).takeIf { it.ok }?.output?.let(::parseVocMode)
         if (stored != null) _advanced.update { it.copy(vocOn = stored) }
-        saved ?: if (on) "VOC sensor on" else "VOC sensor off"
+        saved ?: text(if (on) R.string.controller_voc_on else R.string.controller_voc_off)
     }
 
     fun setHistoryMode(value: HistoryMode) = runAdvanced {
         val saved = sendSetting("history", arrayOf("mode") + historyModeArgs(value))
         val stored = ble.execShell("history", arrayOf("mode"), quiet = true).takeIf { it.ok }?.output?.let(::parseHistoryMode)
         if (stored != null) _advanced.update { it.copy(historyMode = stored) }
-        saved ?: "Memory setting saved"
+        saved ?: text(R.string.controller_memory_saved)
     }
 
     fun cleanPmSensor() = runAdvanced {
-        sendSetting("pm", arrayOf("clean")) ?: "Fan cleaning started"
+        sendSetting("pm", arrayOf("clean")) ?: text(R.string.controller_cleaning_started)
     }
 
     fun clearAdvancedMessage() = _advanced.update { it.copy(message = null) }
@@ -615,7 +618,7 @@ class DeviceController(
         return when {
             !result.ok -> result.output
             isShellOk(result.output) -> null
-            else -> "The device refused the change (${result.output.trim()})"
+            else -> text(R.string.controller_change_refused, result.output.trim())
         }
     }
 
@@ -752,7 +755,7 @@ class DeviceController(
             }
             autoReconnect -> scheduleReconnect()
             else -> {
-                _problem.value = "Connection lost"
+                _problem.value = text(R.string.controller_connection_lost)
                 settings.setWantConnected(false)
             }
         }
@@ -761,14 +764,14 @@ class DeviceController(
     private fun onFailed(reason: Int) {
         if (phase == Phase.OFF || phase == Phase.LISTENING) return
         if (reason == ConnectionObserver.REASON_NOT_SUPPORTED) {
-            _problem.value = "This device is not an Atmotube PRO 2"
+            _problem.value = text(R.string.controller_not_atmotube)
             settings.setWantConnected(false)
             return
         }
         if (settings.autoReconnect.value) {
             scheduleReconnect()
         } else {
-            _problem.value = "Could not reach the device"
+            _problem.value = text(R.string.controller_unreachable)
             settings.setWantConnected(false)
         }
     }
@@ -831,7 +834,7 @@ class DeviceController(
         override fun onBatchScanResults(results: MutableList<ScanResult>) = results.forEach { onAdvert(it) }
         override fun onScanFailed(errorCode: Int) {
             listenScanning = false
-            ble.addLog("Listening scan failed (error $errorCode)", LogLine.Kind.ERROR)
+            ble.addLog(text(R.string.controller_log_listen_scan_failed, errorCode), LogLine.Kind.ERROR)
         }
     }
 
@@ -860,7 +863,7 @@ class DeviceController(
         _history.update { it.copy(syncing = false, progress = null) }
         _problem.value = null
         publishStatus()
-        ble.addLog("Listening for broadcasts, no connection")
+        ble.addLog(text(R.string.controller_log_listening))
 
         val periodMs = settings.passivePeriodS.value * 1000L
         listenJob = scope.launch {
@@ -893,7 +896,7 @@ class DeviceController(
         runCatching {
             BluetoothLeScannerCompat.getScanner().startScan(filters, scanSettings, listenCallback)
             listenScanning = true
-        }.onFailure { ble.addLog("Could not start listening: ${it.message}", LogLine.Kind.ERROR) }
+        }.onFailure { ble.addLog(text(R.string.controller_log_listen_start_failed, it.message.toString()), LogLine.Kind.ERROR) }
     }
 
     @SuppressLint("MissingPermission")
@@ -987,7 +990,7 @@ class DeviceController(
         stopFallbackScan()
         // The device is advertising, so background auto-connect should have caught it. Connect
         // directly with the device object from the scan, which carries the right address type.
-        ble.addLog("Device seen nearby, connecting directly")
+        ble.addLog(text(R.string.controller_log_seen_nearby))
         ble.disconnectNow()
         phase = Phase.DIRECT
         directStartedAt = System.currentTimeMillis()
@@ -1014,11 +1017,12 @@ class DeviceController(
         if (!deviceClockNeedsSet(deviceSeconds, phoneNow)) return
         val set = ble.execShell("time", deviceTimeArgs(phoneNow), quiet = true)
         if (set.ok && set.output.trim().equals("ok", ignoreCase = true)) {
-            val drift = deviceSeconds?.let { "${it - phoneNow / 1000} s off" } ?: "unreadable"
-            ble.addLog("Device clock set from the phone (was $drift)")
+            val drift = deviceSeconds?.let { text(R.string.controller_log_clock_drift, it - phoneNow / 1000) }
+                ?: text(R.string.controller_log_clock_unreadable)
+            ble.addLog(text(R.string.controller_log_clock_set, drift))
         } else {
             clockCheckedAt = 0L
-            ble.addLog("Could not set the device clock: ${set.output.trim()}", LogLine.Kind.ERROR)
+            ble.addLog(text(R.string.controller_log_clock_failed, set.output.trim()), LogLine.Kind.ERROR)
         }
     }
 
@@ -1085,6 +1089,7 @@ class DeviceController(
             snapshot.pm,
             profile.cuts,
             _hourlyPm.value,
+            ResourcePhrasebook(context.resources),
             pmHeld = snapshot.pmHeld,
         )
         val encoded = encodeWidgetLines(lines)
@@ -1098,6 +1103,14 @@ class DeviceController(
             AirWidgetProvider.publish(context, lines, snapshot.updatedAt.takeIf { it > 0L } ?: now, current)
         }
     }
+
+    /** The widget's lines are kept as text, so a change of language needs them written again. */
+    fun languageChanged() {
+        if (_live.value.hasData) afterSnapshotChange(force = true) else AirWidgetProvider.refresh(context, readingsCurrent())
+    }
+
+    private fun text(@StringRes id: Int, vararg args: Any): String =
+        if (args.isEmpty()) context.getString(id) else context.getString(id, *args)
 
     /**
      * Draws the widget again when its status line stops or starts being true. The widget is

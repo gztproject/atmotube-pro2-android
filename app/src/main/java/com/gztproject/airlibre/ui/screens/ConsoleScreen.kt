@@ -48,6 +48,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.res.stringResource
+import com.gztproject.airlibre.R
 import com.gztproject.airlibre.ble.LogLine
 import com.gztproject.airlibre.service.LinkStatus
 import com.gztproject.airlibre.ui.AppViewModel
@@ -83,15 +85,15 @@ fun ConsoleScreen(vm: AppViewModel, onBack: () -> Unit) {
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Shell console") },
+                title = { Text(stringResource(R.string.device_tool_console)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.action_back)) }
                 },
                 actions = {
                     IconButton(onClick = { shareLog(context, consoleLogText(log)) }, enabled = log.isNotEmpty()) {
-                        Icon(Icons.Outlined.Share, contentDescription = "Share log")
+                        Icon(Icons.Outlined.Share, contentDescription = stringResource(R.string.console_share))
                     }
-                    IconButton(onClick = controller.ble::clearLog) { Icon(Icons.Outlined.DeleteSweep, contentDescription = "Clear log") }
+                    IconButton(onClick = controller.ble::clearLog) { Icon(Icons.Outlined.DeleteSweep, contentDescription = stringResource(R.string.console_clear)) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
@@ -114,7 +116,7 @@ fun ConsoleScreen(vm: AppViewModel, onBack: () -> Unit) {
             ) {
                 if (log.isEmpty()) {
                     Text(
-                        "The link log and command replies appear here.",
+                        stringResource(R.string.console_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(16.dp),
@@ -145,7 +147,7 @@ fun ConsoleScreen(vm: AppViewModel, onBack: () -> Unit) {
                 OutlinedTextField(
                     value = command,
                     onValueChange = { command = it },
-                    placeholder = { Text(if (connected) "Command" else "Connect the device first") },
+                    placeholder = { Text(stringResource(if (connected) R.string.console_command else R.string.console_connect_first)) },
                     singleLine = true,
                     enabled = connected,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
@@ -164,7 +166,7 @@ fun ConsoleScreen(vm: AppViewModel, onBack: () -> Unit) {
                     enabled = connected && command.isNotBlank(),
                     modifier = Modifier.padding(start = 8.dp),
                 ) {
-                    Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = "Send")
+                    Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = stringResource(R.string.console_send))
                 }
             }
         }
@@ -191,10 +193,10 @@ internal fun consoleLogText(log: List<LogLine>, zone: ZoneId = ZoneId.systemDefa
 private fun shareLog(context: Context, text: String) {
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
-        putExtra(Intent.EXTRA_SUBJECT, "Air Libre console log")
+        putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.console_share_subject))
         putExtra(Intent.EXTRA_TEXT, text)
     }
-    context.startActivity(Intent.createChooser(intent, "Share the log"))
+    context.startActivity(Intent.createChooser(intent, context.getString(R.string.console_share_title)))
 }
 
 @Composable

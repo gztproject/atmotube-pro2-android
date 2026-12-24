@@ -191,8 +191,13 @@
     <string name="channel_connection_name">Live connection</string>
     <string name="channel_connection_description">Shows the current air while the Atmotube is connected in the background.</string>
     <string name="notification_disconnect">Disconnect</string>
-    <!-- Title. 1: air-quality level, 2: name of the device, for example "Good air · Desk". -->
-    <string name="notification_level_title">%1$s air · %2$s</string>
+    <!-- Title: the air-quality level, then the name of the device (1), for example "Good air · Desk". -->
+    <string name="notification_level_good">Good air · %1$s</string>
+    <string name="notification_level_fair">Fair air · %1$s</string>
+    <string name="notification_level_moderate">Moderate air · %1$s</string>
+    <string name="notification_level_poor">Poor air · %1$s</string>
+    <string name="notification_level_very_poor">Very poor air · %1$s</string>
+    <string name="notification_level_extremely_poor">Extremely poor air · %1$s</string>
     <!-- Title. 1: name of the device. -->
     <string name="notification_connected_title">%1$s connected</string>
     <string name="notification_first_reading">Waiting for the first reading…</string>
@@ -264,7 +269,6 @@
 
     <!-- Date patterns, with the letters of java.text.SimpleDateFormat: d day, MMM short month, MMMM month, EEE short weekday, EEEE weekday. Change their order and punctuation, not the letters. -->
     <!-- On a chart's time axis and in the widget: "24 Dec". -->
-    <string name="date_day_month">d MMM</string>
     <!-- In a chart's tooltip, before the time: "Thu 24 Dec". -->
     <string name="date_weekday_day_month">EEE d MMM</string>
     <!-- Read out by screen readers: "Thursday 24 December". -->
@@ -786,6 +790,7 @@
     <string name="controller_change_refused">The device refused the change (%1$s)</string>
     <string name="controller_not_atmotube">This device is not an Atmotube PRO 2</string>
     <string name="controller_unreachable">Could not reach the device</string>
+    <string name="controller_connection_lost">Connection lost</string>
 
     <!-- Lines the app writes to the console. -->
     <string name="controller_log_listening">Listening for broadcasts, no connection</string>

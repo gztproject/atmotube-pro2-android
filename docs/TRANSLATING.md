@@ -95,9 +95,45 @@ Edit the string in its file under `values-<language>/`, then run the checks belo
 
 Do not write text that a person sees directly in Kotlin or in a layout.
 
-Text that the app's core composes is in `phrases.xml` instead, because the core is plain Kotlin
-without Android and reaches its text through keys. The comment at the top of that file says what
-has to change together with it.
+### Text the core composes
+
+The code under `core/` is plain Kotlin without Android, tested on a computer, and cannot read a
+string resource. It names its text instead: every text it uses is an entry of the `Phrase` enum
+in `core/Phrase.kt`, which also carries the English wording for the tests, and a function that
+builds a sentence takes a `Phrasebook` that turns a phrase into text. The app passes a
+`ResourcePhrasebook`, which reads `phrases.xml`; tests pass `EnglishPhrasebook`.
+
+To add such a text, change these together:
+
+1. `Phrase` in `core/Phrase.kt`: a new entry with its English text. A text that depends on a
+   count is a `CountPhrase` with its `one` and `other` form.
+2. `values/phrases.xml` and every `values-<language>/phrases.xml`: a string with the entry's name
+   in lower case and the same English text. A `CountPhrase` is a `<plurals>` entry.
+3. `Phrase.res()` in `ResourcePhrasebook.kt`: the line that maps the entry to its resource. The
+   compiler refuses a `when` that lacks one.
+
+`PhrasesTest` fails when the three disagree. In a screen, show a phrase with `phrase(…)` and get
+the phrasebook for a core function with `phrases()`, both in `ui/components/Common.kt`.
+
+Where a file format or a protocol needs a name (the CSV header, the GPX file, the names sent to
+Home Assistant), the code reads `.english` on purpose. Do not route those through a phrasebook.
+
+### Sentences with a level, a period or a name in them
+
+A sentence that names a level or a period has one string per case, for example
+`hero_is_good` … `hero_is_extremely_poor` and `trends_empty_1h` … `trends_empty_30d`, picked by a
+`when` in code. Add the whole set when you add such a sentence, and do not build it from the
+level's name: "Good air" and "Air quality is good" need different forms of the word in most
+languages. Code never changes the case of translated text, with one exception: the first letter
+of a chart's period is made a capital where it starts a spoken label.
+
+### Text that is kept
+
+Some text is written once and kept: the widget's lines, the ongoing notification, the last
+message from the device on a screen and the lines of the console log. After a change of language
+the widget, the notification and the names of the notification channels are written again at
+once; a message or a log line that is already on the screen stays in the language it was
+written in.
 
 ## Adding a language
 

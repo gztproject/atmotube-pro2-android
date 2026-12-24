@@ -3,6 +3,7 @@ package com.gztproject.airlibre
 import android.app.Application
 import android.content.res.Configuration
 import android.os.Build
+import android.os.LocaleList
 import com.gztproject.airlibre.data.AppSettings
 import com.gztproject.airlibre.data.SampleStore
 import com.gztproject.airlibre.ha.MqttBridge
@@ -19,10 +20,13 @@ class AirApp : Application() {
     val settings: AppSettings by lazy { AppSettings(this) }
     val store: SampleStore by lazy { SampleStore(this) }
     val controller: DeviceController by lazy { DeviceController(this, appScope, settings, store) }
-    val bridge: MqttBridge by lazy { MqttBridge(appScope, settings, controller.recorded, controller.firmwareVersion) }
+    val bridge: MqttBridge by lazy { MqttBridge(appScope, settings, controller.recorded, controller.firmwareVersion, resources) }
+
+    private var languages: LocaleList? = null
 
     override fun onCreate() {
         super.onCreate()
+        languages = resources.configuration.locales
         ConnectionService.ensureChannel(this)
         controller.start()
         bridge.start()
@@ -31,10 +35,17 @@ class AirApp : Application() {
     /**
      * On Android 10 and 11 the widget's level colors are fixed when it is drawn, so a switch between
      * light and dark needs a new drawing. Newer versions pick the color themselves.
+     *
+     * A change of language needs more: the notification channel's name and the widget's lines were
+     * written in the old one.
      */
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+        if (newConfig.locales != languages) {
+            languages = newConfig.locales
+            ConnectionService.ensureChannel(this)
+            controller.languageChanged()
+        } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
             AirWidgetProvider.refresh(this, controller.readingsCurrent())
         }
     }

@@ -62,8 +62,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gztproject.airlibre.R
 import com.gztproject.airlibre.ble.HistoryResult
 import com.gztproject.airlibre.core.GnssMode
 import com.gztproject.airlibre.core.PassiveMode
@@ -81,6 +84,8 @@ import com.gztproject.airlibre.ui.components.ToggleRow
 import com.gztproject.airlibre.ui.components.appClockPattern
 import com.gztproject.airlibre.ui.components.appLocale
 import com.gztproject.airlibre.ui.components.formatDateTime
+import com.gztproject.airlibre.ui.components.phrase
+import com.gztproject.airlibre.ui.components.phrases
 import com.gztproject.airlibre.ui.components.relativeTime
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -119,6 +124,8 @@ fun DeviceScreen(
     val lastHeard by controller.lastHeardAt.collectAsStateWithLifecycle()
     val locale = appLocale()
     val clock = appClockPattern()
+    val phrases = phrases()
+    val nothingStored = stringResource(R.string.device_nothing_stored)
 
     LaunchedEffect(connected) {
         if (connected && config.pm == null && !config.busy) controller.refreshDeviceConfig()
@@ -134,16 +141,20 @@ fun DeviceScreen(
             .padding(horizontal = 16.dp)
             .padding(top = contentPadding.calculateTopPadding() + 8.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
     ) {
-        Text("Device", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
+        Text(
+            stringResource(R.string.device_title),
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.padding(start = 4.dp, bottom = 12.dp),
+        )
 
         problem?.let { text ->
             NoticeCard(
-                title = "Connection",
+                title = stringResource(R.string.device_problem_title),
                 text = text,
                 icon = Icons.Outlined.ErrorOutline,
                 tone = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(bottom = 12.dp),
-                action = { TextButton(onClick = controller::clearProblem) { Text("Dismiss") } },
+                action = { TextButton(onClick = controller::clearProblem) { Text(stringResource(R.string.action_dismiss)) } },
             )
         }
 
@@ -166,9 +177,9 @@ fun DeviceScreen(
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(device?.name ?: "No device", style = MaterialTheme.typography.titleLarge)
+                        Text(device?.name ?: stringResource(R.string.device_none), style = MaterialTheme.typography.titleLarge)
                         Text(
-                            device?.address ?: "Pick your Atmotube to start",
+                            device?.address ?: stringResource(R.string.device_pick),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -177,38 +188,60 @@ fun DeviceScreen(
                 Spacer(Modifier.height(14.dp))
                 StatusPill(status)
                 Spacer(Modifier.height(14.dp))
-                InfoRow("Firmware", firmware ?: if (connected) "Reading…" else "—")
-                if (passive) InfoRow("Last broadcast", if (lastHeard > 0) relativeTime(lastHeard) else "Nothing heard yet")
                 InfoRow(
-                    "Battery",
-                    live.reading?.let { batteryLabel(it.batteryLevel, it.errorFlags) } ?: "—",
+                    stringResource(R.string.device_firmware),
+                    firmware ?: if (connected) stringResource(R.string.device_reading) else "—",
+                )
+                if (passive) {
+                    InfoRow(
+                        stringResource(R.string.device_last_broadcast),
+                        if (lastHeard > 0) relativeTime(lastHeard) else stringResource(R.string.device_nothing_heard),
+                    )
+                }
+                InfoRow(
+                    stringResource(R.string.metric_battery),
+                    live.reading?.let { batteryLabel(it.batteryLevel, it.errorFlags, phrases) } ?: "—",
                 )
                 InfoRow(
-                    "Connected",
-                    connectedSince?.takeIf { connected }?.let { "since " + SimpleDateFormat(clock, locale).format(Date(it)) } ?: "—",
+                    stringResource(R.string.device_connected),
+                    connectedSince?.takeIf { connected }
+                        ?.let { stringResource(R.string.device_connected_since, SimpleDateFormat(clock, locale).format(Date(it))) }
+                        ?: "—",
                 )
-                InfoRow("Last reading", if (live.updatedAt > 0) relativeTime(live.updatedAt) else "—")
+                InfoRow(stringResource(R.string.device_last_reading), if (live.updatedAt > 0) relativeTime(live.updatedAt) else "—")
                 Spacer(Modifier.height(16.dp))
                 // Wraps: "Stop listening", "Switch" and "Forget" do not fit one line on a narrow phone.
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     when {
-                        device == null -> Button(onClick = onFindDevice) { Text("Find device") }
-                        status == LinkStatus.UPDATING -> Button(onClick = onOpenFirmware) { Text("Show update") }
+                        device == null -> Button(onClick = onFindDevice) { Text(stringResource(R.string.device_find)) }
+                        status == LinkStatus.UPDATING -> Button(onClick = onOpenFirmware) {
+                            Text(stringResource(R.string.device_show_update))
+                        }
                         // Nothing can connect without Bluetooth or the permission, so the button fixes that first.
-                        status == LinkStatus.BLUETOOTH_OFF -> Button(onClick = onEnableBluetooth) { Text("Turn on Bluetooth") }
-                        status == LinkStatus.NO_PERMISSION -> Button(onClick = onRequestPermissions) { Text("Allow Bluetooth") }
-                        status == LinkStatus.DISCONNECTED -> Button(onClick = controller::reconnect) { Text("Connect") }
+                        status == LinkStatus.BLUETOOTH_OFF -> Button(onClick = onEnableBluetooth) {
+                            Text(stringResource(R.string.action_turn_on_bluetooth))
+                        }
+                        status == LinkStatus.NO_PERMISSION -> Button(onClick = onRequestPermissions) {
+                            Text(stringResource(R.string.device_allow_bluetooth))
+                        }
+                        status == LinkStatus.DISCONNECTED -> Button(onClick = controller::reconnect) {
+                            Text(stringResource(R.string.action_connect))
+                        }
                         else -> FilledTonalButton(onClick = controller::disconnect) {
-                            Text(if (status == LinkStatus.LISTENING) "Stop listening" else "Disconnect")
+                            Text(
+                                stringResource(
+                                    if (status == LinkStatus.LISTENING) R.string.device_stop_listening else R.string.action_disconnect,
+                                ),
+                            )
                         }
                     }
                     if (device != null) {
                         OutlinedButton(onClick = onFindDevice) {
                             Icon(Icons.Outlined.SwapHoriz, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Switch")
+                            Text(stringResource(R.string.device_switch))
                         }
-                        TextButton(onClick = { confirmForget = true }) { Text("Forget") }
+                        TextButton(onClick = { confirmForget = true }) { Text(stringResource(R.string.device_forget)) }
                     }
                 }
             }
@@ -216,41 +249,41 @@ fun DeviceScreen(
 
         // ---- Link mode ----
         if (device != null) {
-            SectionHeader("How the phone gets readings")
+            SectionHeader(stringResource(R.string.device_link_header))
             SettingsCard {
                 Column(Modifier.padding(16.dp)) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = !passive, onClick = { vm.settings.setPassiveMode(false) }, label = { Text("Connected") })
-                        FilterChip(selected = passive, onClick = { vm.settings.setPassiveMode(true) }, label = { Text("Listen only") })
+                        FilterChip(
+                            selected = !passive,
+                            onClick = { vm.settings.setPassiveMode(false) },
+                            label = { Text(stringResource(R.string.device_mode_connected)) },
+                        )
+                        FilterChip(
+                            selected = passive,
+                            onClick = { vm.settings.setPassiveMode(true) },
+                            label = { Text(stringResource(R.string.device_mode_listen)) },
+                        )
                     }
                     Text(
-                        if (passive) {
-                            "No connection is held. The phone picks up the readings the Atmotube broadcasts. " +
-                                "Needs firmware 3.1.0 or newer. " +
-                                "No particle counts, no GPS, and device settings, memory sync and calibration need Connected."
-                        } else {
-                            "A Bluetooth connection is held. Readings arrive every second, with particle counts and GPS, " +
-                                "and device settings, memory sync and calibration work."
-                        },
+                        stringResource(if (passive) R.string.device_mode_listen_text else R.string.device_mode_connected_text),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp),
                     )
                     if (passive) {
                         Spacer(Modifier.height(12.dp))
-                        Text("Listen", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.device_listen), style = MaterialTheme.typography.titleSmall)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             PassiveMode.PERIODS_S.forEach { seconds ->
                                 FilterChip(
                                     selected = passivePeriod == seconds,
                                     onClick = { vm.settings.setPassivePeriodS(seconds) },
-                                    label = { Text(PassiveMode.periodLabel(seconds)) },
+                                    label = { Text(PassiveMode.periodLabel(seconds, phrases)) },
                                 )
                             }
                         }
                         Text(
-                            "Listening less often uses less of the phone's battery. Every 5 minutes is too coarse for the " +
-                                "ventilation meter. While the phone sleeps deeply, looks can come later than set.",
+                            stringResource(R.string.device_listen_text),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 4.dp),
@@ -261,24 +294,31 @@ fun DeviceScreen(
         }
 
         // ---- Device memory ----
-        SectionHeader("Device memory")
+        SectionHeader(stringResource(R.string.device_memory_header))
         SettingsCard {
             Column(Modifier.padding(16.dp)) {
                 Text(
-                    "The Atmotube keeps recording while the phone is away. Syncing copies those readings into the charts.",
+                    stringResource(R.string.device_memory_text),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(12.dp))
-                InfoRow("Last sync", if (lastSync > 0) relativeTime(lastSync) else "Never")
+                InfoRow(
+                    stringResource(R.string.device_last_sync),
+                    if (lastSync > 0) relativeTime(lastSync) else stringResource(R.string.device_never),
+                )
                 val resultText = when (val r = history.lastResult) {
-                    is HistoryResult.Done -> "${r.records} readings from ${r.files} file${if (r.files == 1) "" else "s"}" +
-                        if (r.rejected > 0) " (${r.rejected} damaged skipped" + (if (r.kept > 0) ", raw data kept)" else ")") else ""
-                    HistoryResult.NothingNew -> "Nothing new on the device"
-                    is HistoryResult.Failed -> "Failed: ${r.message}"
+                    is HistoryResult.Done -> pluralStringResource(R.plurals.device_sync_result, r.files, r.records, r.files) +
+                        when {
+                            r.rejected <= 0 -> ""
+                            r.kept > 0 -> " " + stringResource(R.string.device_sync_damaged_kept, r.rejected)
+                            else -> " " + stringResource(R.string.device_sync_damaged, r.rejected)
+                        }
+                    HistoryResult.NothingNew -> stringResource(R.string.device_sync_nothing)
+                    is HistoryResult.Failed -> stringResource(R.string.device_sync_failed, r.message)
                     null -> null
                 }
-                resultText?.let { InfoRow("Result", it) }
+                resultText?.let { InfoRow(stringResource(R.string.device_sync_result_label), it) }
                 if (history.syncing) {
                     val p = history.progress
                     Spacer(Modifier.height(10.dp))
@@ -288,7 +328,7 @@ fun DeviceScreen(
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Text(
-                            "File ${p.file} of ${p.files}",
+                            stringResource(R.string.device_sync_file, p.file, p.files),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 4.dp),
@@ -301,20 +341,20 @@ fun DeviceScreen(
                 FilledTonalButton(onClick = { controller.syncHistory() }, enabled = connected && !history.syncing) {
                     Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(if (history.syncing) "Syncing…" else "Sync now")
+                    Text(stringResource(if (history.syncing) R.string.device_syncing else R.string.device_sync_now))
                 }
             }
         }
 
         // ---- Stored data ----
-        SectionHeader("Stored on this phone")
+        SectionHeader(stringResource(R.string.device_stored_header))
         SettingsCard {
             Column(Modifier.padding(16.dp)) {
                 val s = summary
-                InfoRow("Readings", s?.rows?.let { String.format(locale, "%,d", it) } ?: "—")
-                InfoRow("From device memory", s?.fromDevice?.let { String.format(locale, "%,d", it) } ?: "—")
+                InfoRow(stringResource(R.string.device_stored_readings), s?.rows?.let { String.format(locale, "%,d", it) } ?: "—")
+                InfoRow(stringResource(R.string.device_stored_from_device), s?.fromDevice?.let { String.format(locale, "%,d", it) } ?: "—")
                 InfoRow(
-                    "Oldest",
+                    stringResource(R.string.device_stored_oldest),
                     s?.oldest?.let { formatDateTime(it, locale, clock) } ?: "—",
                 )
                 Spacer(Modifier.height(12.dp))
@@ -322,7 +362,7 @@ fun DeviceScreen(
                     scope.launch {
                         val result = vm.exportCsv(null)
                         if (result == null) {
-                            Toast.makeText(context, "Nothing stored yet", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, nothingStored, Toast.LENGTH_SHORT).show()
                         } else {
                             shareCsv(context, result.first)
                         }
@@ -330,25 +370,25 @@ fun DeviceScreen(
                 }, enabled = (s?.rows ?: 0) > 0) {
                     Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Export all as CSV")
+                    Text(stringResource(R.string.device_export_all))
                 }
             }
         }
 
         // ---- Sensors ----
-        SectionHeader("Sensors") {
+        SectionHeader(stringResource(R.string.device_sensors_header)) {
             IconButton(onClick = controller::refreshDeviceConfig, enabled = connected && !config.busy) {
-                Icon(Icons.Outlined.Refresh, contentDescription = "Read settings from the device")
+                Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.device_read_settings))
             }
         }
         SensorSettings(vm, connected)
 
         // ---- Tools ----
-        SectionHeader("Tools")
+        SectionHeader(stringResource(R.string.device_tools_header))
         SettingsCard {
             ListItem(
-                headlineContent = { Text("Calibration") },
-                supportingContent = { Text("Recalibrate CO₂ in fresh air, set temperature and humidity offsets") },
+                headlineContent = { Text(stringResource(R.string.calibration_title)) },
+                supportingContent = { Text(stringResource(R.string.device_tool_calibration_text)) },
                 leadingContent = { Icon(Icons.Outlined.Tune, contentDescription = null) },
                 trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -356,8 +396,8 @@ fun DeviceScreen(
             )
             HorizontalDivider()
             ListItem(
-                headlineContent = { Text("Advanced settings") },
-                supportingContent = { Text("Reading interval, button, VOC sensor, memory detail, battery health, fan cleaning") },
+                headlineContent = { Text(stringResource(R.string.device_tool_advanced)) },
+                supportingContent = { Text(stringResource(R.string.device_tool_advanced_text)) },
                 leadingContent = { Icon(Icons.Outlined.Memory, contentDescription = null) },
                 trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -365,8 +405,8 @@ fun DeviceScreen(
             )
             HorizontalDivider()
             ListItem(
-                headlineContent = { Text("Firmware update") },
-                supportingContent = { Text("Check for a newer firmware or install one from a file") },
+                headlineContent = { Text(stringResource(R.string.firmware_title)) },
+                supportingContent = { Text(stringResource(R.string.device_tool_firmware_text)) },
                 leadingContent = { Icon(Icons.Outlined.SystemUpdate, contentDescription = null) },
                 trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -374,8 +414,8 @@ fun DeviceScreen(
             )
             HorizontalDivider()
             ListItem(
-                headlineContent = { Text("Shell console") },
-                supportingContent = { Text("Send commands to the device and read the link log") },
+                headlineContent = { Text(stringResource(R.string.device_tool_console)) },
+                supportingContent = { Text(stringResource(R.string.device_tool_console_text)) },
                 leadingContent = { Icon(Icons.Outlined.Terminal, contentDescription = null) },
                 trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -387,15 +427,20 @@ fun DeviceScreen(
     if (confirmForget) {
         AlertDialog(
             onDismissRequest = { confirmForget = false },
-            title = { Text("Forget ${device?.name ?: "device"}?") },
-            text = { Text("The app disconnects and stops reconnecting. Readings already stored on this phone stay.") },
+            title = {
+                Text(
+                    device?.name?.let { stringResource(R.string.device_forget_title, it) }
+                        ?: stringResource(R.string.device_forget_title_unnamed),
+                )
+            },
+            text = { Text(stringResource(R.string.device_forget_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmForget = false
                     controller.forget()
-                }) { Text("Forget") }
+                }) { Text(stringResource(R.string.device_forget)) }
             },
-            dismissButton = { TextButton(onClick = { confirmForget = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmForget = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }
@@ -412,11 +457,7 @@ private fun SensorSettings(vm: AppViewModel, connected: Boolean) {
         Column(Modifier.padding(16.dp)) {
             if (!connected) {
                 Text(
-                    if (passive) {
-                        "Sensor settings need a connection. Switch to Connected above to change them."
-                    } else {
-                        "Connect to the device to change how often its sensors run."
-                    },
+                    stringResource(if (passive) R.string.device_sensors_need_connection else R.string.device_sensors_connect),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -427,9 +468,9 @@ private fun SensorSettings(vm: AppViewModel, connected: Boolean) {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp))
             }
 
-            Text("Particle sensor", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.device_pm_header), style = MaterialTheme.typography.titleSmall)
             Text(
-                "Running it less often saves the device's battery. PM values hold between measurements.",
+                stringResource(R.string.device_pm_text),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -440,27 +481,27 @@ private fun SensorSettings(vm: AppViewModel, connected: Boolean) {
                     FilterChip(
                         selected = pm?.mode == mode,
                         onClick = { controller.setPmMode(mode, pm?.charging ?: false) },
-                        label = { Text(mode.label) },
+                        label = { Text(phrase(mode.label)) },
                         enabled = !config.busy && pm != null,
                     )
                 }
             }
             ToggleRow(
-                "Keep running while charging",
+                stringResource(R.string.device_pm_while_charging),
                 checked = pm?.charging == true,
                 onChange = { checked -> pm?.let { controller.setPmMode(it.mode, checked) } },
                 modifier = Modifier.padding(top = 4.dp),
                 enabled = !config.busy && pm != null,
             )
             OutlinedButton(onClick = controller::measurePmNow, enabled = !pmMeasuring, modifier = Modifier.padding(top = 4.dp)) {
-                Text(if (pmMeasuring) "Measuring…" else "Measure particles now")
+                Text(stringResource(if (pmMeasuring) R.string.device_measuring else R.string.device_measure_particles))
             }
 
             HorizontalDivider(Modifier.padding(vertical = 16.dp))
 
-            Text("Location (GNSS)", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.device_gnss_header), style = MaterialTheme.typography.titleSmall)
             Text(
-                "Tags readings with a position. Always on drains the device battery quickly.",
+                stringResource(R.string.device_gnss_text),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -471,7 +512,7 @@ private fun SensorSettings(vm: AppViewModel, connected: Boolean) {
                     FilterChip(
                         selected = gnss?.mode == mode,
                         onClick = { controller.setGnssMode(mode) },
-                        label = { Text(mode.label) },
+                        label = { Text(phrase(mode.label)) },
                         enabled = !config.busy && gnss != null,
                     )
                 }
@@ -479,17 +520,21 @@ private fun SensorSettings(vm: AppViewModel, connected: Boolean) {
             if (gnss?.mode == GnssMode.TIMER) {
                 var minutes by remember(gnss) { mutableIntStateOf(gnssTimerEditor(gnss)) }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                    Text("Fix every", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Text(
+                        stringResource(R.string.device_gnss_fix_every),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
                     // Fewer minutes between fixes means a fix more often.
                     IconButton(onClick = { minutes = (minutes - 1).coerceAtLeast(1) }) {
-                        Icon(Icons.Outlined.Remove, contentDescription = "More often")
+                        Icon(Icons.Outlined.Remove, contentDescription = stringResource(R.string.device_more_often))
                     }
                     Text("$minutes min", style = MaterialTheme.typography.titleSmall)
                     IconButton(onClick = { minutes = (minutes + 1).coerceAtMost(60) }) {
-                        Icon(Icons.Outlined.Add, contentDescription = "Less often")
+                        Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.device_less_often))
                     }
                     TextButton(onClick = { controller.setGnssTimer(minutes) }, enabled = minutes != gnssTimerEditor(gnss) && !config.busy) {
-                        Text("Apply")
+                        Text(stringResource(R.string.action_apply))
                     }
                 }
             }

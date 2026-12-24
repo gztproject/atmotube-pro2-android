@@ -33,80 +33,80 @@ class AirQualityTest {
         assertEquals(30.43, reading.temperature!!, 0.001)
         assertEquals(981.5, reading.pressure, 0.001)
 
-        val summary = summarize(mapOf(Pollutant.PM25 to 7.0, Pollutant.PM10 to 7.0), locale)
+        val summary = summarize(mapOf(Pollutant.PM25 to 7.0, Pollutant.PM10 to 7.0), EnglishPhrasebook, locale)
         assertEquals("Fair", summary.title)
         assertEquals(AirLevel.FAIR, summary.level)
-        val co2 = co2Metric(reading.co2Ppm, locale)
+        val co2 = co2Metric(reading.co2Ppm, EnglishPhrasebook, locale)
         assertEquals("1,100", co2.value)
         assertEquals("ppm", co2.unit)
         assertEquals("Moderate", co2.caption)
         assertEquals(AirLevel.MODERATE, co2.level)
-        assertEquals("Fair · 93 ppb", vocMetric(reading.vocIndex, reading.vocPpb, locale).caption)
-        assertEquals(AirLevel.FAIR, vocMetric(reading.vocIndex, reading.vocPpb, locale).level)
-        assertEquals("Good", noxMetric(reading.noxIndex, locale).caption)
-        assertEquals(AirLevel.GOOD, noxMetric(reading.noxIndex, locale).level)
-        assertEquals("30.43°C", climateReadout(reading.temperature, reading.humidity, reading.pressure, reading.errorFlags, locale).temperature)
-        assertEquals("981.5", climateReadout(reading.temperature, reading.humidity, reading.pressure, reading.errorFlags, locale).pressure)
-        assertEquals("80% · Charging", batteryLabel(reading.batteryLevel, reading.errorFlags))
-        assertTrue(climateReadout(reading.temperature, reading.humidity, reading.pressure, reading.errorFlags, locale).note!!.contains("charging"))
-        assertEquals(listOf("Charging", "Recently charged", "PM enabled"), statusLabels(reading.errorFlags))
+        assertEquals("Fair · 93 ppb", vocMetric(reading.vocIndex, reading.vocPpb, EnglishPhrasebook, locale).caption)
+        assertEquals(AirLevel.FAIR, vocMetric(reading.vocIndex, reading.vocPpb, EnglishPhrasebook, locale).level)
+        assertEquals("Good", noxMetric(reading.noxIndex, EnglishPhrasebook, locale).caption)
+        assertEquals(AirLevel.GOOD, noxMetric(reading.noxIndex, EnglishPhrasebook, locale).level)
+        assertEquals("30.43°C", climateReadout(reading.temperature, reading.humidity, reading.pressure, reading.errorFlags, EnglishPhrasebook, locale).temperature)
+        assertEquals("981.5", climateReadout(reading.temperature, reading.humidity, reading.pressure, reading.errorFlags, EnglishPhrasebook, locale).pressure)
+        assertEquals("80% · Charging", batteryLabel(reading.batteryLevel, reading.errorFlags, EnglishPhrasebook))
+        assertTrue(climateReadout(reading.temperature, reading.humidity, reading.pressure, reading.errorFlags, EnglishPhrasebook, locale).note!!.contains("charging"))
+        assertEquals(listOf("Charging", "Recently charged", "PM enabled"), statusLabels(reading.errorFlags).map { it.english })
         assertTrue(errorLabels(reading.errorFlags).isEmpty())
     }
 
     @Test
     fun co2UsesIndoorBands() {
-        assertEquals(AirLevel.GOOD, co2Metric(799, locale).level)
-        assertEquals(AirLevel.FAIR, co2Metric(800, locale).level)
-        assertEquals(AirLevel.FAIR, co2Metric(999, locale).level)
-        assertEquals(AirLevel.MODERATE, co2Metric(1_000, locale).level)
-        assertEquals(AirLevel.MODERATE, co2Metric(1_100, locale).level)
-        assertEquals(AirLevel.MODERATE, co2Metric(1_499, locale).level)
-        assertEquals(AirLevel.POOR, co2Metric(1_500, locale).level)
-        assertEquals(AirLevel.POOR, co2Metric(1_999, locale).level)
-        assertEquals(AirLevel.VERY_POOR, co2Metric(2_000, locale).level)
-        assertEquals(AirLevel.VERY_POOR, co2Metric(4_999, locale).level)
-        assertEquals(AirLevel.EXTREMELY_POOR, co2Metric(5_000, locale).level)
-        assertEquals("ppm", co2Metric(1_500, locale).unit)
-        assertEquals("Poor", co2Metric(1_500, locale).caption)
-        assertEquals("Heating", co2Metric(0xFFFE, locale).value)
-        assertEquals("Off", co2Metric(0xFFFF, locale).value)
-        assertEquals(AirLevel.UNKNOWN, co2Metric(0, locale).level)
-        assertEquals("No reading", co2Metric(0, locale).caption)
+        assertEquals(AirLevel.GOOD, co2Metric(799, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.FAIR, co2Metric(800, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.FAIR, co2Metric(999, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.MODERATE, co2Metric(1_000, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.MODERATE, co2Metric(1_100, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.MODERATE, co2Metric(1_499, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.POOR, co2Metric(1_500, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.POOR, co2Metric(1_999, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.VERY_POOR, co2Metric(2_000, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.VERY_POOR, co2Metric(4_999, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.EXTREMELY_POOR, co2Metric(5_000, EnglishPhrasebook, locale).level)
+        assertEquals("ppm", co2Metric(1_500, EnglishPhrasebook, locale).unit)
+        assertEquals("Poor", co2Metric(1_500, EnglishPhrasebook, locale).caption)
+        assertEquals("Heating", co2Metric(0xFFFE, EnglishPhrasebook, locale).value)
+        assertEquals("Off", co2Metric(0xFFFF, EnglishPhrasebook, locale).value)
+        assertEquals(AirLevel.UNKNOWN, co2Metric(0, EnglishPhrasebook, locale).level)
+        assertEquals("No reading", co2Metric(0, EnglishPhrasebook, locale).caption)
 
         val tight = BandCuts(400.0, 600.0, 800.0, 1_000.0, 1_200.0)
-        assertEquals(AirLevel.VERY_POOR, co2Metric(1_100, locale, tight).level)
+        assertEquals(AirLevel.VERY_POOR, co2Metric(1_100, EnglishPhrasebook, locale, tight).level)
     }
 
     @Test
     fun pmUsesEaqiHourlyBands() {
-        assertEquals(AirLevel.GOOD, pm25Metric(0.0, locale).level)
-        assertEquals(AirLevel.GOOD, pm25Metric(5.0, locale).level)
-        assertEquals(AirLevel.GOOD, pm25Metric(5.9, locale).level)
-        assertEquals(AirLevel.FAIR, pm25Metric(6.0, locale).level)
-        assertEquals(AirLevel.FAIR, pm25Metric(15.0, locale).level)
-        assertEquals(AirLevel.MODERATE, pm25Metric(16.0, locale).level)
-        assertEquals(AirLevel.MODERATE, pm25Metric(50.0, locale).level)
-        assertEquals(AirLevel.POOR, pm25Metric(51.0, locale).level)
-        assertEquals(AirLevel.POOR, pm25Metric(90.0, locale).level)
-        assertEquals(AirLevel.VERY_POOR, pm25Metric(91.0, locale).level)
-        assertEquals(AirLevel.VERY_POOR, pm25Metric(140.0, locale).level)
-        assertEquals(AirLevel.EXTREMELY_POOR, pm25Metric(141.0, locale).level)
-        assertEquals("Fair", pm25Metric(7.0, locale).caption)
-        assertEquals("µg/m³", pm25Metric(7.0, locale).unit)
+        assertEquals(AirLevel.GOOD, pm25Metric(0.0, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.GOOD, pm25Metric(5.0, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.GOOD, pm25Metric(5.9, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.FAIR, pm25Metric(6.0, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.FAIR, pm25Metric(15.0, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.MODERATE, pm25Metric(16.0, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.MODERATE, pm25Metric(50.0, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.POOR, pm25Metric(51.0, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.POOR, pm25Metric(90.0, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.VERY_POOR, pm25Metric(91.0, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.VERY_POOR, pm25Metric(140.0, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.EXTREMELY_POOR, pm25Metric(141.0, EnglishPhrasebook, locale).level)
+        assertEquals("Fair", pm25Metric(7.0, EnglishPhrasebook, locale).caption)
+        assertEquals("µg/m³", pm25Metric(7.0, EnglishPhrasebook, locale).unit)
 
-        assertEquals(AirLevel.GOOD, pm10Metric(15.0, locale).level)
-        assertEquals(AirLevel.FAIR, pm10Metric(16.0, locale).level)
-        assertEquals(AirLevel.FAIR, pm10Metric(45.0, locale).level)
-        assertEquals(AirLevel.MODERATE, pm10Metric(46.0, locale).level)
-        assertEquals(AirLevel.MODERATE, pm10Metric(120.0, locale).level)
-        assertEquals(AirLevel.POOR, pm10Metric(121.0, locale).level)
-        assertEquals(AirLevel.POOR, pm10Metric(195.0, locale).level)
-        assertEquals(AirLevel.VERY_POOR, pm10Metric(196.0, locale).level)
-        assertEquals(AirLevel.VERY_POOR, pm10Metric(270.0, locale).level)
-        assertEquals(AirLevel.EXTREMELY_POOR, pm10Metric(271.0, locale).level)
-        assertEquals(AirLevel.FAIR, pm1Metric(6.6, locale).level)
-        assertEquals("Fair", pm1Metric(6.6, locale).caption)
-        assertEquals("µg/m³", pm1Metric(6.6, locale).unit)
+        assertEquals(AirLevel.GOOD, pm10Metric(15.0, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.FAIR, pm10Metric(16.0, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.FAIR, pm10Metric(45.0, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.MODERATE, pm10Metric(46.0, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.MODERATE, pm10Metric(120.0, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.POOR, pm10Metric(121.0, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.POOR, pm10Metric(195.0, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.VERY_POOR, pm10Metric(196.0, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.VERY_POOR, pm10Metric(270.0, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.EXTREMELY_POOR, pm10Metric(271.0, EnglishPhrasebook, locale).level)
+        assertEquals(AirLevel.FAIR, pm1Metric(6.6, EnglishPhrasebook, locale).level)
+        assertEquals("Fair", pm1Metric(6.6, EnglishPhrasebook, locale).caption)
+        assertEquals("µg/m³", pm1Metric(6.6, EnglishPhrasebook, locale).unit)
     }
 
     @Test
@@ -132,6 +132,7 @@ class AirQualityTest {
 
         val withCo2 = summarize(
             mapOf(Pollutant.PM25 to 7.0, Pollutant.PM10 to 7.0, Pollutant.CO2 to 1_100.0),
+            EnglishPhrasebook,
             locale,
         )
         assertEquals("Moderate", withCo2.title)
@@ -272,16 +273,16 @@ class AirQualityTest {
     @Test
     fun co2ErrorIsSeparateFromStatusFlags() {
         assertTrue(isCo2Error(1 shl 3))
-        assertEquals(listOf("CO2 error"), errorLabels(1 shl 3))
+        assertEquals(listOf("CO2 error"), errorLabels(1 shl 3).map { it.english })
         assertTrue(errorLabels((1 shl 14) or (1 shl 13)).isEmpty())
     }
 
     @Test
     fun anAlertTitleReadsAsASentence() {
         // The metric's name, with its subscript, and the level in lower case inside the sentence.
-        assertEquals("CO₂ is poor", alertTitle(Pollutant.CO2, AirLevel.POOR))
-        assertEquals("PM2.5 is very poor", alertTitle(Pollutant.PM25, AirLevel.VERY_POOR))
-        assertEquals("NOx is moderate", alertTitle(Pollutant.NOX, AirLevel.MODERATE))
+        assertEquals("CO₂ is poor", alertTitle(Pollutant.CO2, AirLevel.POOR, EnglishPhrasebook))
+        assertEquals("PM2.5 is very poor", alertTitle(Pollutant.PM25, AirLevel.VERY_POOR, EnglishPhrasebook))
+        assertEquals("NOx is moderate", alertTitle(Pollutant.NOX, AirLevel.MODERATE, EnglishPhrasebook))
     }
 
     @Test
@@ -297,12 +298,12 @@ class AirQualityTest {
     @Test
     fun theSummaryNamesThePollutantThatSetsTheLevel() {
         // CO2 is Poor, PM2.5 is Good: the overall level is CO2's.
-        val one = summarize(mapOf(Pollutant.CO2 to 1_600.0, Pollutant.PM25 to 3.0), locale)
+        val one = summarize(mapOf(Pollutant.CO2 to 1_600.0, Pollutant.PM25 to 3.0), EnglishPhrasebook, locale)
         assertEquals(AirLevel.POOR, one.level)
         assertEquals(Pollutant.CO2, one.worst)
 
         // Two share the level: the first of them, which the detail line also names first.
-        val shared = summarize(mapOf(Pollutant.PM10 to 20.0, Pollutant.CO2 to 900.0, Pollutant.PM25 to 3.0), locale)
+        val shared = summarize(mapOf(Pollutant.PM10 to 20.0, Pollutant.CO2 to 900.0, Pollutant.PM25 to 3.0), EnglishPhrasebook, locale)
         assertEquals(AirLevel.FAIR, shared.level)
         assertEquals(Pollutant.CO2, shared.worst)
         assertTrue(shared.detail.startsWith("CO2"))
@@ -310,10 +311,10 @@ class AirQualityTest {
 
     @Test
     fun noPollutantStandsOutWhenAllAreGoodOrNoneIsMeasured() {
-        val good = summarize(mapOf(Pollutant.CO2 to 500.0, Pollutant.PM25 to 3.0), locale)
+        val good = summarize(mapOf(Pollutant.CO2 to 500.0, Pollutant.PM25 to 3.0), EnglishPhrasebook, locale)
         assertEquals(AirLevel.GOOD, good.level)
         assertEquals(null, good.worst)
-        assertEquals(null, summarize(emptyMap(), locale).worst)
+        assertEquals(null, summarize(emptyMap(), EnglishPhrasebook, locale).worst)
     }
 
     @Test
@@ -325,6 +326,7 @@ class AirQualityTest {
 
     private fun pmSummary(pm25: Double?, pm10: Double?) = summarize(
         mapOf(Pollutant.PM25 to pm25, Pollutant.PM10 to pm10),
+        EnglishPhrasebook,
         locale,
     )
 
@@ -346,8 +348,8 @@ class AirQualityTest {
     @Test
     fun errorBitsFollowApiSpecification15() {
         // Bit 1 is the clock, bit 2 is unused (it was labelled as PM laser and fan before).
-        assertEquals(listOf("Clock (RTC) error"), errorLabels(1 shl 1))
-        assertEquals(emptyList<String>(), errorLabels(1 shl 2))
-        assertEquals(listOf("PM sensor error", "CO2 error"), errorLabels((1 shl 0) or (1 shl 3)))
+        assertEquals(listOf("Clock (RTC) error"), errorLabels(1 shl 1).map { it.english })
+        assertEquals(emptyList<String>(), errorLabels(1 shl 2).map { it.english })
+        assertEquals(listOf("PM sensor error", "CO2 error"), errorLabels((1 shl 0) or (1 shl 3)).map { it.english })
     }
 }

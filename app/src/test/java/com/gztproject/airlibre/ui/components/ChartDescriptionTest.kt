@@ -18,7 +18,7 @@ class ChartDescriptionTest {
         lines: List<Pair<String, FloatArray>>,
         unit: String,
         span: Long = 24 * hour,
-    ) = chartDescription(title, period, times, lines, unit, 0, Locale.US) { chartMoment(it, span, Locale.US, "HH:mm", utc) }
+    ) = chartDescription(title, period, times, lines, unit, 0, Locale.US, ChartWords.English) { chartMoment(it, span, Locale.US, "HH:mm", ChartWords.English, utc) }
 
     @Test
     fun oneLineSaysWhenItPeakedAndWhenItWasLowest() {
@@ -34,7 +34,7 @@ class ChartDescriptionTest {
             "CO₂ chart, last 24 hours. No data.",
             describe("CO₂", "last 24 hours", listOf("CO₂" to floatArrayOf(nan, nan, nan, nan)), "ppm"),
         )
-        assertEquals("CO₂ chart, last hour. No data.", chartDescription("CO₂", "last hour", LongArray(0), emptyList(), "ppm", 0, Locale.US) { "" })
+        assertEquals("CO₂ chart, last hour. No data.", chartDescription("CO₂", "last hour", LongArray(0), emptyList(), "ppm", 0, Locale.US, ChartWords.English) { "" })
     }
 
     @Test
@@ -61,10 +61,10 @@ class ChartDescriptionTest {
 
     @Test
     fun momentsFollowTheClockSetting() {
-        assertEquals("at 22:13", chartMoment(start, hour, Locale.US, "HH:mm", utc))
-        assertEquals("at 10:13 PM", chartMoment(start, hour, Locale.US, "h:mm a", utc))
+        assertEquals("at 22:13", chartMoment(start, hour, Locale.US, "HH:mm", ChartWords.English, utc))
+        assertEquals("at 10:13 PM", chartMoment(start, hour, Locale.US, "h:mm a", ChartWords.English, utc))
         // A chart of up to 26 hours names the time alone; a longer one adds the day.
-        assertEquals("at 22:13", chartMoment(start, 26 * hour, Locale.US, "HH:mm", utc))
-        assertEquals("on Tuesday 14 November at 10:13 PM", chartMoment(start, 27 * hour, Locale.US, "h:mm a", utc))
+        assertEquals("at 22:13", chartMoment(start, 26 * hour, Locale.US, "HH:mm", ChartWords.English, utc))
+        assertEquals("on Tuesday 14 November at 10:13 PM", chartMoment(start, 27 * hour, Locale.US, "h:mm a", ChartWords.English, utc))
     }
 }

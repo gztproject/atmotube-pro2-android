@@ -34,11 +34,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gztproject.airlibre.R
 import com.gztproject.airlibre.core.AirLevel
 import com.gztproject.airlibre.core.BandCuts
 import com.gztproject.airlibre.core.Metric
+import com.gztproject.airlibre.core.Phrase
 import com.gztproject.airlibre.core.SensorState
 import com.gztproject.airlibre.core.defaultNote
 import com.gztproject.airlibre.core.levelLabel
@@ -53,6 +56,7 @@ import com.gztproject.airlibre.ui.components.LevelChip
 import com.gztproject.airlibre.ui.components.SectionHeader
 import com.gztproject.airlibre.ui.components.icon
 import com.gztproject.airlibre.ui.components.metricColor
+import com.gztproject.airlibre.ui.components.phrase
 import com.gztproject.airlibre.ui.components.relativeTime
 import com.gztproject.airlibre.ui.theme.swatch
 import java.util.Locale
@@ -67,7 +71,7 @@ fun MetricDetailScreen(vm: AppViewModel, metric: Metric, onBack: () -> Unit) {
     val profile by vm.settings.profile.collectAsStateWithLifecycle()
     val locale = appLocale()
     val isCount = metric in Metric.particleCounts
-    val title = if (isCount) "Particle counts" else metric.label
+    val title = if (isCount) stringResource(R.string.particle_counts) else phrase(metric.label)
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -76,7 +80,7 @@ fun MetricDetailScreen(vm: AppViewModel, metric: Metric, onBack: () -> Unit) {
                 title = { Text(title) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -119,8 +123,8 @@ fun MetricDetailScreen(vm: AppViewModel, metric: Metric, onBack: () -> Unit) {
                         Text(
                             text = when (state) {
                                 SensorState.VALUE -> value?.let { metric.format(it, locale) } ?: "—"
-                                SensorState.HEATING -> "Warming up"
-                                SensorState.OFF -> "Sensor off"
+                                SensorState.HEATING -> phrase(Phrase.CAPTION_WARMING_UP)
+                                SensorState.OFF -> phrase(Phrase.CAPTION_SENSOR_OFF)
                                 SensorState.MISSING -> "—"
                             },
                             style = if (state == SensorState.VALUE) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineSmall,
@@ -137,9 +141,9 @@ fun MetricDetailScreen(vm: AppViewModel, metric: Metric, onBack: () -> Unit) {
                     }
                     Text(
                         when {
-                            live.updatedAt <= 0 -> "No live reading"
-                            stale -> "Last reading · ${relativeTime(live.updatedAt)}"
-                            else -> "Now · updated ${relativeTime(live.updatedAt)}"
+                            live.updatedAt <= 0 -> stringResource(R.string.detail_no_live)
+                            stale -> stringResource(R.string.detail_last_reading, relativeTime(live.updatedAt))
+                            else -> stringResource(R.string.detail_now_updated, relativeTime(live.updatedAt))
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -147,7 +151,7 @@ fun MetricDetailScreen(vm: AppViewModel, metric: Metric, onBack: () -> Unit) {
                 }
                 if (state == SensorState.VALUE && value != null) {
                     val caption = metricCaption(metric, value, profile.cuts)
-                    if (caption.isNotEmpty()) LevelChip(if (stale) AirLevel.UNKNOWN else level, caption)
+                    if (caption != null) LevelChip(if (stale) AirLevel.UNKNOWN else level, phrase(caption))
                 }
             }
 
@@ -172,9 +176,9 @@ fun MetricDetailScreen(vm: AppViewModel, metric: Metric, onBack: () -> Unit) {
                 }
             }
 
-            SectionHeader("About")
+            SectionHeader(stringResource(R.string.detail_about))
             Text(
-                metric.description,
+                phrase(metric.description),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -183,11 +187,11 @@ fun MetricDetailScreen(vm: AppViewModel, metric: Metric, onBack: () -> Unit) {
             if (pollutant != null) {
                 val cuts = profile.cuts[pollutant]
                 if (cuts != null) {
-                    SectionHeader("Levels")
+                    SectionHeader(stringResource(R.string.detail_levels))
                     BandLegend(cuts, metric)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        defaultNote(pollutant),
+                        phrase(defaultNote(pollutant)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -202,12 +206,12 @@ fun MetricDetailScreen(vm: AppViewModel, metric: Metric, onBack: () -> Unit) {
 private fun BandLegend(cuts: BandCuts, metric: Metric) {
     val locale = appLocale()
     val rows = listOf(
-        AirLevel.GOOD to "below ${metric.format(cuts.goodBelow, locale)}",
+        AirLevel.GOOD to stringResource(R.string.band_below, metric.format(cuts.goodBelow, locale)),
         AirLevel.FAIR to "${metric.format(cuts.goodBelow, locale)} – ${metric.format(cuts.fairBelow, locale)}",
         AirLevel.MODERATE to "${metric.format(cuts.fairBelow, locale)} – ${metric.format(cuts.moderateBelow, locale)}",
         AirLevel.POOR to "${metric.format(cuts.moderateBelow, locale)} – ${metric.format(cuts.poorBelow, locale)}",
         AirLevel.VERY_POOR to "${metric.format(cuts.poorBelow, locale)} – ${metric.format(cuts.veryPoorBelow, locale)}",
-        AirLevel.EXTREMELY_POOR to "${metric.format(cuts.veryPoorBelow, locale)} and above",
+        AirLevel.EXTREMELY_POOR to stringResource(R.string.band_and_above, metric.format(cuts.veryPoorBelow, locale)),
     )
     Card(
         shape = MaterialTheme.shapes.large,
@@ -229,7 +233,7 @@ private fun BandLegend(cuts: BandCuts, metric: Metric) {
                             .clip(CircleShape)
                             .background(level.swatch()),
                     )
-                    Text(levelLabel(level), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Text(phrase(levelLabel(level)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     Text(
                         "$range ${metric.unit}",
                         style = MaterialTheme.typography.bodyMedium,

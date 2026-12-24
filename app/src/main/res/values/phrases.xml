@@ -2,8 +2,9 @@
 <!--
   Text that the app's core composes: names of levels, metrics and modes, and the sentences built
   from readings. Each entry is named after a Phrase or CountPhrase in core/Phrase.kt, in lower
-  case, and carries the same English wording. A unit test compares the two, so change both.
-  Text that only a screen, a notification or the widget shows is in strings.xml.
+  case, and carries the same English wording. A unit test compares the two, so change both, and
+  add the entry to Phrase.res() in ResourcePhrasebook.kt. docs/TRANSLATING.md has the steps.
+  Text that only a screen, a notification or the widget shows is in strings_screens.xml.
 -->
 <resources>
     <!-- Air-quality levels, after the European Air Quality Index. -->
@@ -60,6 +61,7 @@
     <string name="pm_this_hour">This hour %1$s</string>
     <!-- The same after other words: "Fair · this hour 4.0". -->
     <string name="pm_this_hour_after">this hour %1$s</string>
+    <!-- Also the widget's status line while readings arrive. -->
     <string name="pm_live">Live</string>
 
     <!-- Home-screen widget. -->
@@ -69,8 +71,10 @@
     <string name="widget_last_read_after">last read</string>
     <string name="widget_live_after">live</string>
     <string name="widget_connect">Connect to show live readings</string>
-    <!-- 1: time of day, for example "Updated 14:05". -->
+    <!-- 1: time of day, or day and time for an older reading: "Updated 14:05", "Updated 3 Dec, 14:05". -->
     <string name="widget_updated">Updated %1$s</string>
+    <!-- Day and month as a pattern of java.text.SimpleDateFormat: d day, MMM short month. Change the order and punctuation, not the letters. -->
+    <string name="date_day_month">d MMM</string>
 
     <!-- Groups of metrics. -->
     <string name="group_air_quality">Air quality</string>

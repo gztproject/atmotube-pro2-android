@@ -1,5 +1,8 @@
 package com.gztproject.airlibre.ha
 
+import android.content.res.Resources
+import com.gztproject.airlibre.R
+import com.gztproject.airlibre.ResourcePhrasebook
 import com.gztproject.airlibre.core.HomeAssistant
 import com.gztproject.airlibre.core.Metric
 import com.gztproject.airlibre.core.Mqtt
@@ -51,6 +54,7 @@ class MqttBridge(
     private val settings: AppSettings,
     private val samples: Flow<Map<Metric, Double?>>,
     private val firmware: StateFlow<String?>,
+    private val resources: Resources,
 ) {
     private val _state = MutableStateFlow(BridgeState())
     val state: StateFlow<BridgeState> = _state.asStateFlow()
@@ -100,12 +104,12 @@ class MqttBridge(
                     var read = 0
                     while (read < reply.size) {
                         val n = input.read(reply, read, reply.size - read)
-                        if (n < 0) error("The server closed the connection")
+                        if (n < 0) error(resources.getString(R.string.bridge_server_closed))
                         read += n
                     }
                 }
             }
-            Mqtt.connackProblem(connack)?.let { error(it) }
+            Mqtt.connackProblem(connack, ResourcePhrasebook(resources))?.let { error(it) }
             socket.soTimeout = 0
 
             HomeAssistant.discovery(config.prefix, deviceId, device.name, firmware.value).forEach { (topic, payload) ->
@@ -128,7 +132,7 @@ class MqttBridge(
                 var announcedFirmware = firmware.value
                 while (true) {
                     val values = withTimeoutOrNull(PING_EVERY_MS) { outbox.receive() }
-                    if (socket.isClosed) error("The connection to the broker dropped")
+                    if (socket.isClosed) error(resources.getString(R.string.bridge_dropped))
                     if (values == null) {
                         send(Mqtt.pingRequest)
                         continue
@@ -179,11 +183,11 @@ class MqttBridge(
     }
 
     private fun describe(problem: Throwable?): String = when (problem) {
-        null -> "The connection to the broker ended"
-        is java.net.UnknownHostException -> "The broker's address was not found"
-        is java.net.SocketTimeoutException -> "The broker did not answer in time"
-        is java.net.ConnectException -> "Could not connect to the broker. Check the address, the port and that the phone is on the same network"
-        is javax.net.ssl.SSLException -> "The secure connection failed (${problem.message})"
+        null -> resources.getString(R.string.bridge_ended)
+        is java.net.UnknownHostException -> resources.getString(R.string.bridge_unknown_host)
+        is java.net.SocketTimeoutException -> resources.getString(R.string.bridge_timeout)
+        is java.net.ConnectException -> resources.getString(R.string.bridge_cannot_connect)
+        is javax.net.ssl.SSLException -> resources.getString(R.string.bridge_tls_failed, problem.message.toString())
         else -> problem.message ?: problem.javaClass.simpleName
     }
 

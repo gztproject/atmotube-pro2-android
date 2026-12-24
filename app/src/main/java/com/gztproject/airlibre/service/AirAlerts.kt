@@ -2,6 +2,7 @@ package com.gztproject.airlibre.service
 
 import com.gztproject.airlibre.MainActivity
 import com.gztproject.airlibre.R
+import com.gztproject.airlibre.ResourcePhrasebook
 import com.gztproject.airlibre.core.AirLevel
 import com.gztproject.airlibre.core.Pollutant
 import com.gztproject.airlibre.core.alertTitle
@@ -37,7 +38,7 @@ class AirAlerts(private val context: Context) {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_alert)
-            .setContentTitle(alertTitle(pollutant, level))
+            .setContentTitle(alertTitle(pollutant, level, ResourcePhrasebook(context.resources)))
             .setContentText("$valueText ${pollutant.unit}")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
@@ -67,10 +68,10 @@ class AirAlerts(private val context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Air quality alerts",
+            context.getString(R.string.channel_alerts_name),
             NotificationManager.IMPORTANCE_HIGH,
         ).apply {
-            description = "Alerts when a selected pollutant reaches the level you chose."
+            description = context.getString(R.string.channel_alerts_description)
         }
         manager.createNotificationChannel(channel)
     }

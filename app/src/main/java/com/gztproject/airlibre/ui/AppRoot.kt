@@ -38,6 +38,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import com.gztproject.airlibre.R
 import com.gztproject.airlibre.core.Metric
 import com.gztproject.airlibre.ui.screens.AdvancedScreen
 import com.gztproject.airlibre.ui.screens.BridgeScreen
@@ -52,12 +55,12 @@ import com.gztproject.airlibre.ui.screens.ScanScreen
 import com.gztproject.airlibre.ui.screens.SettingsScreen
 import com.gztproject.airlibre.ui.screens.TrendsScreen
 
-private enum class Tab(val label: String, val icon: ImageVector, val selectedIcon: ImageVector) {
-    NOW("Now", Icons.Outlined.Air, Icons.Filled.Air),
-    TRENDS("Trends", Icons.AutoMirrored.Outlined.ShowChart, Icons.AutoMirrored.Filled.ShowChart),
-    INSIGHTS("Insights", Icons.Outlined.Insights, Icons.Filled.Insights),
-    DEVICE("Device", Icons.Outlined.Bluetooth, Icons.Filled.Bluetooth),
-    SETTINGS("Settings", Icons.Outlined.Settings, Icons.Filled.Settings),
+private enum class Tab(@StringRes val label: Int, val icon: ImageVector, val selectedIcon: ImageVector) {
+    NOW(R.string.tab_now, Icons.Outlined.Air, Icons.Filled.Air),
+    TRENDS(R.string.tab_trends, Icons.AutoMirrored.Outlined.ShowChart, Icons.AutoMirrored.Filled.ShowChart),
+    INSIGHTS(R.string.tab_insights, Icons.Outlined.Insights, Icons.Filled.Insights),
+    DEVICE(R.string.tab_device, Icons.Outlined.Bluetooth, Icons.Filled.Bluetooth),
+    SETTINGS(R.string.tab_settings, Icons.Outlined.Settings, Icons.Filled.Settings),
 }
 
 /** Screens drawn over the tabs. Stored as a string so it survives rotation and process death. */
@@ -130,7 +133,7 @@ fun AppRoot(
                             selected = selected,
                             onClick = { if (selected) reselected++ else tabIndex = item.ordinal },
                             icon = { Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null) },
-                            label = { Text(item.label) },
+                            label = { Text(stringResource(item.label)) },
                         )
                     }
                 }

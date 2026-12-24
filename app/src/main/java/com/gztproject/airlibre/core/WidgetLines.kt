@@ -29,21 +29,22 @@ fun widgetLines(
     pm: AtmotubePmReading?,
     cuts: Map<Pollutant, BandCuts>,
     hourly: HourlyPm?,
+    phrases: Phrasebook,
     pmHeld: Boolean = false,
     locale: Locale = Locale.getDefault(),
 ): List<WidgetLine> {
     if (selected.isEmpty()) {
-        return listOf(WidgetLine("Widget", "—", "Pick pollutants in Bands and alerts", AirLevel.UNKNOWN))
+        return listOf(WidgetLine(phrases.text(Phrase.WIDGET_NONE_LABEL), "—", phrases.text(Phrase.WIDGET_NONE_DETAIL), AirLevel.UNKNOWN))
     }
     return Pollutant.entries.filter { it in selected }.map { pollutant ->
-        val metric = widgetMetric(pollutant, reading, pm, cuts, locale)
+        val metric = widgetMetric(pollutant, reading, pm, cuts, phrases, locale)
         val hourValue = hourlyValue(pollutant, hourly)
         val pmPollutant = pollutant == Pollutant.PM1 || pollutant == Pollutant.PM25 || pollutant == Pollutant.PM10
         val detail = when {
             metric.level == AirLevel.UNKNOWN -> metric.caption
-            pmHeld && pmPollutant -> "${metric.caption} · last read"
-            hourValue != null -> "${metric.caption} · this hour ${formatPm(hourValue, locale)}"
-            pmPollutant -> "${metric.caption} · live"
+            pmHeld && pmPollutant -> "${metric.caption} · ${phrases.text(Phrase.WIDGET_LAST_READ_AFTER)}"
+            hourValue != null -> "${metric.caption} · ${phrases.text(Phrase.PM_THIS_HOUR_AFTER, formatPm(hourValue, phrases, locale))}"
+            pmPollutant -> "${metric.caption} · ${phrases.text(Phrase.WIDGET_LIVE_AFTER)}"
             else -> metric.caption
         }
         val shown = if (metric.unit.isEmpty()) metric.value else "${metric.value} ${metric.unit}"
@@ -75,18 +76,19 @@ fun widgetFreshness(
     updatedAtMillis: Long?,
     nowMillis: Long,
     current: Boolean,
+    phrases: Phrasebook,
     locale: Locale = Locale.getDefault(),
     zone: TimeZone = TimeZone.getDefault(),
     use24Hour: Boolean = true,
 ): String {
-    if (updatedAtMillis == null) return "Connect to show live readings"
-    if (current) return "Live"
+    if (updatedAtMillis == null) return phrases.text(Phrase.WIDGET_CONNECT)
+    if (current) return phrases.text(Phrase.PM_LIVE)
     val day = SimpleDateFormat("yyyyMMdd", Locale.ROOT).apply { timeZone = zone }
     val sameDay = day.format(Date(updatedAtMillis)) == day.format(Date(nowMillis))
     val clock = clockPattern(use24Hour)
-    val format = SimpleDateFormat(if (sameDay) clock else "d MMM, $clock", locale)
+    val format = SimpleDateFormat(if (sameDay) clock else "${phrases.text(Phrase.DATE_DAY_MONTH)}, $clock", locale)
     format.timeZone = zone
-    return "Updated ${format.format(Date(updatedAtMillis))}"
+    return phrases.text(Phrase.WIDGET_UPDATED, format.format(Date(updatedAtMillis)))
 }
 
 fun AirLevel.widgetColor(): Int = when (this) {
@@ -111,17 +113,17 @@ private fun widgetMetric(
     reading: AtmotubeReading?,
     pm: AtmotubePmReading?,
     cuts: Map<Pollutant, BandCuts>,
+    phrases: Phrasebook,
     locale: Locale,
 ): MetricReadout {
     val band = cuts[pollutant] ?: defaultCuts(pollutant)
+    val waiting = MetricReadout(pollutant.label, "—", "", AirLevel.UNKNOWN, phrases.text(Phrase.CAPTION_WAITING))
     return when (pollutant) {
-        Pollutant.CO2 -> reading?.let { co2Metric(it.co2Ppm, locale, band) } ?: waiting(pollutant.label)
-        Pollutant.PM1 -> pm?.let { pm1Metric(it.pm1, locale, band) } ?: waiting(pollutant.label)
-        Pollutant.PM25 -> pm?.let { pm25Metric(it.pm25, locale, band) } ?: waiting(pollutant.label)
-        Pollutant.PM10 -> pm?.let { pm10Metric(it.pm10, locale, band) } ?: waiting(pollutant.label)
-        Pollutant.VOC -> reading?.let { vocMetric(it.vocIndex, it.vocPpb, locale, band) } ?: waiting(pollutant.label)
-        Pollutant.NOX -> reading?.let { noxMetric(it.noxIndex, locale, band) } ?: waiting(pollutant.label)
+        Pollutant.CO2 -> reading?.let { co2Metric(it.co2Ppm, phrases, locale, band) } ?: waiting
+        Pollutant.PM1 -> pm?.let { pm1Metric(it.pm1, phrases, locale, band) } ?: waiting
+        Pollutant.PM25 -> pm?.let { pm25Metric(it.pm25, phrases, locale, band) } ?: waiting
+        Pollutant.PM10 -> pm?.let { pm10Metric(it.pm10, phrases, locale, band) } ?: waiting
+        Pollutant.VOC -> reading?.let { vocMetric(it.vocIndex, it.vocPpb, phrases, locale, band) } ?: waiting
+        Pollutant.NOX -> reading?.let { noxMetric(it.noxIndex, phrases, locale, band) } ?: waiting
     }
 }
-
-private fun waiting(label: String) = MetricReadout(label, "—", "", AirLevel.UNKNOWN, "Waiting")

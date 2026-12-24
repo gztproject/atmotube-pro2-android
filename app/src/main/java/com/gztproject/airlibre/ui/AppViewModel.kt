@@ -2,6 +2,8 @@ package com.gztproject.airlibre.ui
 
 import android.annotation.SuppressLint
 import android.app.Application
+import androidx.annotation.StringRes
+import com.gztproject.airlibre.R
 import android.bluetooth.BluetoothDevice
 import android.net.Uri
 import androidx.core.content.FileProvider
@@ -44,13 +46,24 @@ import no.nordicsemi.android.support.v18.scanner.ScanResult
 import no.nordicsemi.android.support.v18.scanner.ScanSettings
 import java.io.File
 
-/** [period] names the range in a sentence: "No readings in the last 24 hours". */
-enum class TimeRange(val label: String, val period: String, val durationMs: Long, val bucketMs: Long) {
-    H1("1H", "last hour", HOUR, 30_000L),
-    H6("6H", "last 6 hours", 6 * HOUR, 2 * MINUTE),
-    H24("24H", "last 24 hours", 24 * HOUR, 5 * MINUTE),
-    D7("7D", "last 7 days", 7 * DAY, 30 * MINUTE),
-    D30("30D", "last 30 days", 30 * DAY, 2 * HOUR),
+/**
+ * [label] is the short name on the button. [period] names the range for a chart's spoken
+ * description: "last 24 hours". [empty] and [show] are the range in the two sentences of the empty
+ * Trends screen, whole, because the range's words take another form inside each in many languages.
+ */
+enum class TimeRange(
+    @StringRes val label: Int,
+    @StringRes val period: Int,
+    @StringRes val empty: Int,
+    @StringRes val show: Int,
+    val durationMs: Long,
+    val bucketMs: Long,
+) {
+    H1(R.string.range_1h, R.string.range_period_1h, R.string.trends_empty_1h, R.string.trends_show_1h, HOUR, 30_000L),
+    H6(R.string.range_6h, R.string.range_period_6h, R.string.trends_empty_6h, R.string.trends_show_6h, 6 * HOUR, 2 * MINUTE),
+    H24(R.string.range_24h, R.string.range_period_24h, R.string.trends_empty_24h, R.string.trends_show_24h, 24 * HOUR, 5 * MINUTE),
+    D7(R.string.range_7d, R.string.range_period_7d, R.string.trends_empty_7d, R.string.trends_show_7d, 7 * DAY, 30 * MINUTE),
+    D30(R.string.range_30d, R.string.range_period_30d, R.string.trends_empty_30d, R.string.trends_show_30d, 30 * DAY, 2 * HOUR),
 }
 
 /** The shortest range that reaches back to a reading taken at [newestMs], or null when none does. */
@@ -68,10 +81,14 @@ data class TrendData(
     val loading: Boolean = false,
 )
 
-enum class ExposureWindow(val label: String, val durationMs: Long) {
-    H24("24 hours", DAY),
-    D7("7 days", 7 * DAY),
-    D30("30 days", 30 * DAY),
+/**
+ * [label] is the name on the button and [inLast] the window inside a sentence: "in the last 24
+ * hours". [english] goes into the name of the exported GPX track, which stays English.
+ */
+enum class ExposureWindow(@StringRes val label: Int, @StringRes val inLast: Int, val english: String, val durationMs: Long) {
+    H24(R.string.window_24h, R.string.window_in_last_24h, "24 hours", DAY),
+    D7(R.string.window_7d, R.string.window_in_last_7d, "7 days", 7 * DAY),
+    D30(R.string.window_30d, R.string.window_in_last_30d, "30 days", 30 * DAY),
 }
 
 data class InsightsData(
@@ -196,7 +213,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val dir = File(context.cacheDir, "exports").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
         val file = File(dir, "atmotube_${java.text.SimpleDateFormat("yyyyMMdd_HHmm", java.util.Locale.US).format(now)}.gpx")
-        withContext(kotlinx.coroutines.Dispatchers.IO) { file.writeText(Track.gpx(points, "Atmotube, last ${window.label}")) }
+        withContext(kotlinx.coroutines.Dispatchers.IO) { file.writeText(Track.gpx(points, "Atmotube, last ${window.english}")) }
         return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
     }
 
@@ -224,7 +241,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 ?: runCatching { result.device.name }.getOrNull()
                 ?: ""
             val isAtmotube = name.contains("atmo", ignoreCase = true)
-            val entry = FoundDevice(result.device, name.ifBlank { "Unnamed device" }, result.rssi, System.currentTimeMillis(), isAtmotube)
+            val entry = FoundDevice(result.device, name.ifBlank { getApplication<Application>().getString(R.string.scan_unnamed_device) }, result.rssi, System.currentTimeMillis(), isAtmotube)
             _found.update { list ->
                 val index = list.indexOfFirst { it.device.address == result.device.address }
                 val next = if (index >= 0) list.toMutableList().also { it[index] = entry } else list + entry
@@ -234,7 +251,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
         override fun onScanFailed(errorCode: Int) {
             _scanning.value = false
-            _scanError.value = "Scan failed (error $errorCode). Turn Bluetooth off and on, then try again."
+            _scanError.value = getApplication<Application>().getString(R.string.scan_failed, errorCode)
         }
     }
 

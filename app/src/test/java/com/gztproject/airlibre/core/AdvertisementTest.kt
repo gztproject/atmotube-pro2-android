@@ -104,6 +104,6 @@ class AdvertisementTest {
     fun freshnessFollowsThePeriod() {
         assertEquals(45_000L, PassiveMode.freshMs(0))
         assertEquals(105_000L, PassiveMode.freshMs(60))
-        assertEquals("Every 5 minutes", PassiveMode.periodLabel(300))
+        assertEquals("Every 5 minutes", PassiveMode.periodLabel(300, EnglishPhrasebook))
     }
 }

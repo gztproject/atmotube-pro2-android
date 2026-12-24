@@ -2,11 +2,11 @@ package com.gztproject.airlibre.core
 
 import java.util.Locale
 
-enum class MetricGroup(val title: String) {
-    POLLUTANTS("Air quality"),
-    CLIMATE("Climate"),
-    PARTICLES("Particles"),
-    DEVICE("Device"),
+enum class MetricGroup(val title: Phrase) {
+    POLLUTANTS(Phrase.GROUP_AIR_QUALITY),
+    CLIMATE(Phrase.GROUP_CLIMATE),
+    PARTICLES(Phrase.GROUP_PARTICLES),
+    DEVICE(Phrase.GROUP_DEVICE),
 }
 
 /**
@@ -18,77 +18,29 @@ enum class MetricGroup(val title: String) {
  */
 enum class Metric(
     val column: String,
-    val label: String,
+    val label: Phrase,
     val unit: String,
     val decimals: Int,
     val group: MetricGroup,
     val pollutant: Pollutant? = null,
-    val description: String,
+    val description: Phrase,
 ) {
-    CO2(
-        "co2", "CO₂", "ppm", 0, MetricGroup.POLLUTANTS, Pollutant.CO2,
-        "Carbon dioxide from breathing and combustion. Indoors it is the best sign of how well a room is ventilated.",
-    ),
-    PM25(
-        "pm25", "PM2.5", "µg/m³", 1, MetricGroup.POLLUTANTS, Pollutant.PM25,
-        "Fine particles up to 2.5 µm: smoke, traffic, cooking. Small enough to reach deep into the lungs.",
-    ),
-    PM10(
-        "pm10", "PM10", "µg/m³", 1, MetricGroup.POLLUTANTS, Pollutant.PM10,
-        "Coarse particles up to 10 µm: dust, pollen, mould spores.",
-    ),
-    PM1(
-        "pm1", "PM1", "µg/m³", 1, MetricGroup.POLLUTANTS, Pollutant.PM1,
-        "Ultrafine particles up to 1 µm, mostly from combustion.",
-    ),
-    VOC(
-        "voc", "VOC", "index", 0, MetricGroup.POLLUTANTS, Pollutant.VOC,
-        "Sensirion VOC index. 100 is the typical level of the last 24 hours; higher means more volatile organic compounds than usual.",
-    ),
-    TVOC(
-        "voc_ppb", "TVOC", "ppb", 0, MetricGroup.POLLUTANTS, null,
-        "Total volatile organic compounds, estimated in parts per billion.",
-    ),
-    NOX(
-        "nox", "NOx", "index", 0, MetricGroup.POLLUTANTS, Pollutant.NOX,
-        "Sensirion NOx index. 1 is clean air; it rises with nitrogen oxides from gas stoves and traffic.",
-    ),
-    TEMPERATURE(
-        "temp", "Temperature", "°C", 1, MetricGroup.CLIMATE, null,
-        "Air temperature at the device. It reads high while the device charges.",
-    ),
-    HUMIDITY(
-        "hum", "Humidity", "%", 0, MetricGroup.CLIMATE, null,
-        "Relative humidity. 40–60 % is comfortable; below 30 % feels dry, above 60 % helps mould grow.",
-    ),
-    PRESSURE(
-        "press", "Pressure", "hPa", 1, MetricGroup.CLIMATE, null,
-        "Barometric pressure. Falling pressure often comes before bad weather.",
-    ),
-    PM05_COUNT(
-        "n05", "PM0.5 count", "#/cm³", 0, MetricGroup.PARTICLES, null,
-        "Number of particles of 0.5 µm and larger in each cubic centimetre.",
-    ),
-    PM1_COUNT(
-        "n1", "PM1 count", "#/cm³", 0, MetricGroup.PARTICLES, null,
-        "Number of particles of 1 µm and larger in each cubic centimetre.",
-    ),
-    PM25_COUNT(
-        "n25", "PM2.5 count", "#/cm³", 0, MetricGroup.PARTICLES, null,
-        "Number of particles of 2.5 µm and larger in each cubic centimetre.",
-    ),
-    PM10_COUNT(
-        "n10", "PM10 count", "#/cm³", 0, MetricGroup.PARTICLES, null,
-        "Number of particles of 10 µm and larger in each cubic centimetre.",
-    ),
-    PARTICLE_SIZE(
-        "psize", "Typical size", "µm", 1, MetricGroup.PARTICLES, null,
-        "Typical diameter of the particles the sensor counted.",
-    ),
-    BATTERY(
-        "battery", "Battery", "%", 0, MetricGroup.DEVICE, null,
-        "Battery charge of the Atmotube.",
-    ),
+    CO2("co2", Phrase.METRIC_CO2, "ppm", 0, MetricGroup.POLLUTANTS, Pollutant.CO2, Phrase.ABOUT_CO2),
+    PM25("pm25", Phrase.METRIC_PM25, "µg/m³", 1, MetricGroup.POLLUTANTS, Pollutant.PM25, Phrase.ABOUT_PM25),
+    PM10("pm10", Phrase.METRIC_PM10, "µg/m³", 1, MetricGroup.POLLUTANTS, Pollutant.PM10, Phrase.ABOUT_PM10),
+    PM1("pm1", Phrase.METRIC_PM1, "µg/m³", 1, MetricGroup.POLLUTANTS, Pollutant.PM1, Phrase.ABOUT_PM1),
+    VOC("voc", Phrase.METRIC_VOC, "index", 0, MetricGroup.POLLUTANTS, Pollutant.VOC, Phrase.ABOUT_VOC),
+    TVOC("voc_ppb", Phrase.METRIC_TVOC, "ppb", 0, MetricGroup.POLLUTANTS, null, Phrase.ABOUT_TVOC),
+    NOX("nox", Phrase.METRIC_NOX, "index", 0, MetricGroup.POLLUTANTS, Pollutant.NOX, Phrase.ABOUT_NOX),
+    TEMPERATURE("temp", Phrase.METRIC_TEMPERATURE, "°C", 1, MetricGroup.CLIMATE, null, Phrase.ABOUT_TEMPERATURE),
+    HUMIDITY("hum", Phrase.METRIC_HUMIDITY, "%", 0, MetricGroup.CLIMATE, null, Phrase.ABOUT_HUMIDITY),
+    PRESSURE("press", Phrase.METRIC_PRESSURE, "hPa", 1, MetricGroup.CLIMATE, null, Phrase.ABOUT_PRESSURE),
+    PM05_COUNT("n05", Phrase.METRIC_PM05_COUNT, "#/cm³", 0, MetricGroup.PARTICLES, null, Phrase.ABOUT_PM05_COUNT),
+    PM1_COUNT("n1", Phrase.METRIC_PM1_COUNT, "#/cm³", 0, MetricGroup.PARTICLES, null, Phrase.ABOUT_PM1_COUNT),
+    PM25_COUNT("n25", Phrase.METRIC_PM25_COUNT, "#/cm³", 0, MetricGroup.PARTICLES, null, Phrase.ABOUT_PM25_COUNT),
+    PM10_COUNT("n10", Phrase.METRIC_PM10_COUNT, "#/cm³", 0, MetricGroup.PARTICLES, null, Phrase.ABOUT_PM10_COUNT),
+    PARTICLE_SIZE("psize", Phrase.METRIC_PARTICLE_SIZE, "µm", 1, MetricGroup.PARTICLES, null, Phrase.ABOUT_PARTICLE_SIZE),
+    BATTERY("battery", Phrase.METRIC_BATTERY, "%", 0, MetricGroup.DEVICE, null, Phrase.ABOUT_BATTERY),
     ;
 
     fun format(value: Double, locale: Locale = Locale.getDefault()): String =
@@ -119,15 +71,47 @@ val Metric.maxChartGapMs: Long
         else -> 0L
     }
 
+/**
+ * The particle size a count metric is about, as its line is named on a chart: "PM2.5". A symbol,
+ * the same in every language. Empty for the other metrics.
+ */
+fun Metric.countSize(): String = when (this) {
+    Metric.PM05_COUNT -> "PM0.5"
+    Metric.PM1_COUNT -> "PM1"
+    Metric.PM25_COUNT -> "PM2.5"
+    Metric.PM10_COUNT -> "PM10"
+    else -> ""
+}
+
+/**
+ * The columns of the CSV export. Other programs read that file, so the names are English in every
+ * language and must not change.
+ */
+fun csvHeader(): List<String> =
+    listOf("timestamp", "time", "source") + Metric.entries.map { "${it.label.english} (${it.unit})" } + listOf("flags", "latitude", "longitude")
+
 /** The metric that charts this pollutant. */
 fun Pollutant.metric(): Metric = Metric.entries.first { it.pollutant == this }
 
 /** The metric called [name], as carried in a notification's intent, or null when there is none. */
 fun metricNamed(name: String?): Metric? = Metric.entries.firstOrNull { it.name == name }
 
-/** Title of an alert notification: "CO₂ is poor". The level is part of a sentence, so it is not capitalized. */
-fun alertTitle(pollutant: Pollutant, level: AirLevel): String =
-    "${pollutant.metric().label} is ${levelLabel(level).lowercase()}"
+/**
+ * Title of an alert notification: "CO₂ is poor". One phrase per level, because the level's word
+ * takes another form inside a sentence: lower case in English, another ending elsewhere.
+ */
+fun alertTitle(pollutant: Pollutant, level: AirLevel, phrases: Phrasebook): String {
+    val sentence = when (level) {
+        AirLevel.UNKNOWN -> Phrase.ALERT_TITLE_UNKNOWN
+        AirLevel.GOOD -> Phrase.ALERT_TITLE_GOOD
+        AirLevel.FAIR -> Phrase.ALERT_TITLE_FAIR
+        AirLevel.MODERATE -> Phrase.ALERT_TITLE_MODERATE
+        AirLevel.POOR -> Phrase.ALERT_TITLE_POOR
+        AirLevel.VERY_POOR -> Phrase.ALERT_TITLE_VERY_POOR
+        AirLevel.EXTREMELY_POOR -> Phrase.ALERT_TITLE_EXTREMELY_POOR
+    }
+    return phrases.text(sentence, phrases.text(pollutant.metric().label))
+}
 
 /**
  * Level for a metric's value: the editable bands for pollutants, a comfort reading for
@@ -153,27 +137,30 @@ fun metricLevel(metric: Metric, value: Double?, cuts: Map<Pollutant, BandCuts>):
     }
 }
 
-/** Short word under a value: the band name for pollutants, a comfort word for climate. */
-fun metricCaption(metric: Metric, value: Double?, cuts: Map<Pollutant, BandCuts>): String {
-    if (value == null || !value.isFinite()) return "No reading"
+/**
+ * Short word under a value: the band name for pollutants, a comfort word for climate. Null for a
+ * metric that has no such word.
+ */
+fun metricCaption(metric: Metric, value: Double?, cuts: Map<Pollutant, BandCuts>): Phrase? {
+    if (value == null || !value.isFinite()) return Phrase.CAPTION_NO_READING
     if (metric.pollutant != null) return levelLabel(metricLevel(metric, value, cuts))
     return when (metric) {
         Metric.HUMIDITY -> when {
-            value < 30 -> "Dry"
-            value > 60 -> "Humid"
-            else -> "Comfortable"
+            value < 30 -> Phrase.COMFORT_DRY
+            value > 60 -> Phrase.COMFORT_HUMID
+            else -> Phrase.COMFORT_COMFORTABLE
         }
         Metric.TEMPERATURE -> when {
-            value < 18 -> "Cool"
-            value > 25 -> "Warm"
-            else -> "Comfortable"
+            value < 18 -> Phrase.COMFORT_COOL
+            value > 25 -> Phrase.COMFORT_WARM
+            else -> Phrase.COMFORT_COMFORTABLE
         }
         Metric.PRESSURE -> when {
-            value < 1000 -> "Low"
-            value > 1025 -> "High"
-            else -> "Normal"
+            value < 1000 -> Phrase.PRESSURE_LOW
+            value > 1025 -> Phrase.PRESSURE_HIGH
+            else -> Phrase.PRESSURE_NORMAL
         }
-        else -> ""
+        else -> null
     }
 }
 
