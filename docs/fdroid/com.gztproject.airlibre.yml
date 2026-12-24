@@ -13,7 +13,7 @@ AutoName: Air Libre
 RepoType: git
 Repo: https://github.com/gztproject/atmotube-pro2-android.git
 
-# Placeholder: the first build must be a version tagged after LICENSE was added (after 2.0.0-beta.6).
+# Placeholder: the first build must be a version tagged with LICENSE in it, so 2.0.0-beta.8 or later.
 Builds:
   - versionName: 2.0.0-beta.1
     versionCode: 11
