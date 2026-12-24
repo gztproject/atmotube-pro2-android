@@ -1,0 +1,8 @@
+Ninth beta.
+
+* Tapping an air quality alert opens the chart of the pollutant it is about. Its title reads "CO₂ is poor"
+* The widget follows the phone's dark mode
+* Shell console: "Share log" sends the log as text, and the command field no longer autocorrects
+* TVOC sits beside VOC on Now; a tile alone in its row fills it
+* Sharing a path as GPX says so when there is nothing to share
+* Location shows its accuracy in metres
