@@ -56,9 +56,13 @@ import com.gztproject.airlibre.core.defaultNote
 import com.gztproject.airlibre.core.formatCut
 import com.gztproject.airlibre.core.levelLabel
 import com.gztproject.airlibre.core.parseCut
+import com.gztproject.airlibre.core.shorterRetentionDeletes
 import com.gztproject.airlibre.data.ThemeMode
 import com.gztproject.airlibre.ui.AppViewModel
 import com.gztproject.airlibre.ui.components.SectionHeader
+import com.gztproject.airlibre.ui.components.appLocale
+import java.text.DateFormat
+import java.util.Date
 
 private val retentionChoices = listOf(30, 90, 180, 365)
 
@@ -80,6 +84,9 @@ fun SettingsScreen(
     val widgetPollutants by settings.widgetPollutants.collectAsStateWithLifecycle()
     val retention by settings.retentionDays.collectAsStateWithLifecycle()
     var confirmClear by remember { mutableStateOf(false) }
+    // The shorter period waiting for a yes, because it would delete readings.
+    var confirmRetention by remember { mutableStateOf<Int?>(null) }
+    val stored by vm.storeSummary.collectAsStateWithLifecycle()
     val mqtt by settings.mqtt.collectAsStateWithLifecycle()
     val bridge by vm.bridge.state.collectAsStateWithLifecycle()
 
@@ -247,10 +254,19 @@ fun SettingsScreen(
                     retentionChoices.forEachIndexed { index, days ->
                         SegmentedButton(
                             selected = retention == days,
-                            onClick = { settings.setRetentionDays(days) },
+                            onClick = {
+                                val deletes = shorterRetentionDeletes(
+                                    newDays = days,
+                                    currentDays = retention,
+                                    oldestMs = stored?.oldest,
+                                    storeKnown = stored != null,
+                                    nowMs = System.currentTimeMillis(),
+                                )
+                                if (deletes) confirmRetention = days else settings.setRetentionDays(days)
+                            },
                             shape = SegmentedButtonDefaults.itemShape(index, retentionChoices.size),
                             icon = {},
-                            label = { Text(if (days >= 365) "1 year" else "$days days") },
+                            label = { Text(retentionLabel(days)) },
                         )
                     }
                 }
@@ -279,7 +295,32 @@ fun SettingsScreen(
             dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } },
         )
     }
+
+    confirmRetention?.let { days ->
+        val locale = appLocale()
+        val oldest = stored?.oldest?.let { DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(it)) }
+        AlertDialog(
+            onDismissRequest = { confirmRetention = null },
+            title = { Text("Delete readings older than ${retentionLabel(days)}?") },
+            text = {
+                Text(
+                    "They are deleted from this phone now. This cannot be undone." +
+                        (oldest?.let { " Your oldest reading is from $it." } ?: "") +
+                        " To keep a copy, export first: Device, Export all as CSV.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmRetention = null
+                    settings.setRetentionDays(days)
+                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmRetention = null }) { Text("Cancel") } },
+        )
+    }
 }
+
+private fun retentionLabel(days: Int): String = if (days >= 365) "1 year" else "$days days"
 
 @Composable
 private fun SwitchRow(title: String, text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
