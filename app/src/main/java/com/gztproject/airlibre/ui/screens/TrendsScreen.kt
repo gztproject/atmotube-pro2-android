@@ -34,11 +34,14 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -55,6 +58,8 @@ import com.gztproject.airlibre.ui.components.appLocale
 import com.gztproject.airlibre.ui.TimeRange
 import com.gztproject.airlibre.ui.TrendData
 import com.gztproject.airlibre.ui.components.ChartSeries
+import com.gztproject.airlibre.ui.components.chartDescription
+import com.gztproject.airlibre.ui.components.chartMoment
 import com.gztproject.airlibre.ui.components.formatDateTime
 import com.gztproject.airlibre.ui.shortestRangeReaching
 import com.gztproject.airlibre.ui.components.SectionHeader
@@ -217,12 +222,14 @@ private fun NoReadingsCard(range: TimeRange, stored: StoreSummary?, onShow: (Tim
 fun RangeSelector(range: TimeRange, onSelect: (TimeRange) -> Unit, modifier: Modifier = Modifier) {
     SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
         TimeRange.entries.forEachIndexed { index, option ->
+            // Announced as "Last 24 hours", not as the letters on the button.
+            val spoken = option.period.replaceFirstChar { it.uppercase() }
             SegmentedButton(
                 selected = option == range,
                 onClick = { onSelect(option) },
                 shape = SegmentedButtonDefaults.itemShape(index, TimeRange.entries.size),
                 icon = {},
-                label = { Text(option.label) },
+                label = { Text(option.label, Modifier.semantics { contentDescription = spoken }) },
             )
         }
     }
@@ -244,6 +251,12 @@ fun MetricChartCard(
     val level = metricLevel(metric, latest ?: stats?.avg, profile.cuts)
     val color = metricColor(metric, level)
     val locale = appLocale()
+    val clock = appClockPattern()
+    val described = remember(data, metric, locale, clock) {
+        chartDescription(metric.label, data.range.period, data.series.timestamps, listOf(metric.label to values), metric.unit, metric.decimals, locale) {
+            chartMoment(it, data.series.to - data.series.from, locale, clock)
+        }
+    }
     val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     val content: @Composable () -> Unit = {
         Column(Modifier.padding(16.dp)) {
@@ -259,6 +272,7 @@ fun MetricChartCard(
                 unit = metric.unit,
                 zeroBased = metric.zeroBased(),
                 bands = bandsFor(cuts),
+                description = described,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(chartHeight.dp),
@@ -276,6 +290,13 @@ fun MetricChartCard(
 @Composable
 fun CountsCard(data: TrendData, modifier: Modifier = Modifier, chartHeight: Int = 170, onClick: (() -> Unit)? = null) {
     val series = Metric.particleCounts.map { m -> ChartSeries(data.series[m], m.neutralTone(), m.label.removeSuffix(" count"), m.maxChartGapMs) }
+    val locale = appLocale()
+    val clock = appClockPattern()
+    val described = remember(data, locale, clock) {
+        chartDescription("Particle counts", data.range.period, data.series.timestamps, series.map { it.label to it.values }, "#/cm³", 0, locale) {
+            chartMoment(it, data.series.to - data.series.from, locale, clock)
+        }
+    }
     val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     val body: @Composable () -> Unit = {
         Column(Modifier.padding(16.dp)) {
@@ -290,6 +311,7 @@ fun CountsCard(data: TrendData, modifier: Modifier = Modifier, chartHeight: Int 
                 decimals = 0,
                 unit = "#/cm³",
                 zeroBased = true,
+                description = described,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(chartHeight.dp),
