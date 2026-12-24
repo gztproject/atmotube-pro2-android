@@ -49,6 +49,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import com.gztproject.airlibre.R
+import com.gztproject.airlibre.ResourcePhrasebook
+import com.gztproject.airlibre.core.Phrase
+import com.gztproject.airlibre.core.Phrasebook
+import com.gztproject.airlibre.res
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -159,18 +167,19 @@ fun LevelChip(level: AirLevel, text: String, modifier: Modifier = Modifier) {
 @Composable
 fun StatusPill(status: LinkStatus, modifier: Modifier = Modifier, trailing: String? = null) {
     val scheme = MaterialTheme.colorScheme
-    val (color, text) = when (status) {
-        LinkStatus.CONNECTED -> AirLevel.GOOD.tone() to "Connected"
-        LinkStatus.LISTENING -> AirLevel.GOOD.tone() to "Listening"
-        LinkStatus.UPDATING -> scheme.primary to "Updating firmware"
-        LinkStatus.CONNECTING -> scheme.primary to "Connecting"
-        LinkStatus.WAITING -> scheme.tertiary to "Waiting for device"
-        LinkStatus.RECONNECTING -> AirLevel.MODERATE.tone() to "Reconnecting"
-        LinkStatus.BLUETOOTH_OFF -> scheme.error to "Bluetooth off"
-        LinkStatus.NO_PERMISSION -> scheme.error to "Permission needed"
-        LinkStatus.DISCONNECTED -> scheme.outline to "Disconnected"
-        LinkStatus.NO_DEVICE -> scheme.outline to "No device"
+    val (color, label) = when (status) {
+        LinkStatus.CONNECTED -> AirLevel.GOOD.tone() to R.string.link_connected
+        LinkStatus.LISTENING -> AirLevel.GOOD.tone() to R.string.link_listening
+        LinkStatus.UPDATING -> scheme.primary to R.string.link_updating
+        LinkStatus.CONNECTING -> scheme.primary to R.string.link_connecting
+        LinkStatus.WAITING -> scheme.tertiary to R.string.link_waiting
+        LinkStatus.RECONNECTING -> AirLevel.MODERATE.tone() to R.string.link_reconnecting
+        LinkStatus.BLUETOOTH_OFF -> scheme.error to R.string.link_bluetooth_off
+        LinkStatus.NO_PERMISSION -> scheme.error to R.string.link_no_permission
+        LinkStatus.DISCONNECTED -> scheme.outline to R.string.link_disconnected
+        LinkStatus.NO_DEVICE -> scheme.outline to R.string.link_no_device
     }
+    val text = stringResource(label)
     val busy = status == LinkStatus.UPDATING || status == LinkStatus.CONNECTING || status == LinkStatus.WAITING || status == LinkStatus.RECONNECTING
     val pulse = rememberInfiniteTransition(label = "pulse")
     val alpha by pulse.animateFloat(
@@ -227,7 +236,7 @@ fun MetricTile(
     Card(
         // Clipped first, so the ripple follows the rounded corners.
         modifier = modifier.then(
-            if (onClick != null) Modifier.clip(shape).clickable(onClickLabel = "Show chart", onClick = onClick) else Modifier,
+            if (onClick != null) Modifier.clip(shape).clickable(onClickLabel = stringResource(R.string.tile_show_chart), onClick = onClick) else Modifier,
         ),
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = container),
@@ -245,7 +254,7 @@ fun MetricTile(
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    metric.label,
+                    phrase(metric.label),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -441,16 +450,38 @@ fun SpacedRow(modifier: Modifier = Modifier, content: @Composable androidx.compo
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), content = content)
 }
 
-fun relativeTime(then: Long, now: Long = System.currentTimeMillis()): String {
+/** How long ago [then] was, in the app's language: "5 min ago". */
+@Composable
+fun relativeTime(then: Long, now: Long = System.currentTimeMillis()): String = relativeTime(LocalResources.current, then, now)
+
+/** The same for code that is not drawing a screen. */
+fun relativeTime(resources: android.content.res.Resources, then: Long, now: Long = System.currentTimeMillis()): String {
     val diff = (now - then).coerceAtLeast(0)
     return when {
-        diff < 10_000 -> "just now"
-        diff < 60_000 -> "${diff / 1000} s ago"
-        diff < 3_600_000 -> "${diff / 60_000} min ago"
-        diff < 86_400_000 -> "${diff / 3_600_000} h ago"
-        else -> "${diff / 86_400_000} d ago"
+        diff < 10_000 -> resources.getString(R.string.time_just_now)
+        diff < 60_000 -> resources.getString(R.string.time_seconds_ago, diff / 1000)
+        diff < 3_600_000 -> resources.getString(R.string.time_minutes_ago, diff / 60_000)
+        diff < 86_400_000 -> resources.getString(R.string.time_hours_ago, diff / 3_600_000)
+        else -> resources.getString(R.string.time_days_ago, diff / 86_400_000)
     }
 }
+
+/**
+ * The words for the text `core` composes, in the app's language. Pass it to the functions of
+ * `core` that build a sentence. A new one is made when the language changes, so composables that
+ * are handed it draw again.
+ */
+@Composable
+fun phrases(): Phrasebook {
+    val resources = LocalResources.current
+    val configuration = LocalConfiguration.current
+    return remember(resources, configuration) { ResourcePhrasebook(resources) }
+}
+
+/** One phrase of `core` in the app's language: a metric's name, a level, a mode. */
+@Composable
+@ReadOnlyComposable
+fun phrase(phrase: Phrase): String = stringResource(phrase.res())
 
 /** Time-of-day pattern in the phone's 12- or 24-hour setting. */
 @Composable

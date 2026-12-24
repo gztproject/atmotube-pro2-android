@@ -40,8 +40,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gztproject.airlibre.R
 import com.gztproject.airlibre.core.Firmware
 import com.gztproject.airlibre.core.batteryAllowsUpdate
 import com.gztproject.airlibre.core.compareFirmware
@@ -84,9 +86,9 @@ fun FirmwareScreen(vm: AppViewModel, onBack: () -> Unit) {
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Firmware update") },
+                title = { Text(stringResource(R.string.firmware_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.action_back)) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
@@ -104,8 +106,15 @@ fun FirmwareScreen(vm: AppViewModel, onBack: () -> Unit) {
                 Column(Modifier.padding(16.dp)) {
                     StatusPill(status)
                     Spacer(Modifier.height(10.dp))
-                    InfoRow("Installed firmware", installed ?: "—")
-                    InfoRow("Battery", battery?.let { "$it %" + if (live.charging) ", charging" else "" } ?: "—")
+                    InfoRow(stringResource(R.string.firmware_installed_label), installed ?: "—")
+                    InfoRow(
+                        stringResource(R.string.metric_battery),
+                        when {
+                            battery == null -> "—"
+                            live.charging -> stringResource(R.string.firmware_battery_charging, battery)
+                            else -> stringResource(R.string.firmware_battery_level, battery)
+                        },
+                    )
                 }
             }
 
@@ -113,19 +122,22 @@ fun FirmwareScreen(vm: AppViewModel, onBack: () -> Unit) {
                 FirmwareStage.Idle, FirmwareStage.UpToDate, is FirmwareStage.Done, is FirmwareStage.Failed -> {
                     when (s) {
                         FirmwareStage.UpToDate -> NoticeCard(
-                            "No newer firmware",
-                            "Atmotube's server has nothing newer than ${installed ?: "what is installed"}.",
+                            stringResource(R.string.firmware_none_newer_title),
+                            stringResource(
+                                R.string.firmware_none_newer_text,
+                                installed ?: stringResource(R.string.firmware_what_is_installed),
+                            ),
                             icon = Icons.Outlined.CheckCircle,
                             modifier = Modifier.padding(top = 12.dp),
                         )
                         is FirmwareStage.Done -> NoticeCard(
-                            "Firmware ${s.version} installed",
-                            "The device restarted with the new firmware and kept it. The app is reconnecting.",
+                            stringResource(R.string.firmware_done_title, s.version),
+                            stringResource(R.string.firmware_done_text),
                             icon = Icons.Outlined.CheckCircle,
                             modifier = Modifier.padding(top = 12.dp),
                         )
                         is FirmwareStage.Failed -> NoticeCard(
-                            "Update not done",
+                            stringResource(R.string.firmware_failed_title),
                             s.message,
                             icon = Icons.Outlined.ErrorOutline,
                             tone = MaterialTheme.colorScheme.error,
@@ -133,71 +145,68 @@ fun FirmwareScreen(vm: AppViewModel, onBack: () -> Unit) {
                         )
                         else -> Unit
                     }
-                    SectionHeader("Get a firmware")
+                    SectionHeader(stringResource(R.string.firmware_get_header))
                     SettingsCard {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Caption(
-                                "Ask Atmotube's update server for a newer firmware, or pick a firmware file (.bin) you already have. " +
-                                    "Asking the server needs the device connected.",
-                            )
+                            Caption(stringResource(R.string.firmware_get_text))
                             Button(onClick = { askOnline = true }, enabled = connected && installed != null, modifier = Modifier.fillMaxWidth()) {
-                                Text("Check for an update")
+                                Text(stringResource(R.string.firmware_check))
                             }
                             OutlinedButton(onClick = { pickFile.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) {
-                                Text("Install from a file")
+                                Text(stringResource(R.string.firmware_from_file))
                             }
                         }
                     }
                 }
 
-                FirmwareStage.Checking -> Working("Asking Atmotube's update server")
+                FirmwareStage.Checking -> Working(stringResource(R.string.firmware_checking))
 
                 is FirmwareStage.Offered -> {
-                    SectionHeader("Update available")
+                    SectionHeader(stringResource(R.string.firmware_available_header))
                     SettingsCard {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            InfoRow("Offered", s.firmware.version)
-                            InfoRow("Installed", installed ?: "—")
+                            InfoRow(stringResource(R.string.firmware_offered), s.firmware.version)
+                            InfoRow(stringResource(R.string.firmware_installed), installed ?: "—")
                             s.firmware.notes?.let { Caption(it) }
-                            Button(onClick = { updater.download(s.firmware) }, modifier = Modifier.fillMaxWidth()) { Text("Download") }
-                            TextButton(onClick = updater::reset) { Text("Not now") }
+                            Button(onClick = { updater.download(s.firmware) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.firmware_download)) }
+                            TextButton(onClick = updater::reset) { Text(stringResource(R.string.firmware_not_now)) }
                         }
                     }
                 }
 
-                is FirmwareStage.Downloading -> Working("Downloading firmware ${s.version}")
+                is FirmwareStage.Downloading -> Working(stringResource(R.string.firmware_downloading, s.version))
 
                 is FirmwareStage.Ready -> {
-                    SectionHeader("Ready to install")
+                    SectionHeader(stringResource(R.string.firmware_ready_header))
                     SettingsCard {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            InfoRow("Firmware", s.image.version)
-                            InfoRow("Installed", installed ?: "—")
-                            InfoRow("Size", "${s.image.sizeBytes / 1024} KB")
-                            InfoRow("Source", s.source)
+                            InfoRow(stringResource(R.string.firmware_firmware), s.image.version)
+                            InfoRow(stringResource(R.string.firmware_installed), installed ?: "—")
+                            InfoRow(stringResource(R.string.firmware_size), stringResource(R.string.firmware_size_value, s.image.sizeBytes / 1024))
+                            InfoRow(stringResource(R.string.firmware_source), stringResource(s.source))
                             s.notes?.let { Caption(it) }
                             val order = compareFirmware(s.image.version, installed)
                             when {
-                                order == null -> Warning("The app could not compare this with the installed version.")
-                                order == 0 -> Warning("This is the version that is already installed.")
-                                order < 0 -> Warning("This is older than the installed version. The device may refuse it or behave differently afterwards.")
+                                order == null -> Warning(stringResource(R.string.firmware_cannot_compare))
+                                order == 0 -> Warning(stringResource(R.string.firmware_same_version))
+                                order < 0 -> Warning(stringResource(R.string.firmware_older_version))
                             }
-                            if (!connected) Warning("Connect the device before installing.")
+                            if (!connected) Warning(stringResource(R.string.firmware_connect_first))
                             if (connected && !batteryOk) {
-                                Warning("Charge the device to ${Firmware.MIN_BATTERY_PERCENT} % or plug it in before installing.")
+                                Warning(stringResource(R.string.firmware_charge_first, Firmware.MIN_BATTERY_PERCENT))
                             }
                             Button(
                                 onClick = { askInstall = true },
                                 enabled = connected && batteryOk,
                                 modifier = Modifier.fillMaxWidth(),
-                            ) { Text("Install ${s.image.version}") }
-                            TextButton(onClick = updater::reset) { Text("Cancel") }
+                            ) { Text(stringResource(R.string.firmware_install_version, s.image.version)) }
+                            TextButton(onClick = updater::reset) { Text(stringResource(R.string.action_cancel)) }
                         }
                     }
                 }
 
                 is FirmwareStage.Installing -> {
-                    SectionHeader("Installing ${s.version}")
+                    SectionHeader(stringResource(R.string.firmware_installing_header, s.version))
                     SettingsCard {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             FirmwareStage.Step.entries.forEach { step ->
@@ -207,7 +216,7 @@ fun FirmwareScreen(vm: AppViewModel, onBack: () -> Unit) {
                                     else -> "○ "
                                 }
                                 Text(
-                                    state + step.label,
+                                    state + stringResource(step.label),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = if (step == s.step) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -217,16 +226,13 @@ fun FirmwareScreen(vm: AppViewModel, onBack: () -> Unit) {
                                     progress = { (s.sentBytes.toFloat() / s.totalBytes).coerceIn(0f, 1f) },
                                     modifier = Modifier.fillMaxWidth(),
                                 )
-                                Caption("${s.sentBytes / 1024} of ${s.totalBytes / 1024} KB")
+                                Caption(stringResource(R.string.firmware_upload_progress, s.sentBytes / 1024, s.totalBytes / 1024))
                             } else {
                                 LinearProgressIndicator(Modifier.fillMaxWidth())
                             }
-                            Caption(
-                                "Keep the phone next to the device and leave the app open. After the restart the app waits " +
-                                    "a minute or two before it checks the device.",
-                            )
+                            Caption(stringResource(R.string.firmware_keep_close))
                             if (s.step == FirmwareStage.Step.UPLOAD || s.step == FirmwareStage.Step.VALIDATE) {
-                                TextButton(onClick = updater::cancelUpload) { Text("Stop") }
+                                TextButton(onClick = updater::cancelUpload) { Text(stringResource(R.string.firmware_stop)) }
                             }
                         }
                     }
@@ -234,32 +240,22 @@ fun FirmwareScreen(vm: AppViewModel, onBack: () -> Unit) {
             }
 
             Spacer(Modifier.height(16.dp))
-            Caption(
-                "The firmware is installed the way Atmotube's own tool does it: the device tries the new firmware once " +
-                    "and it is kept only after the device has started with it. Atmotube's tool does this over USB; " +
-                    "this app does it over Bluetooth.",
-            )
+            Caption(stringResource(R.string.firmware_how_note))
         }
     }
 
     if (askOnline) {
         AlertDialog(
             onDismissRequest = { askOnline = false },
-            title = { Text("Contact Atmotube's server?") },
-            text = {
-                Text(
-                    "The app asks $OTA_HOST whether there is a newer firmware. The request carries the device's " +
-                        "MAC address and its firmware version, so Atmotube can see that this device is in use and " +
-                        "from which internet address. Nothing else is sent, and the app uses the internet for nothing else.",
-                )
-            },
+            title = { Text(stringResource(R.string.firmware_ask_online_title)) },
+            text = { Text(stringResource(R.string.firmware_ask_online_text, OTA_HOST)) },
             confirmButton = {
                 TextButton(onClick = {
                     askOnline = false
                     updater.checkOnline()
-                }) { Text("Ask the server") }
+                }) { Text(stringResource(R.string.firmware_ask_server)) }
             },
-            dismissButton = { TextButton(onClick = { askOnline = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { askOnline = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
     if (askInstall) {
@@ -267,21 +263,15 @@ fun FirmwareScreen(vm: AppViewModel, onBack: () -> Unit) {
         AlertDialog(
             onDismissRequest = { askInstall = false },
             icon = { Icon(Icons.Outlined.WarningAmber, contentDescription = null) },
-            title = { Text("Install firmware ${ready?.image?.version.orEmpty()}?") },
-            text = {
-                Text(
-                    "This takes several minutes. Keep the phone next to the device, leave the app open and do not " +
-                        "switch the device off. Sync the device's memory first if you want its stored readings: " +
-                        "an update may clear them.",
-                )
-            },
+            title = { Text(stringResource(R.string.firmware_ask_install_title, ready?.image?.version.orEmpty())) },
+            text = { Text(stringResource(R.string.firmware_ask_install_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     askInstall = false
                     updater.install()
-                }) { Text("Install") }
+                }) { Text(stringResource(R.string.firmware_install)) }
             },
-            dismissButton = { TextButton(onClick = { askInstall = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { askInstall = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }

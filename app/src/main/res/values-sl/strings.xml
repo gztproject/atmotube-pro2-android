@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Slovenian. See values/strings.xml for what each entry is. -->
+<resources>
+    <string name="app_name">Air Libre</string>
+    <string name="widget_description">Trenutne meritve onesnaževal, ki jih izberete.</string>
+</resources>

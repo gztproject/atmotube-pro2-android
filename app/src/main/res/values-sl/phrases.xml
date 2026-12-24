@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Slovenian. See values/phrases.xml for what each entry is. -->
+<resources>
+    <!--
+      Razredi kakovosti zraka, kot jih za evropski indeks (EAQI) uporablja ARSO:
+      zelo dobra, dobra, sprejemljiva, slaba, zelo slaba, izredno slaba.
+    -->
+    <string name="level_unknown">Ni na voljo</string>
+    <string name="level_good">Zelo dobra</string>
+    <string name="level_fair">Dobra</string>
+    <string name="level_moderate">Sprejemljiva</string>
+    <string name="level_poor">Slaba</string>
+    <string name="level_very_poor">Zelo slaba</string>
+    <string name="level_extremely_poor">Izredno slaba</string>
+
+    <string name="value_off">Izklopljeno</string>
+    <string name="value_heating">Ogrevanje</string>
+    <string name="caption_sensor_off">Senzor je izklopljen</string>
+    <string name="caption_warming_up">Se ogreva</string>
+    <string name="caption_no_reading">Ni meritve</string>
+    <string name="caption_waiting">Čakanje</string>
+
+    <string name="summary_warming_title">Senzorji se ogrevajo</string>
+    <string name="summary_waiting_title">Čakanje na senzorje</string>
+    <string name="summary_warming_detail">Meritve se bodo prikazale, ko se senzorji ogrejejo.</string>
+    <string name="summary_off_detail">Eden od senzorjev je izklopljen.</string>
+    <string name="summary_waiting_detail">Za oceno kakovosti zraka je potrebna sveža meritev.</string>
+    <string name="summary_all_good">Vse meritve so v razredu »zelo dobra«.</string>
+    <string name="summary_one">%1$s je %2$s %3$s.</string>
+
+    <string name="climate_note_charging">Med polnjenjem meritvi temperature in vlažnosti nista zanesljivi.</string>
+    <string name="climate_note_recently_charged">Tik po polnjenju sta lahko temperatura in vlažnost previsoki.</string>
+
+    <string name="status_charging">Polnjenje</string>
+    <string name="status_recently_charged">Nedavno polnjeno</string>
+    <string name="status_motion">Gibanje</string>
+    <string name="status_pm_enabled">PM vklopljen</string>
+    <string name="error_pm_sensor">Napaka senzorja PM</string>
+    <string name="error_clock">Napaka ure (RTC)</string>
+    <string name="error_co2">Napaka senzorja CO2</string>
+    <string name="error_voc_nox">Napaka senzorja VOC/NOx</string>
+    <string name="error_pressure">Napaka senzorja tlaka</string>
+    <string name="error_accelerometer">Napaka pospeškometra</string>
+    <string name="error_charger">Napaka polnilnika</string>
+    <string name="error_flash">Napaka pomnilnika</string>
+    <string name="error_gps">Napaka GPS</string>
+    <string name="error_external_module">Napaka zunanjega modula</string>
+
+    <string name="pm_tap_to_measure">Dotaknite se za meritev</string>
+    <string name="pm_last_read">Zadnja meritev</string>
+    <string name="pm_last_read_tap">Zadnja meritev · dotaknite se</string>
+    <string name="pm_this_hour">To uro %1$s</string>
+    <string name="pm_this_hour_after">to uro %1$s</string>
+    <string name="pm_live">V živo</string>
+
+    <string name="widget_none_label">Pripomoček</string>
+    <string name="widget_none_detail">Izberite onesnaževala v »Razredi in opozorila«</string>
+    <string name="widget_last_read_after">zadnja meritev</string>
+    <string name="widget_live_after">v živo</string>
+    <string name="widget_connect">Povežite se za prikaz meritev v živo</string>
+    <string name="date_day_month">d. MMM</string>
+    <string name="widget_updated">Posodobljeno %1$s</string>
+
+    <string name="group_air_quality">Kakovost zraka</string>
+    <string name="group_climate">Mikroklima</string>
+    <string name="group_particles">Delci</string>
+    <string name="group_device">Naprava</string>
+
+    <string name="metric_temperature">Temperatura</string>
+    <string name="metric_humidity">Vlažnost</string>
+    <string name="metric_pressure">Tlak</string>
+    <string name="metric_pm05_count">Število PM0.5</string>
+    <string name="metric_pm1_count">Število PM1</string>
+    <string name="metric_pm25_count">Število PM2.5</string>
+    <string name="metric_pm10_count">Število PM10</string>
+    <string name="metric_particle_size">Značilna velikost</string>
+    <string name="metric_battery">Baterija</string>
+
+    <string name="about_co2">Ogljikov dioksid nastaja pri dihanju in gorenju. V zaprtih prostorih najbolje pokaže, kako dobro je prostor prezračen.</string>
+    <string name="about_pm25">Drobni delci do 2,5 µm: dim, promet, kuhanje. Dovolj majhni, da prodrejo globoko v pljuča.</string>
+    <string name="about_pm10">Grobi delci do 10 µm: prah, cvetni prah, spore plesni.</string>
+    <string name="about_pm1">Ultrafini delci do 1 µm, večinoma iz gorenja.</string>
+    <string name="about_voc">Indeks VOC podjetja Sensirion. 100 je običajna raven zadnjih 24 ur; višja vrednost pomeni več hlapnih organskih spojin kot običajno.</string>
+    <string name="about_tvoc">Skupne hlapne organske spojine, ocenjene v delih na milijardo.</string>
+    <string name="about_nox">Indeks NOx podjetja Sensirion. 1 pomeni čist zrak; narašča z dušikovimi oksidi iz plinskih štedilnikov in prometa.</string>
+    <string name="about_temperature">Temperatura zraka ob napravi. Med polnjenjem naprave je izmerjena vrednost previsoka.</string>
+    <string name="about_humidity" formatted="false">Relativna vlažnost. 40–60 % je prijetno; pod 30 % je zrak suh, nad 60 % pa pospešuje rast plesni.</string>
+    <string name="about_pressure">Zračni tlak. Padanje tlaka pogosto napoveduje slabo vreme.</string>
+    <string name="about_pm05_count">Število delcev, velikih 0,5 µm in več, v kubičnem centimetru.</string>
+    <string name="about_pm1_count">Število delcev, velikih 1 µm in več, v kubičnem centimetru.</string>
+    <string name="about_pm25_count">Število delcev, velikih 2,5 µm in več, v kubičnem centimetru.</string>
+    <string name="about_pm10_count">Število delcev, velikih 10 µm in več, v kubičnem centimetru.</string>
+    <string name="about_particle_size">Značilni premer delcev, ki jih je senzor preštel.</string>
+    <string name="about_battery">Napolnjenost baterije naprave Atmotube.</string>
+
+    <string name="comfort_dry">Suho</string>
+    <string name="comfort_humid">Vlažno</string>
+    <string name="comfort_comfortable">Prijetno</string>
+    <string name="comfort_cool">Hladno</string>
+    <string name="comfort_warm">Toplo</string>
+    <string name="pressure_low">Nizek</string>
+    <string name="pressure_high">Visok</string>
+    <string name="pressure_normal">Običajen</string>
+
+    <string name="default_note_eaqi">Privzeta je urna lestvica evropskega indeksa EAQI, v µg/m³.</string>
+    <string name="default_note_pm1">Privzete meje so enake lestvici EU za PM2.5. Za PM1 ni posebnega indeksa EU.</string>
+    <string name="default_note_co2">Privzete so smernice za notranje prostore: 800, 1.000, 1.500, 2.000 in 5.000 ppm.</string>
+    <string name="default_note_voc">Privzete meje sledijo indeksu Sensirion, kjer je 100 običajna vrednost.</string>
+    <string name="default_note_nox">Privzete meje sledijo indeksu Sensirion, kjer 1 pomeni čist zrak.</string>
+
+    <string name="pm_mode_on_demand">Na zahtevo</string>
+    <string name="pm_mode_always_on">Vedno vklopljen</string>
+    <string name="pm_mode_15_minutes">Vsakih 15 minut</string>
+    <string name="pm_mode_10_minutes">Vsakih 10 minut</string>
+    <string name="pm_mode_5_minutes">Vsakih 5 minut</string>
+    <string name="gnss_mode_always_off">Vedno izklopljen</string>
+    <string name="gnss_mode_timer">Časovnik</string>
+    <string name="gnss_mode_always_on">Vedno vklopljen</string>
+    <string name="interval_mode_average">Povprečje</string>
+    <string name="interval_mode_median">Mediana</string>
+    <string name="interval_mode_lowest">Najnižja</string>
+    <string name="interval_mode_highest">Najvišja</string>
+    <string name="button_mode_off">Izklopljeno</string>
+    <string name="button_mode_score">Ocena kakovosti zraka</string>
+    <string name="button_mode_particles">Delci</string>
+    <string name="history_mode_standard">Običajno</string>
+    <string name="history_mode_particles">S številom delcev</string>
+    <string name="history_mode_gps">S podatki GPS</string>
+    <string name="history_mode_both">Z obojim</string>
+
+    <string name="passive_continuously">Neprekinjeno</string>
+    <string name="passive_every_minute">Vsako minuto</string>
+    <plurals name="passive_every_minutes">
+        <item quantity="one">Vsako %d minuto</item>
+        <item quantity="two">Vsaki %d minuti</item>
+        <item quantity="few">Vsake %d minute</item>
+        <item quantity="other">Vsakih %d minut</item>
+    </plurals>
+
+    <string name="ventilation_very_low">Zelo nizka</string>
+    <string name="ventilation_low">Nizka</string>
+    <string name="ventilation_adequate">Zadostna</string>
+    <string name="ventilation_good">Dobra</string>
+    <string name="ventilation_high">Visoka, kot pri odprtih oknih</string>
+
+    <string name="install_file_or_computer">Datoteka ali računalnik</string>
+    <string name="install_computer_adb">Računalnik (adb)</string>
+    <string name="install_file">Datoteka</string>
+
+    <string name="mqtt_not_a_broker">Strežnik ni odgovoril kot posrednik MQTT</string>
+    <string name="mqtt_version_refused">Posrednik ne podpira te različice MQTT</string>
+    <string name="mqtt_client_name_refused">Posrednik je zavrnil ime odjemalca</string>
+    <string name="mqtt_unavailable">Posrednik ni na voljo</string>
+    <string name="mqtt_wrong_login">Napačno uporabniško ime ali geslo</string>
+    <string name="mqtt_not_authorised">Ni dovoljenja. Preverite uporabniško ime in geslo</string>
+    <string name="mqtt_refused_code">Posrednik je zavrnil povezavo (koda %1$d)</string>
+
+    <string name="alert_title_good">%1$s: zelo dobra kakovost zraka</string>
+    <string name="alert_title_fair">%1$s: dobra kakovost zraka</string>
+    <string name="alert_title_moderate">%1$s: sprejemljiva kakovost zraka</string>
+    <string name="alert_title_poor">%1$s: slaba kakovost zraka</string>
+    <string name="alert_title_very_poor">%1$s: zelo slaba kakovost zraka</string>
+    <string name="alert_title_extremely_poor">%1$s: izredno slaba kakovost zraka</string>
+    <string name="alert_title_unknown">%1$s: ni na voljo</string>
+</resources>

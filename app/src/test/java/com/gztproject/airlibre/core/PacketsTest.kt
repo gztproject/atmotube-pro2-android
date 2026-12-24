@@ -35,7 +35,7 @@ class PacketsTest {
             assertNull(metric.name, values[metric])
         }
         assertEquals(1.0, values[Metric.NOX]!!, 0.0)
-        val shown = climateReadout(reading.temperature, reading.humidity, reading.pressure, reading.errorFlags)
+        val shown = climateReadout(reading.temperature, reading.humidity, reading.pressure, reading.errorFlags, EnglishPhrasebook)
         assertEquals("—", shown.temperature)
         assertEquals("—", shown.humidity)
         assertEquals("—", shown.pressure)

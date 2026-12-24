@@ -49,6 +49,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.res.stringResource
+import com.gztproject.airlibre.R
 import com.gztproject.airlibre.ui.AppViewModel
 import com.gztproject.airlibre.ui.FoundDevice
 import com.gztproject.airlibre.ui.components.BrandMark
@@ -86,10 +88,10 @@ fun ScanScreen(
         topBar = {
             if (onClose != null) {
                 TopAppBar(
-                    title = { Text("Choose device") },
+                    title = { Text(stringResource(R.string.scan_title)) },
                     navigationIcon = {
                         IconButton(onClick = onClose) {
-                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
+                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.action_back))
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -115,10 +117,10 @@ fun ScanScreen(
                     ) {
                         BrandMark(size = 80.dp)
                         Spacer(Modifier.height(20.dp))
-                        Text("Air Libre", style = MaterialTheme.typography.headlineMedium)
+                        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            "The open, unofficial companion app for the Atmotube PRO 2. Connect yours to see the air around you, keep a history and get alerts.",
+                            stringResource(R.string.scan_welcome),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
@@ -130,18 +132,18 @@ fun ScanScreen(
             when {
                 !hasPermissions -> item {
                     NoticeCard(
-                        title = "Allow nearby devices",
-                        text = "The app needs the Nearby devices permission to find and connect to your Atmotube. It does not use your location.",
+                        title = stringResource(R.string.scan_allow_title),
+                        text = stringResource(R.string.scan_allow_text),
                         icon = Icons.Outlined.Bluetooth,
-                        action = { Button(onClick = onRequestPermissions) { Text("Allow") } },
+                        action = { Button(onClick = onRequestPermissions) { Text(stringResource(R.string.action_allow)) } },
                     )
                 }
                 !bluetoothOn -> item {
                     NoticeCard(
-                        title = "Bluetooth is off",
-                        text = "Turn on Bluetooth to look for your Atmotube.",
+                        title = stringResource(R.string.bluetooth_off_title),
+                        text = stringResource(R.string.scan_bluetooth_off_text),
                         icon = Icons.Outlined.BluetoothDisabled,
-                        action = { Button(onClick = onEnableBluetooth) { Text("Turn on") } },
+                        action = { Button(onClick = onEnableBluetooth) { Text(stringResource(R.string.scan_turn_on)) } },
                     )
                 }
                 else -> {
@@ -149,11 +151,11 @@ fun ScanScreen(
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    if (scanning) "Looking for devices…" else "Nearby devices",
+                                    stringResource(if (scanning) R.string.scan_looking else R.string.scan_nearby),
                                     style = MaterialTheme.typography.titleMedium,
                                 )
                                 Text(
-                                    "Keep the Atmotube close. Press its button if it does not show up.",
+                                    stringResource(R.string.scan_hint),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -161,14 +163,14 @@ fun ScanScreen(
                             if (scanning) {
                                 CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp)
                             } else {
-                                FilledTonalButton(onClick = vm::startScan) { Text("Scan") }
+                                FilledTonalButton(onClick = vm::startScan) { Text(stringResource(R.string.scan_scan)) }
                             }
                         }
                     }
                     scanError?.let { error ->
                         item {
                             NoticeCard(
-                                title = "Scan problem",
+                                title = stringResource(R.string.scan_problem),
                                 text = error,
                                 icon = Icons.Outlined.ErrorOutline,
                                 tone = MaterialTheme.colorScheme.error,
@@ -184,7 +186,7 @@ fun ScanScreen(
                     if (shown.isEmpty() && !scanning) {
                         item {
                             Text(
-                                if (found.isEmpty()) "No devices found." else "No Atmotube found. Turn on “Show all devices” if yours has another name.",
+                                stringResource(if (found.isEmpty()) R.string.scan_none else R.string.scan_no_atmotube),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
@@ -193,7 +195,7 @@ fun ScanScreen(
                     }
                     item {
                         ToggleRow(
-                            "Show all devices",
+                            stringResource(R.string.scan_show_all),
                             checked = showAll,
                             onChange = { showAll = it },
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),

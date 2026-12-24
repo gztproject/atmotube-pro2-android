@@ -37,11 +37,15 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gztproject.airlibre.R
 import com.gztproject.airlibre.core.AirLevel
 import com.gztproject.airlibre.core.BandCuts
 import com.gztproject.airlibre.core.Metric
+import com.gztproject.airlibre.core.Phrase
 import com.gztproject.airlibre.core.PlottedPoint
 import com.gztproject.airlibre.core.Pollutant
 import com.gztproject.airlibre.core.Track
@@ -63,6 +67,7 @@ import com.gztproject.airlibre.ui.components.SectionHeader
 import com.gztproject.airlibre.ui.components.ScrollToTopOnReselect
 import com.gztproject.airlibre.ui.components.appClockPattern
 import com.gztproject.airlibre.ui.components.appLocale
+import com.gztproject.airlibre.ui.components.phrase
 import com.gztproject.airlibre.ui.theme.swatch
 import com.gztproject.airlibre.ui.theme.tone
 import kotlinx.coroutines.launch
@@ -95,9 +100,9 @@ fun InsightsScreen(vm: AppViewModel, contentPadding: PaddingValues, reselected: 
                 bottom = contentPadding.calculateBottomPadding() + 24.dp,
             ),
     ) {
-        Text("Insights", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 4.dp))
+        Text(stringResource(R.string.insights_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 4.dp))
         Text(
-            "What you were exposed to while carrying the device, and how well rooms air out.",
+            stringResource(R.string.insights_intro),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 12.dp),
@@ -109,7 +114,7 @@ fun InsightsScreen(vm: AppViewModel, contentPadding: PaddingValues, reselected: 
                     onClick = { vm.setExposureWindow(option) },
                     shape = SegmentedButtonDefaults.itemShape(index, ExposureWindow.entries.size),
                     icon = {},
-                    label = { Text(option.label) },
+                    label = { Text(stringResource(option.label)) },
                 )
             }
         }
@@ -120,36 +125,36 @@ fun InsightsScreen(vm: AppViewModel, contentPadding: PaddingValues, reselected: 
             return@Column
         }
 
-        SectionHeader("Particles")
+        SectionHeader(phrase(Phrase.GROUP_PARTICLES))
         ParticleCard(insights, locale)
         Spacer(Modifier.height(12.dp))
         DailyCard(insights.days, locale)
 
-        SectionHeader("Stale air")
+        SectionHeader(stringResource(R.string.insights_stale_air))
         Co2Card(insights.exposure.co2, insights.window, locale)
 
-        SectionHeader("Ventilation")
+        SectionHeader(stringResource(R.string.insights_ventilation))
         VentilationCard(insights.decays, insights.latestCo2, insights.computedAt, locale)
 
-        SectionHeader("Where you were")
+        SectionHeader(stringResource(R.string.insights_where))
         TrackCard(insights.track, insights.window, profile.cuts, locale) {
             scope.launch {
                 val uri = try {
                     vm.exportGpx(insights.window)
                 } catch (_: IOException) {
-                    Toast.makeText(context, "Could not write the GPX file", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, R.string.insights_gpx_failed, Toast.LENGTH_SHORT).show()
                     return@launch
                 }
                 if (uri == null) {
                     // The card is drawn from positions read earlier; by now the period may hold none.
-                    Toast.makeText(context, "No positions in this period", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, R.string.insights_gpx_empty, Toast.LENGTH_SHORT).show()
                 } else {
                     shareGpx(context, uri)
                 }
             }
         }
 
-        SectionHeader("How this is worked out")
+        SectionHeader(stringResource(R.string.insights_method))
         MethodCard()
     }
 }
@@ -160,7 +165,7 @@ private fun shareGpx(context: Context, uri: Uri) {
         putExtra(Intent.EXTRA_STREAM, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    context.startActivity(Intent.createChooser(intent, "Share the path"))
+    context.startActivity(Intent.createChooser(intent, context.getString(R.string.insights_share_path)))
 }
 
 /**
@@ -179,10 +184,7 @@ private fun TrackCard(
         Column(Modifier.padding(16.dp)) {
             val plot = remember(points) { Track.plot(points) }
             if (plot == null) {
-                EmptyText(
-                    "No positions in the last ${window.label}. The device needs its location sensor on (Device, Sensors, Location) " +
-                        "and a view of the sky; positions are stored while it is connected, and with memory sync.",
-                )
+                EmptyText(stringResource(R.string.insights_no_positions, stringResource(window.inLast)))
                 return@Column
             }
             val unknown = MaterialTheme.colorScheme.outline
@@ -213,17 +215,16 @@ private fun TrackCard(
             Spacer(Modifier.height(8.dp))
             val extent = maxOf(plot.widthMeters, plot.heightMeters, Track.MIN_EXTENT_M)
             Text(
-                "${Track.distanceText(plot.lengthMeters, locale)} travelled · the picture spans about ${Track.distanceText(extent, locale)} · north is up",
+                stringResource(R.string.insights_track_summary, Track.distanceText(plot.lengthMeters, locale), Track.distanceText(extent, locale)),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                "Coloured by PM2.5 with your level bands; grey where there was no particle reading. Ring: start. Dot: end. " +
-                    "A gap means the device reported no position for over ${Track.MAX_GAP_MS / 60_000} minutes.",
+                stringResource(R.string.insights_track_legend, (Track.MAX_GAP_MS / 60_000).toInt()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp),
             )
-            OutlinedButton(onClick = onShare, modifier = Modifier.padding(top = 8.dp)) { Text("Share as GPX for a map app") }
+            OutlinedButton(onClick = onShare, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.insights_share_gpx)) }
         }
     }
 }
@@ -235,16 +236,13 @@ private fun ParticleCard(data: InsightsData, locale: Locale) {
     SettingsCard {
         Column(Modifier.padding(16.dp)) {
             if (pm25 == null) {
-                EmptyText(
-                    "No particle readings in the last ${data.window.label}. Keep the particle sensor on " +
-                        "(Device, Sensors) and the device with you.",
-                )
+                EmptyText(stringResource(R.string.insights_no_particles, stringResource(data.window.inLast)))
                 return@Column
             }
             // A day or less is held against the 24-hour guideline, longer spans against the annual one.
             val shortTerm = data.window == ExposureWindow.H24
             val guideline = if (shortTerm) ExposureGuides.WHO_PM25_24H else ExposureGuides.WHO_PM25_ANNUAL
-            val guidelineName = if (shortTerm) "WHO 24-hour guideline" else "WHO annual guideline"
+            val guidelineName = stringResource(if (shortTerm) R.string.insights_who_24h else R.string.insights_who_annual)
             val ratio = pm25.mean / guideline
             val level = when {
                 ratio <= 0.5 -> AirLevel.GOOD
@@ -254,7 +252,11 @@ private fun ParticleCard(data: InsightsData, locale: Locale) {
                 else -> AirLevel.VERY_POOR
             }
 
-            Text("Average PM2.5", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(R.string.insights_avg_pm25),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(String.format(locale, "%.1f", pm25.mean), style = MaterialTheme.typography.displaySmall)
                 Text(
@@ -266,7 +268,11 @@ private fun ParticleCard(data: InsightsData, locale: Locale) {
                 Spacer(Modifier.weight(1f))
                 LevelChip(
                     level,
-                    if (ratio <= 1.0) String.format(locale, "%.0f %% of guideline", ratio * 100) else String.format(locale, "%.1f× guideline", ratio),
+                    if (ratio <= 1.0) {
+                        stringResource(R.string.insights_percent_of_guideline, ratio * 100)
+                    } else {
+                        stringResource(R.string.insights_times_guideline, ratio)
+                    },
                     Modifier.padding(bottom = 8.dp),
                 )
             }
@@ -277,23 +283,23 @@ private fun ParticleCard(data: InsightsData, locale: Locale) {
                 modifier = Modifier.fillMaxWidth(),
             )
             Text(
-                String.format(locale, "%s: %.0f µg/m³ (middle of the bar)", guidelineName, guideline),
+                stringResource(R.string.insights_guideline_line, guidelineName, guideline),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp),
             )
 
             HorizontalDivider(Modifier.padding(vertical = 12.dp))
-            InfoRow("Highest 15 minutes", String.format(locale, "%.0f µg/m³", pm25.peak))
+            InfoRow(stringResource(R.string.insights_highest_15), String.format(locale, "%.0f µg/m³", pm25.peak))
             if (pm10 != null) {
                 val pm10Guide = if (shortTerm) ExposureGuides.WHO_PM10_24H else ExposureGuides.WHO_PM10_ANNUAL
-                InfoRow("Average PM10", String.format(locale, "%.1f µg/m³ (guideline %.0f)", pm10.mean, pm10Guide))
+                InfoRow(stringResource(R.string.insights_avg_pm10), stringResource(R.string.insights_value_with_guideline, pm10.mean, pm10Guide))
             }
-            InfoRow("Inhaled PM2.5, estimate", doseText(pm25, locale))
+            InfoRow(stringResource(R.string.insights_inhaled), doseText(pm25, locale))
             InfoRow(
-                "Per 24 hours measured",
-                String.format(
-                    locale, "≈ %.0f µg (at the WHO level: %.0f)",
+                stringResource(R.string.insights_per_24h),
+                stringResource(
+                    R.string.insights_dose_vs_who,
                     pm25.doseUg * DAY_MS / pm25.coveredMs, ExposureGuides.PM25_DAY_REFERENCE_DOSE_UG,
                 ),
             )
@@ -310,10 +316,11 @@ private fun ParticleCard(data: InsightsData, locale: Locale) {
 private fun doseText(pm: PmExposure, locale: Locale): String =
     if (pm.doseUg >= 1000) String.format(locale, "≈ %.1f mg", pm.doseUg / 1000) else String.format(locale, "≈ %.0f µg", pm.doseUg)
 
+@Composable
 private fun coverageText(coveredMs: Long, window: ExposureWindow): String {
     val share = coveredMs.toDouble() / window.durationMs
-    val base = "From ${durationText(coveredMs)} of readings in the last ${window.label}."
-    return if (share < 0.25) "$base That is a small part of the time, so read these as a sample." else base
+    val base = stringResource(R.string.insights_coverage, durationText(coveredMs), stringResource(window.inLast))
+    return if (share < 0.25) base + " " + stringResource(R.string.insights_coverage_small) else base
 }
 
 @Composable
@@ -322,26 +329,29 @@ private fun DailyCard(days: List<DayExposure>, locale: Locale) {
     val over = measured.count { it.pm25OverGuideline }
     SettingsCard {
         Column(Modifier.padding(16.dp)) {
-            Text("PM2.5 by day, last ${days.size} days", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.insights_daily_title, days.size), style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(12.dp))
             DailyBars(days, Modifier.fillMaxWidth().height(96.dp))
             Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                val format = SimpleDateFormat("d MMM", locale)
+                val format = SimpleDateFormat(stringResource(R.string.date_day_month), locale)
                 Text(
                     format.format(Date(days.first().dayStart)),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                Text("Today", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.insights_today),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             Spacer(Modifier.height(8.dp))
             Text(
                 when {
-                    measured.isEmpty() -> "No day has 6 hours of particle readings yet. Faded bars are days with less."
-                    over == 0 -> "None of the ${measured.size} measured days was above the WHO 24-hour guideline of 15 µg/m³."
-                    else -> "$over of the ${measured.size} measured days ${if (over == 1) "was" else "were"} above the WHO " +
-                        "24-hour guideline of 15 µg/m³ (dashed line). WHO allows for 3 to 4 such days a year."
+                    measured.isEmpty() -> stringResource(R.string.insights_daily_none)
+                    over == 0 -> stringResource(R.string.insights_daily_zero, measured.size)
+                    else -> pluralStringResource(R.plurals.insights_daily_over, over, over, measured.size)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -393,7 +403,7 @@ private fun Co2Card(co2: Co2Exposure?, window: ExposureWindow, locale: Locale) {
     SettingsCard {
         Column(Modifier.padding(16.dp)) {
             if (co2 == null) {
-                EmptyText("No CO₂ readings in the last ${window.label}.")
+                EmptyText(stringResource(R.string.insights_no_co2, stringResource(window.inLast)))
                 return@Column
             }
             val share = co2.elevatedMs.toDouble() / co2.coveredMs
@@ -404,22 +414,21 @@ private fun Co2Card(co2: Co2Exposure?, window: ExposureWindow, locale: Locale) {
                 else -> AirLevel.GOOD
             }
             Text(
-                "Time above 1,000 ppm CO₂",
+                stringResource(R.string.insights_time_above_1000),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(durationText(co2.elevatedMs), style = MaterialTheme.typography.displaySmall)
                 Spacer(Modifier.weight(1f))
-                LevelChip(level, String.format(locale, "%.0f %% of the time", share * 100), Modifier.padding(bottom = 8.dp))
+                LevelChip(level, stringResource(R.string.insights_percent_of_time, share * 100), Modifier.padding(bottom = 8.dp))
             }
             HorizontalDivider(Modifier.padding(vertical = 12.dp))
-            InfoRow("Above 2,000 ppm", durationText(co2.highMs))
-            InfoRow("Average", String.format(locale, "%,.0f ppm", co2.mean))
-            InfoRow("Highest 15 minutes", String.format(locale, "%,.0f ppm", co2.peak))
+            InfoRow(stringResource(R.string.insights_above_2000), durationText(co2.highMs))
+            InfoRow(stringResource(R.string.stat_average), String.format(locale, "%,.0f ppm", co2.mean))
+            InfoRow(stringResource(R.string.insights_highest_15), String.format(locale, "%,.0f ppm", co2.peak))
             Text(
-                "From ${durationText(co2.coveredMs)} of readings. Above 1,000 ppm a room needs airing; " +
-                    "above 2,000 ppm the air is unacceptable for staying in.",
+                stringResource(R.string.insights_co2_note, durationText(co2.coveredMs)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp),
@@ -436,11 +445,15 @@ private fun VentilationCard(decays: List<DecayEvent>, latest: Co2Sample?, now: L
             // A decay whose last point is the newest reading is still going on.
             val running = newest?.takeIf { latest != null && now - it.end < 4 * 60_000L && it.end >= latest.at - 60_000L }
             if (running != null && latest != null) {
-                Text("Airing out now", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Text(
+                    stringResource(R.string.insights_airing_now),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(String.format(locale, "%.1f", running.ach), style = MaterialTheme.typography.displaySmall)
                     Text(
-                        " air changes per hour",
+                        " " + stringResource(R.string.insights_ach_unit),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 6.dp),
@@ -449,10 +462,12 @@ private fun VentilationCard(decays: List<DecayEvent>, latest: Co2Sample?, now: L
                 val minutes = minutesToReach(latest.ppm.toDouble(), Ventilation.FRESH_PPM, running.ach)
                 Text(
                     if (minutes == null) {
-                        "CO₂ is at ${latest.ppm} ppm, already below ${Ventilation.FRESH_PPM.roundToInt()} ppm."
+                        stringResource(R.string.insights_co2_already, latest.ppm, Ventilation.FRESH_PPM.roundToInt())
                     } else {
-                        "At this rate ${latest.ppm} ppm reaches ${Ventilation.FRESH_PPM.roundToInt()} ppm in about " +
-                            "${durationText((minutes * 60_000).toLong())}."
+                        stringResource(
+                            R.string.insights_co2_reaches,
+                            latest.ppm, Ventilation.FRESH_PPM.roundToInt(), durationText((minutes * 60_000).toLong()),
+                        )
                     },
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -460,14 +475,11 @@ private fun VentilationCard(decays: List<DecayEvent>, latest: Co2Sample?, now: L
             }
 
             if (decays.isEmpty()) {
-                Text("No measurement yet", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.insights_no_measurement), style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(4.dp))
-                EmptyText(
-                    "To measure a room, leave the device in it when everyone leaves, or open the windows. " +
-                        "Once CO₂ has fallen steadily for 10 minutes, the room's air change rate shows up here.",
-                )
+                EmptyText(stringResource(R.string.insights_how_to_measure))
             } else {
-                Text("Measured in the last 2 days", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.insights_measured_2d), style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(4.dp))
                 val clock = appClockPattern()
                 val time = SimpleDateFormat("EEE $clock", locale)
@@ -477,12 +489,12 @@ private fun VentilationCard(decays: List<DecayEvent>, latest: Co2Sample?, now: L
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(
-                                "${time.format(Date(event.start))} to ${endTime.format(Date(event.end))}",
+                                stringResource(R.string.insights_from_to, time.format(Date(event.start)), endTime.format(Date(event.end))),
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                             Text(
-                                String.format(
-                                    locale, "%,.0f → %,.0f ppm · halves every %s",
+                                stringResource(
+                                    R.string.insights_decay_detail,
                                     event.startPpm, event.endPpm, durationText((event.halfLifeMinutes * 60_000).toLong()),
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
@@ -492,7 +504,7 @@ private fun VentilationCard(decays: List<DecayEvent>, latest: Co2Sample?, now: L
                         Column(horizontalAlignment = Alignment.End) {
                             Text(String.format(locale, "%.1f / h", event.ach), style = MaterialTheme.typography.titleMedium)
                             Text(
-                                event.rating.label,
+                                phrase(event.rating.label),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = ratingLevel(event).tone(),
                             )
@@ -501,8 +513,7 @@ private fun VentilationCard(decays: List<DecayEvent>, latest: Co2Sample?, now: L
                 }
             }
             Text(
-                "Air changes per hour say how often the room's air is replaced. The figure holds for an empty " +
-                    "room; with people still in it, the real rate is higher than shown.",
+                stringResource(R.string.insights_ach_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 12.dp),
@@ -523,33 +534,11 @@ private fun ratingLevel(event: DecayEvent): AirLevel = when (event.rating) {
 private fun MethodCard() {
     SettingsCard {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            MethodText(
-                "Particles",
-                "The average is over the time the device measured, in 15-minute steps, and is compared with the " +
-                    "WHO 2021 air quality guidelines: 15 µg/m³ over 24 hours and 5 µg/m³ over a year for PM2.5, " +
-                    "45 and 15 for PM10.",
-            )
-            MethodText(
-                "Inhaled amount",
-                "Concentration × breathing rate × time. Breathing is taken as 0.5 m³ per hour at rest and " +
-                    "1.5 m³ per hour while the device reports motion, rounded from the US EPA Exposure Factors " +
-                    "Handbook. It is an estimate for comparing days and places, not a medical figure.",
-            )
-            MethodText(
-                "Stale air",
-                "CO₂ at indoor levels is a sign of ventilation, not a pollutant, so it is counted as time above " +
-                    "1,000 and 2,000 ppm, the guide values of the German Environment Agency.",
-            )
-            MethodText(
-                "Ventilation",
-                "When a room empties, the CO₂ above outdoor air (420 ppm) falls exponentially. The rate of that " +
-                    "fall is the air change rate: the tracer-gas decay method of ASTM E741.",
-            )
-            MethodText(
-                "VOC and NOx",
-                "These indexes are relative to the sensor's own recent baseline and have no unit, so no " +
-                    "cumulative figure is shown for them.",
-            )
+            MethodText(phrase(Phrase.GROUP_PARTICLES), stringResource(R.string.method_particles_text))
+            MethodText(stringResource(R.string.method_inhaled), stringResource(R.string.method_inhaled_text))
+            MethodText(stringResource(R.string.insights_stale_air), stringResource(R.string.method_stale_text))
+            MethodText(stringResource(R.string.insights_ventilation), stringResource(R.string.method_ventilation_text))
+            MethodText(stringResource(R.string.method_voc_nox), stringResource(R.string.method_voc_nox_text))
         }
     }
 }

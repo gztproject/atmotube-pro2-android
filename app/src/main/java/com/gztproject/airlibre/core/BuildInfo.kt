@@ -11,11 +11,11 @@ fun preReleaseLabel(versionName: String): String? =
  * Where this copy of the app came from. [installer] is the package that installed it and
  * [installerLabel] its name on the phone, if Android tells either.
  */
-fun installSourceLabel(installer: String?, installerLabel: String?): String = when (installer) {
-    null -> "File or computer"
-    "com.android.shell" -> "Computer (adb)"
+fun installSourceLabel(installer: String?, installerLabel: String?, phrases: Phrasebook): String = when (installer) {
+    null -> phrases.text(Phrase.INSTALL_FILE_OR_COMPUTER)
+    "com.android.shell" -> phrases.text(Phrase.INSTALL_COMPUTER_ADB)
     "dev.imranr.obtainium", "dev.imranr.obtainium.fdroid" -> "Obtainium"
     "org.fdroid.fdroid", "org.fdroid.basic" -> "F-Droid"
-    "com.google.android.packageinstaller", "com.android.packageinstaller" -> "File"
+    "com.google.android.packageinstaller", "com.android.packageinstaller" -> phrases.text(Phrase.INSTALL_FILE)
     else -> installerLabel?.takeIf { it.isNotBlank() } ?: installer
 }

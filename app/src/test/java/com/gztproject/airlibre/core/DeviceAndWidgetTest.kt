@@ -9,6 +9,21 @@ import java.util.Locale
 import java.util.TimeZone
 
 class DeviceAndWidgetTest {
+    @Test
+    fun theCsvHeaderIsEnglishAndStaysAsItWas() {
+        assertEquals(
+            listOf(
+                "timestamp", "time", "source",
+                "CO₂ (ppm)", "PM2.5 (µg/m³)", "PM10 (µg/m³)", "PM1 (µg/m³)", "VOC (index)", "TVOC (ppb)", "NOx (index)",
+                "Temperature (°C)", "Humidity (%)", "Pressure (hPa)",
+                "PM0.5 count (#/cm³)", "PM1 count (#/cm³)", "PM2.5 count (#/cm³)", "PM10 count (#/cm³)", "Typical size (µm)",
+                "Battery (%)",
+                "flags", "latitude", "longitude",
+            ),
+            csvHeader(),
+        )
+    }
+
     private val locale = Locale.US
 
     @Test
@@ -69,8 +84,8 @@ class DeviceAndWidgetTest {
         assertEquals(AirLevel.GOOD, metricLevel(Metric.TEMPERATURE, 21.0, cuts))
         assertEquals(AirLevel.UNKNOWN, metricLevel(Metric.PRESSURE, 1013.0, cuts))
         assertEquals(AirLevel.UNKNOWN, metricLevel(Metric.CO2, null, cuts))
-        assertEquals("Dry", metricCaption(Metric.HUMIDITY, 20.0, cuts))
-        assertEquals("Normal", metricCaption(Metric.PRESSURE, 1013.0, cuts))
+        assertEquals("Dry", metricCaption(Metric.HUMIDITY, 20.0, cuts)?.english)
+        assertEquals("Normal", metricCaption(Metric.PRESSURE, 1013.0, cuts)?.english)
         // Database columns must stay unique.
         assertEquals(Metric.entries.size, Metric.entries.map { it.column }.toSet().size)
         assertEquals(Metric.HUMIDITY, Metric.byColumn("hum"))
@@ -88,11 +103,11 @@ class DeviceAndWidgetTest {
         assertEquals("Beta", preReleaseLabel("2.0.0-beta.1"))
         assertEquals("Rc", preReleaseLabel("2.0.0-rc1"))
         assertNull(preReleaseLabel("2.0.0"))
-        assertEquals("Obtainium", installSourceLabel("dev.imranr.obtainium.fdroid", null))
-        assertEquals("Computer (adb)", installSourceLabel("com.android.shell", "Shell"))
-        assertEquals("File or computer", installSourceLabel(null, null))
-        assertEquals("My Files", installSourceLabel("com.sec.android.app.myfiles", "My Files"))
-        assertEquals("some.store", installSourceLabel("some.store", null))
+        assertEquals("Obtainium", installSourceLabel("dev.imranr.obtainium.fdroid", null, EnglishPhrasebook))
+        assertEquals("Computer (adb)", installSourceLabel("com.android.shell", "Shell", EnglishPhrasebook))
+        assertEquals("File or computer", installSourceLabel(null, null, EnglishPhrasebook))
+        assertEquals("My Files", installSourceLabel("com.sec.android.app.myfiles", "My Files", EnglishPhrasebook))
+        assertEquals("some.store", installSourceLabel("some.store", null, EnglishPhrasebook))
     }
 
     @Test
@@ -106,9 +121,9 @@ class DeviceAndWidgetTest {
 
     @Test
     fun currentPmShowsBeforeTheHourlyAverage() {
-        assertEquals("Live", pmCardFootnote(7.0, null, locale))
-        assertEquals("This hour 4.0", pmCardFootnote(7.0, 4.0, locale))
-        assertNull(pmCardFootnote(65534.0, 4.0, locale))
+        assertEquals("Live", pmCardFootnote(7.0, null, EnglishPhrasebook, locale))
+        assertEquals("This hour 4.0", pmCardFootnote(7.0, 4.0, EnglishPhrasebook, locale))
+        assertNull(pmCardFootnote(65534.0, 4.0, EnglishPhrasebook, locale))
 
         val pm = AtmotubePmReading(
             pm1 = 6.6,
@@ -120,7 +135,7 @@ class DeviceAndWidgetTest {
             pm10Particles = 0,
             typicalParticleSize = 0.6,
         )
-        val live = widgetLines(setOf(Pollutant.PM25), null, pm, defaultProfile().cuts, hourly = null, locale = locale)
+        val live = widgetLines(setOf(Pollutant.PM25), null, pm, defaultProfile().cuts, hourly = null, phrases = EnglishPhrasebook, locale = locale)
         assertEquals("7.0 µg/m³", live.single().value)
         assertTrue(live.single().detail.contains("live"))
         assertTrue(!live.single().detail.contains("this hour"))
@@ -131,6 +146,7 @@ class DeviceAndWidgetTest {
             pm,
             defaultProfile().cuts,
             HourlyPm(pm1 = null, pm25 = 4.0, pm10 = null),
+            phrases = EnglishPhrasebook,
             locale = locale,
         )
         assertEquals("7.0 µg/m³", settled.single().value)
@@ -145,12 +161,12 @@ class DeviceAndWidgetTest {
     fun theWidgetSaysLiveOnlyWhileTheReadingIsCurrent() {
         val utc = TimeZone.getTimeZone("UTC")
         val read = 1_700_000_000_000L // 14 November 2023, 22:13:20 UTC
-        assertEquals("Connect to show live readings", widgetFreshness(null, read, current = false, locale, utc))
-        assertEquals("Live", widgetFreshness(read, read + 1_000L, current = true, locale, utc))
+        assertEquals("Connect to show live readings", widgetFreshness(null, read, current = false, EnglishPhrasebook, locale, utc))
+        assertEquals("Live", widgetFreshness(read, read + 1_000L, current = true, EnglishPhrasebook, locale, utc))
         // Ten seconds old, but the link has dropped: no longer live.
-        assertEquals("Updated 22:13", widgetFreshness(read, read + 10_000L, current = false, locale, utc))
+        assertEquals("Updated 22:13", widgetFreshness(read, read + 10_000L, current = false, EnglishPhrasebook, locale, utc))
         // After midnight the time alone would read as today's.
-        assertEquals("Updated 14 Nov, 22:13", widgetFreshness(read, read + 2 * 3_600_000L, current = false, locale, utc))
+        assertEquals("Updated 14 Nov, 22:13", widgetFreshness(read, read + 2 * 3_600_000L, current = false, EnglishPhrasebook, locale, utc))
     }
 
     @Test
@@ -159,9 +175,9 @@ class DeviceAndWidgetTest {
         val read = 1_700_000_000_000L // 14 November 2023, 22:13:20 UTC
         assertEquals("HH:mm", clockPattern(use24Hour = true))
         assertEquals("h:mm a", clockPattern(use24Hour = false))
-        assertEquals("Updated 10:13 PM", widgetFreshness(read, read + 10_000L, current = false, Locale.US, utc, use24Hour = false))
-        assertEquals("Updated 14 Nov, 10:13 PM", widgetFreshness(read, read + 2 * 3_600_000L, current = false, Locale.US, utc, use24Hour = false))
-        assertEquals("Updated 22:13", widgetFreshness(read, read + 10_000L, current = false, Locale.US, utc, use24Hour = true))
+        assertEquals("Updated 10:13 PM", widgetFreshness(read, read + 10_000L, current = false, EnglishPhrasebook, Locale.US, utc, use24Hour = false))
+        assertEquals("Updated 14 Nov, 10:13 PM", widgetFreshness(read, read + 2 * 3_600_000L, current = false, EnglishPhrasebook, Locale.US, utc, use24Hour = false))
+        assertEquals("Updated 22:13", widgetFreshness(read, read + 10_000L, current = false, EnglishPhrasebook, Locale.US, utc, use24Hour = true))
     }
 
     @Test
@@ -194,8 +210,8 @@ class DeviceAndWidgetTest {
         val liveAgain = held.accept(pm(1.0, 4.0, 5.0, particles = 10)).display(pm(1.0, 4.0, 5.0, particles = 10))
         assertEquals(false, liveAgain.held)
         assertEquals(4.0, liveAgain.reading!!.pm25, 0.001)
-        assertEquals("Last read · tap", pmCardFootnote(15.0, null, locale, held = true, canMeasure = true))
-        assertEquals("Tap to measure", pmCardFootnote(6553.5, null, locale, canMeasure = true))
+        assertEquals("Last read · tap", pmCardFootnote(15.0, null, EnglishPhrasebook, locale, held = true, canMeasure = true))
+        assertEquals("Tap to measure", pmCardFootnote(6553.5, null, EnglishPhrasebook, locale, canMeasure = true))
         val restored = PmTracker.decode(held.encode())
         assertEquals(15.0, restored.display(off).reading!!.pm25, 0.001)
     }

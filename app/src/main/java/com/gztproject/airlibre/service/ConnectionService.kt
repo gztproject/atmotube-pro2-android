@@ -18,10 +18,10 @@ import androidx.core.content.ContextCompat
 import com.gztproject.airlibre.AirApp
 import com.gztproject.airlibre.MainActivity
 import com.gztproject.airlibre.R
+import com.gztproject.airlibre.ResourcePhrasebook
 import com.gztproject.airlibre.core.AirLevel
 import com.gztproject.airlibre.core.LiveSnapshot
 import com.gztproject.airlibre.core.Metric
-import com.gztproject.airlibre.core.levelLabel
 import com.gztproject.airlibre.core.pollutantValues
 import com.gztproject.airlibre.core.summarize
 import com.gztproject.airlibre.core.widgetColor
@@ -122,7 +122,7 @@ class ConnectionService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val level = if ((status == LinkStatus.CONNECTED || status == LinkStatus.LISTENING) && live.hasData) {
-            summarize(pollutantValues(live.reading, live.pm), cuts = app.settings.profile.value.cuts).level
+            summarize(pollutantValues(live.reading, live.pm), ResourcePhrasebook(resources), cuts = app.settings.profile.value.cuts).level
         } else {
             AirLevel.UNKNOWN
         }
@@ -140,7 +140,7 @@ class ConnectionService : Service() {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(open)
-            .addAction(0, "Disconnect", disconnect)
+            .addAction(0, getString(R.string.notification_disconnect), disconnect)
             .build()
     }
 
@@ -150,27 +150,36 @@ class ConnectionService : Service() {
             LinkStatus.CONNECTED, LinkStatus.LISTENING -> {
                 if (!live.hasData) {
                     return if (status == LinkStatus.LISTENING) {
-                        name to "Listening for the device's broadcasts…"
+                        name to getString(R.string.notification_listening)
                     } else {
-                        "$name connected" to "Waiting for the first reading…"
+                        getString(R.string.notification_connected_title, name) to getString(R.string.notification_first_reading)
                     }
                 }
                 val cuts = app.settings.profile.value.cuts
-                val summary = summarize(pollutantValues(live.reading, live.pm), cuts = cuts)
+                val phrases = ResourcePhrasebook(resources)
+                val summary = summarize(pollutantValues(live.reading, live.pm), phrases, cuts = cuts)
                 val values = live.values()
                 val parts = listOf(Metric.CO2, Metric.PM25, Metric.VOC, Metric.TEMPERATURE, Metric.HUMIDITY)
-                    .mapNotNull { m -> values[m]?.let { "${m.label} ${m.formatWithUnit(it)}" } }
+                    .mapNotNull { m -> values[m]?.let { "${phrases.text(m.label)} ${m.formatWithUnit(it)}" } }
                 val battery = values[Metric.BATTERY]?.let { " · 🔋 ${it.toInt()}%" }.orEmpty()
-                val title = if (summary.level == AirLevel.UNKNOWN) name else "${levelLabel(summary.level)} air · $name"
+                val title = when (summary.level) {
+                    AirLevel.UNKNOWN -> name
+                    AirLevel.GOOD -> getString(R.string.notification_level_good, name)
+                    AirLevel.FAIR -> getString(R.string.notification_level_fair, name)
+                    AirLevel.MODERATE -> getString(R.string.notification_level_moderate, name)
+                    AirLevel.POOR -> getString(R.string.notification_level_poor, name)
+                    AirLevel.VERY_POOR -> getString(R.string.notification_level_very_poor, name)
+                    AirLevel.EXTREMELY_POOR -> getString(R.string.notification_level_extremely_poor, name)
+                }
                 title to (parts.joinToString(" · ") + battery)
             }
-            LinkStatus.UPDATING -> name to "Updating firmware. Keep the phone next to the device."
-            LinkStatus.CONNECTING -> name to "Connecting…"
-            LinkStatus.WAITING -> name to "Waiting for the device to come in range"
-            LinkStatus.RECONNECTING -> name to "Connection lost. Reconnecting when the device is in range…"
-            LinkStatus.BLUETOOTH_OFF -> name to "Bluetooth is off"
-            LinkStatus.NO_PERMISSION -> name to "Bluetooth permission needed. Open the app."
-            LinkStatus.DISCONNECTED, LinkStatus.NO_DEVICE -> name to "Disconnected"
+            LinkStatus.UPDATING -> name to getString(R.string.notification_updating)
+            LinkStatus.CONNECTING -> name to getString(R.string.notification_connecting)
+            LinkStatus.WAITING -> name to getString(R.string.notification_waiting)
+            LinkStatus.RECONNECTING -> name to getString(R.string.notification_reconnecting)
+            LinkStatus.BLUETOOTH_OFF -> name to getString(R.string.notification_bluetooth_off)
+            LinkStatus.NO_PERMISSION -> name to getString(R.string.notification_no_permission)
+            LinkStatus.DISCONNECTED, LinkStatus.NO_DEVICE -> name to getString(R.string.notification_disconnected)
         }
     }
 
@@ -196,12 +205,12 @@ class ConnectionService : Service() {
             false
         }
 
+        /** Creating a channel that exists only renames it, which is what a change of language needs. */
         fun ensureChannel(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java)
-            if (manager.getNotificationChannel(CHANNEL_ID) != null) return
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Live connection", NotificationManager.IMPORTANCE_LOW).apply {
-                    description = "Shows the current air while the Atmotube is connected in the background."
+                NotificationChannel(CHANNEL_ID, context.getString(R.string.channel_connection_name), NotificationManager.IMPORTANCE_LOW).apply {
+                    description = context.getString(R.string.channel_connection_description)
                     setShowBadge(false)
                 },
             )

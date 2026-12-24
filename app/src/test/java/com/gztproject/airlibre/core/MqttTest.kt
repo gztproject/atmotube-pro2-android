@@ -48,9 +48,9 @@ class MqttTest {
 
     @Test
     fun connack() {
-        assertNull(Mqtt.connackProblem(bytes(0x20, 2, 0, 0)))
-        assertEquals("Wrong user name or password", Mqtt.connackProblem(bytes(0x20, 2, 0, 4)))
-        assertTrue(Mqtt.connackProblem(bytes(0x48, 0x54, 0x54, 0x50))!!.contains("MQTT broker"))
+        assertNull(Mqtt.connackProblem(bytes(0x20, 2, 0, 0), EnglishPhrasebook))
+        assertEquals("Wrong user name or password", Mqtt.connackProblem(bytes(0x20, 2, 0, 4), EnglishPhrasebook))
+        assertTrue(Mqtt.connackProblem(bytes(0x48, 0x54, 0x54, 0x50), EnglishPhrasebook)!!.contains("MQTT broker"))
     }
 
     @Test

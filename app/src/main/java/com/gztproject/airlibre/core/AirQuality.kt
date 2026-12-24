@@ -69,67 +69,73 @@ private data class Interpreted(
     val number: Double? = null,
 )
 
-fun levelLabel(level: AirLevel): String = when (level) {
-    AirLevel.UNKNOWN -> "Unavailable"
-    AirLevel.GOOD -> "Good"
-    AirLevel.FAIR -> "Fair"
-    AirLevel.MODERATE -> "Moderate"
-    AirLevel.POOR -> "Poor"
-    AirLevel.VERY_POOR -> "Very poor"
-    AirLevel.EXTREMELY_POOR -> "Extremely poor"
+fun levelLabel(level: AirLevel): Phrase = when (level) {
+    AirLevel.UNKNOWN -> Phrase.LEVEL_UNKNOWN
+    AirLevel.GOOD -> Phrase.LEVEL_GOOD
+    AirLevel.FAIR -> Phrase.LEVEL_FAIR
+    AirLevel.MODERATE -> Phrase.LEVEL_MODERATE
+    AirLevel.POOR -> Phrase.LEVEL_POOR
+    AirLevel.VERY_POOR -> Phrase.LEVEL_VERY_POOR
+    AirLevel.EXTREMELY_POOR -> Phrase.LEVEL_EXTREMELY_POOR
 }
 
 fun co2Metric(
     ppm: Int,
+    phrases: Phrasebook,
     locale: Locale = Locale.getDefault(),
     cuts: BandCuts = defaultCuts(Pollutant.CO2),
-): MetricReadout = bandMetric("CO2", "ppm", interpretPollutant(Pollutant.CO2, ppm.toDouble(), cuts), locale, decimals = null)
+): MetricReadout = bandMetric("CO2", "ppm", interpretPollutant(Pollutant.CO2, ppm.toDouble(), cuts), phrases, locale, decimals = null)
 
 fun pm25Metric(
     micrograms: Double,
+    phrases: Phrasebook,
     locale: Locale = Locale.getDefault(),
     cuts: BandCuts = defaultCuts(Pollutant.PM25),
-): MetricReadout = bandMetric("PM2.5", "µg/m³", interpretPollutant(Pollutant.PM25, micrograms, cuts), locale, decimals = 1)
+): MetricReadout = bandMetric("PM2.5", "µg/m³", interpretPollutant(Pollutant.PM25, micrograms, cuts), phrases, locale, decimals = 1)
 
 fun pm10Metric(
     micrograms: Double,
+    phrases: Phrasebook,
     locale: Locale = Locale.getDefault(),
     cuts: BandCuts = defaultCuts(Pollutant.PM10),
-): MetricReadout = bandMetric("PM10", "µg/m³", interpretPollutant(Pollutant.PM10, micrograms, cuts), locale, decimals = 1)
+): MetricReadout = bandMetric("PM10", "µg/m³", interpretPollutant(Pollutant.PM10, micrograms, cuts), phrases, locale, decimals = 1)
 
 fun pm1Metric(
     micrograms: Double,
+    phrases: Phrasebook,
     locale: Locale = Locale.getDefault(),
     cuts: BandCuts = defaultCuts(Pollutant.PM1),
-): MetricReadout = bandMetric("PM1", "µg/m³", interpretPollutant(Pollutant.PM1, micrograms, cuts), locale, decimals = 1)
+): MetricReadout = bandMetric("PM1", "µg/m³", interpretPollutant(Pollutant.PM1, micrograms, cuts), phrases, locale, decimals = 1)
 
 fun vocMetric(
     index: Int,
     ppb: Int,
+    phrases: Phrasebook,
     locale: Locale = Locale.getDefault(),
     cuts: BandCuts = defaultCuts(Pollutant.VOC),
 ): MetricReadout {
     val indexReading = interpretPollutant(Pollutant.VOC, index.toDouble(), cuts)
     val ppbText = optionalGrouped(ppb, locale)?.let { "$it ppb" }
     return when (indexReading.kind) {
-        Kind.OFF -> MetricReadout("VOC", "Off", "", AirLevel.UNKNOWN, "Sensor off")
-        Kind.HEATING -> MetricReadout("VOC", "Heating", "", AirLevel.UNKNOWN, "Warming up")
-        Kind.MISSING -> MetricReadout("VOC", "—", "", AirLevel.UNKNOWN, ppbText ?: "No reading")
+        Kind.OFF -> MetricReadout("VOC", phrases.text(Phrase.VALUE_OFF), "", AirLevel.UNKNOWN, phrases.text(Phrase.CAPTION_SENSOR_OFF))
+        Kind.HEATING -> MetricReadout("VOC", phrases.text(Phrase.VALUE_HEATING), "", AirLevel.UNKNOWN, phrases.text(Phrase.CAPTION_WARMING_UP))
+        Kind.MISSING -> MetricReadout("VOC", "—", "", AirLevel.UNKNOWN, ppbText ?: phrases.text(Phrase.CAPTION_NO_READING))
         Kind.VALUE -> MetricReadout(
             label = "VOC",
             value = formatGrouped(indexReading.number!!.toInt(), locale),
             unit = "index",
             level = indexReading.level,
-            caption = listOfNotNull(levelLabel(indexReading.level), ppbText).joinToString(" · "),
+            caption = listOfNotNull(phrases.text(levelLabel(indexReading.level)), ppbText).joinToString(" · "),
         )
     }
 }
 
 fun noxMetric(
     index: Int,
+    phrases: Phrasebook,
     locale: Locale = Locale.getDefault(),
     cuts: BandCuts = defaultCuts(Pollutant.NOX),
-): MetricReadout = bandMetric("NOx", "index", interpretPollutant(Pollutant.NOX, index.toDouble(), cuts), locale, decimals = null)
+): MetricReadout = bandMetric("NOx", "index", interpretPollutant(Pollutant.NOX, index.toDouble(), cuts), phrases, locale, decimals = null)
 
 fun pollutantValues(reading: AtmotubeReading?, pm: AtmotubePmReading?): Map<Pollutant, Double?> = mapOf(
     Pollutant.CO2 to reading?.co2Ppm?.toDouble(),
@@ -164,6 +170,7 @@ fun pollutantSnapshots(
 
 fun summarize(
     values: Map<Pollutant, Double?>,
+    phrases: Phrasebook,
     locale: Locale = Locale.getDefault(),
     cuts: Map<Pollutant, BandCuts> = Pollutant.entries.associateWith { defaultCuts(it) },
 ): AirSummary {
@@ -183,12 +190,14 @@ fun summarize(
         val warming = interpreted.values.any { it.kind == Kind.HEATING }
         val off = interpreted.values.any { it.kind == Kind.OFF }
         return AirSummary(
-            title = if (warming) "Sensors are warming up" else "Waiting for sensors",
-            detail = when {
-                warming -> "Readings will appear once the sensors are warm."
-                off -> "A sensor is off."
-                else -> "Air quality needs a live sample."
-            },
+            title = phrases.text(if (warming) Phrase.SUMMARY_WARMING_TITLE else Phrase.SUMMARY_WAITING_TITLE),
+            detail = phrases.text(
+                when {
+                    warming -> Phrase.SUMMARY_WARMING_DETAIL
+                    off -> Phrase.SUMMARY_OFF_DETAIL
+                    else -> Phrase.SUMMARY_WAITING_DETAIL
+                },
+            ),
             level = AirLevel.UNKNOWN,
         )
     }
@@ -197,16 +206,17 @@ fun summarize(
     val worst = valued.filter { levelRank(it.second.level) == worstRank }
     val level = worst.first().second.level
     val detail = when {
-        level == AirLevel.GOOD && worst.size == valued.size -> "Every reading is in the Good band."
+        level == AirLevel.GOOD && worst.size == valued.size -> phrases.text(Phrase.SUMMARY_ALL_GOOD)
         worst.size == 1 -> {
             val (pollutant, reading) = worst.single()
-            "${pollutant.label} is ${formatPollutantNumber(pollutant, reading.number!!, locale)} ${pollutant.unit}."
+            phrases.text(Phrase.SUMMARY_ONE, pollutant.label, formatPollutantNumber(pollutant, reading.number!!, locale), pollutant.unit)
         }
+        // Symbols, numbers and units only, so the same in every language.
         else -> worst.joinToString(" · ") { (pollutant, reading) ->
             "${pollutant.label} ${formatPollutantNumber(pollutant, reading.number!!, locale)} ${pollutant.unit}"
         } + "."
     }
-    return AirSummary(levelLabel(level), detail, level, worst = worst.first().first.takeIf { level != AirLevel.GOOD })
+    return AirSummary(phrases.text(levelLabel(level)), detail, level, worst = worst.first().first.takeIf { level != AirLevel.GOOD })
 }
 
 fun climateReadout(
@@ -214,59 +224,60 @@ fun climateReadout(
     humidity: Int,
     pressure: Double,
     flags: Int,
+    phrases: Phrasebook,
     locale: Locale = Locale.getDefault(),
 ): ClimateReadout {
     val charging = flags and FLAG_CHARGING != 0
     val recentlyCharged = flags and FLAG_RECENTLY_CHARGED != 0
     return ClimateReadout(
-        temperature = formatMeasurement(temperature, locale) { formatFixed(it, 2, locale) + "°C" },
-        humidity = formatMeasurement(humidity.takeIf { it != AtmotubeReading.NO_HUMIDITY }?.toDouble(), locale) { formatFixed(it, 0, locale) + "%" },
-        pressure = formatMeasurement(pressure.takeIf { it != AtmotubeReading.NO_PRESSURE }, locale) { formatFixed(it, 1, locale) },
+        temperature = formatMeasurement(temperature, phrases) { formatFixed(it, 2, locale) + "°C" },
+        humidity = formatMeasurement(humidity.takeIf { it != AtmotubeReading.NO_HUMIDITY }?.toDouble(), phrases) { formatFixed(it, 0, locale) + "%" },
+        pressure = formatMeasurement(pressure.takeIf { it != AtmotubeReading.NO_PRESSURE }, phrases) { formatFixed(it, 1, locale) },
         note = when {
-            charging -> "Temperature and humidity are unreliable while charging."
-            recentlyCharged -> "Temperature and humidity can run high just after charging."
+            charging -> phrases.text(Phrase.CLIMATE_NOTE_CHARGING)
+            recentlyCharged -> phrases.text(Phrase.CLIMATE_NOTE_RECENTLY_CHARGED)
             else -> null
         },
     )
 }
 
-fun statusLabels(flags: Int): List<String> = buildList {
-    if (flags and FLAG_CHARGING != 0) add("Charging")
-    if (flags and FLAG_RECENTLY_CHARGED != 0) add("Recently charged")
-    if (flags and FLAG_MOTION != 0) add("Motion")
-    if (flags and FLAG_PM_ENABLED != 0) add("PM enabled")
+fun statusLabels(flags: Int): List<Phrase> = buildList {
+    if (flags and FLAG_CHARGING != 0) add(Phrase.STATUS_CHARGING)
+    if (flags and FLAG_RECENTLY_CHARGED != 0) add(Phrase.STATUS_RECENTLY_CHARGED)
+    if (flags and FLAG_MOTION != 0) add(Phrase.STATUS_MOTION)
+    if (flags and FLAG_PM_ENABLED != 0) add(Phrase.STATUS_PM_ENABLED)
 }
 
-fun errorLabels(flags: Int): List<String> {
+fun errorLabels(flags: Int): List<Phrase> {
     val errors = listOf(
-        0 to "PM sensor error",
-        1 to "Clock (RTC) error",
-        3 to "CO2 error",
-        4 to "VOC/NOx error",
-        5 to "Pressure error",
-        6 to "Accelerometer error",
-        7 to "Charger error",
-        8 to "Flash error",
-        9 to "GPS error",
-        10 to "External module error",
+        0 to Phrase.ERROR_PM_SENSOR,
+        1 to Phrase.ERROR_CLOCK,
+        3 to Phrase.ERROR_CO2,
+        4 to Phrase.ERROR_VOC_NOX,
+        5 to Phrase.ERROR_PRESSURE,
+        6 to Phrase.ERROR_ACCELEROMETER,
+        7 to Phrase.ERROR_CHARGER,
+        8 to Phrase.ERROR_FLASH,
+        9 to Phrase.ERROR_GPS,
+        10 to Phrase.ERROR_EXTERNAL_MODULE,
     )
     return errors.mapNotNull { (bit, label) ->
         if (flags and (1 shl bit) != 0) label else null
     }
 }
 
-fun batteryLabel(level: Int, flags: Int): String? {
+fun batteryLabel(level: Int, flags: Int, phrases: Phrasebook): String? {
     if (level !in 0..100) return null
-    return if (flags and FLAG_CHARGING != 0) "$level% · Charging" else "$level%"
+    return if (flags and FLAG_CHARGING != 0) "$level% · ${phrases.text(Phrase.STATUS_CHARGING)}" else "$level%"
 }
 
-fun formatCo2(ppm: Int?, locale: Locale = Locale.getDefault()): String {
+fun formatCo2(ppm: Int?, phrases: Phrasebook, locale: Locale = Locale.getDefault()): String {
     if (ppm == null) return "—"
     val reading = interpretPollutant(Pollutant.CO2, ppm.toDouble(), defaultCuts(Pollutant.CO2))
     return when (reading.kind) {
         Kind.VALUE -> formatGrouped(reading.number!!.toInt(), locale)
-        Kind.OFF -> "Off"
-        Kind.HEATING -> "Heating"
+        Kind.OFF -> phrases.text(Phrase.VALUE_OFF)
+        Kind.HEATING -> phrases.text(Phrase.VALUE_HEATING)
         Kind.MISSING -> "—"
     }
 }
@@ -282,33 +293,34 @@ fun usablePm(value: Double): Double? {
 fun pmCardFootnote(
     current: Double,
     hourlyAverage: Double?,
+    phrases: Phrasebook,
     locale: Locale = Locale.getDefault(),
     held: Boolean = false,
     canMeasure: Boolean = false,
 ): String? {
-    if (usablePm(current) == null) return if (canMeasure) "Tap to measure" else null
-    val hour = hourlyAverage?.let { " · this hour ${formatPm(it, locale)}" }.orEmpty()
+    if (usablePm(current) == null) return if (canMeasure) phrases.text(Phrase.PM_TAP_TO_MEASURE) else null
+    val hour = hourlyAverage?.let { " · " + phrases.text(Phrase.PM_THIS_HOUR_AFTER, formatPm(it, phrases, locale)) }.orEmpty()
     return when {
-        held && canMeasure -> "Last read · tap$hour"
-        held -> "Last read$hour"
-        hourlyAverage != null -> "This hour ${formatPm(hourlyAverage, locale)}"
-        else -> "Live"
+        held && canMeasure -> phrases.text(Phrase.PM_LAST_READ_TAP) + hour
+        held -> phrases.text(Phrase.PM_LAST_READ) + hour
+        hourlyAverage != null -> phrases.text(Phrase.PM_THIS_HOUR, formatPm(hourlyAverage, phrases, locale))
+        else -> phrases.text(Phrase.PM_LIVE)
     }
 }
 
-fun formatPm(micrograms: Double?, locale: Locale = Locale.getDefault()): String {
+fun formatPm(micrograms: Double?, phrases: Phrasebook, locale: Locale = Locale.getDefault()): String {
     if (micrograms == null) return "—"
     val reading = interpretPollutant(Pollutant.PM25, micrograms, defaultCuts(Pollutant.PM25))
     return when (reading.kind) {
         Kind.VALUE -> formatFixed(reading.number!!, 1, locale)
-        Kind.OFF -> "Off"
-        Kind.HEATING -> "Heating"
+        Kind.OFF -> phrases.text(Phrase.VALUE_OFF)
+        Kind.HEATING -> phrases.text(Phrase.VALUE_HEATING)
         Kind.MISSING -> "—"
     }
 }
 
-fun formatTemperature(celsius: Double?, locale: Locale = Locale.getDefault()): String =
-    formatMeasurement(celsius, locale) { formatFixed(it, 1, locale) + "°C" }
+fun formatTemperature(celsius: Double?, phrases: Phrasebook, locale: Locale = Locale.getDefault()): String =
+    formatMeasurement(celsius, phrases) { formatFixed(it, 1, locale) + "°C" }
 
 fun gpsHasFix(reading: AtmotubeGpsReading): Boolean =
     reading.satellitesFixed > 0 && (reading.latitude != 0.0 || reading.longitude != 0.0)
@@ -329,18 +341,19 @@ private fun bandMetric(
     label: String,
     unit: String,
     reading: Interpreted,
+    phrases: Phrasebook,
     locale: Locale,
     decimals: Int?,
 ): MetricReadout = when (reading.kind) {
-    Kind.OFF -> MetricReadout(label, "Off", "", AirLevel.UNKNOWN, "Sensor off")
-    Kind.HEATING -> MetricReadout(label, "Heating", "", AirLevel.UNKNOWN, "Warming up")
-    Kind.MISSING -> MetricReadout(label, "—", "", AirLevel.UNKNOWN, "No reading")
+    Kind.OFF -> MetricReadout(label, phrases.text(Phrase.VALUE_OFF), "", AirLevel.UNKNOWN, phrases.text(Phrase.CAPTION_SENSOR_OFF))
+    Kind.HEATING -> MetricReadout(label, phrases.text(Phrase.VALUE_HEATING), "", AirLevel.UNKNOWN, phrases.text(Phrase.CAPTION_WARMING_UP))
+    Kind.MISSING -> MetricReadout(label, "—", "", AirLevel.UNKNOWN, phrases.text(Phrase.CAPTION_NO_READING))
     Kind.VALUE -> MetricReadout(
         label = label,
         value = formatShown(reading.number!!, decimals, locale),
         unit = unit,
         level = reading.level,
-        caption = levelLabel(reading.level),
+        caption = phrases.text(levelLabel(reading.level)),
     )
 }
 
@@ -375,11 +388,11 @@ private fun optionalGrouped(value: Int, locale: Locale): String? {
 
 private fun formatMeasurement(
     value: Double?,
-    locale: Locale,
+    phrases: Phrasebook,
     render: (Double) -> String,
 ): String {
     if (value == null || value in AtmotubeReading.offValues) return "—"
-    if (value in AtmotubeReading.heatingValues) return "Heating"
+    if (value in AtmotubeReading.heatingValues) return phrases.text(Phrase.VALUE_HEATING)
     return render(value)
 }
 

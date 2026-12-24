@@ -41,14 +41,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gztproject.airlibre.R
 import com.gztproject.airlibre.core.BandProfile
 import com.gztproject.airlibre.core.Metric
 import com.gztproject.airlibre.core.MetricGroup
+import com.gztproject.airlibre.core.countSize
 import com.gztproject.airlibre.core.maxChartGapMs
 import com.gztproject.airlibre.core.metricLevel
 import com.gztproject.airlibre.data.Stats
@@ -61,6 +64,7 @@ import com.gztproject.airlibre.ui.TrendData
 import com.gztproject.airlibre.ui.components.ChartSeries
 import com.gztproject.airlibre.ui.components.chartDescription
 import com.gztproject.airlibre.ui.components.chartMoment
+import com.gztproject.airlibre.ui.components.chartWords
 import com.gztproject.airlibre.ui.components.formatDateTime
 import com.gztproject.airlibre.ui.shortestRangeReaching
 import com.gztproject.airlibre.ui.components.ScrollToTopOnReselect
@@ -70,6 +74,7 @@ import com.gztproject.airlibre.ui.components.TrendChart
 import com.gztproject.airlibre.ui.components.bandsFor
 import com.gztproject.airlibre.ui.components.icon
 import com.gztproject.airlibre.ui.components.metricColor
+import com.gztproject.airlibre.ui.components.phrase
 import com.gztproject.airlibre.ui.theme.neutralTone
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -110,17 +115,17 @@ fun TrendsScreen(vm: AppViewModel, contentPadding: PaddingValues, reselected: In
     ) {
         item(key = "title") {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, top = 8.dp)) {
-                Text("Trends", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.trends_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
                 IconButton(onClick = {
                     scope.launch {
                         val result = vm.exportCsv(range)
                         if (result == null) {
-                            Toast.makeText(context, "No readings in this period", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, R.string.trends_export_empty, Toast.LENGTH_SHORT).show()
                         } else {
                             shareCsv(context, result.first)
                         }
                     }
-                }) { Icon(Icons.Outlined.Share, contentDescription = "Export CSV") }
+                }) { Icon(Icons.Outlined.Share, contentDescription = stringResource(R.string.trends_export)) }
             }
         }
 
@@ -155,7 +160,7 @@ fun TrendsScreen(vm: AppViewModel, contentPadding: PaddingValues, reselected: In
             MetricGroup.entries.forEach { group ->
                 val metrics = groups[group].orEmpty()
                 if (metrics.isEmpty() && group != MetricGroup.PARTICLES) return@forEach
-                item(key = "header-${group.name}") { SectionHeader(group.title) }
+                item(key = "header-${group.name}") { SectionHeader(phrase(group.title)) }
                 if (group == MetricGroup.PARTICLES) {
                     item(key = "counts") {
                         CountsCard(data, Modifier.padding(bottom = 12.dp)) { onOpenMetric(Metric.PM05_COUNT) }
@@ -200,11 +205,11 @@ private fun NoReadingsCard(range: TimeRange, stored: StoreSummary?, onShow: (Tim
                 modifier = Modifier.size(32.dp),
             )
             Spacer(Modifier.height(12.dp))
-            Text("No readings in the ${range.period}", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            Text(stringResource(range.empty), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             val detail = when {
                 stored == null -> null
-                newest == null -> "Readings from your Atmotube are saved as they arrive, and show up here."
-                else -> "The newest stored reading is from ${formatDateTime(newest, locale, clock)}."
+                newest == null -> stringResource(R.string.trends_empty_hint)
+                else -> stringResource(R.string.trends_newest, formatDateTime(newest, locale, clock))
             }
             if (detail != null) {
                 Spacer(Modifier.height(6.dp))
@@ -217,7 +222,7 @@ private fun NoReadingsCard(range: TimeRange, stored: StoreSummary?, onShow: (Tim
             }
             if (reaching != null) {
                 Spacer(Modifier.height(16.dp))
-                FilledTonalButton(onClick = { onShow(reaching) }) { Text("Show the ${reaching.period}") }
+                FilledTonalButton(onClick = { onShow(reaching) }) { Text(stringResource(reaching.show)) }
             }
         }
     }
@@ -228,13 +233,13 @@ fun RangeSelector(range: TimeRange, onSelect: (TimeRange) -> Unit, modifier: Mod
     SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
         TimeRange.entries.forEachIndexed { index, option ->
             // Announced as "Last 24 hours", not as the letters on the button.
-            val spoken = option.period.replaceFirstChar { it.uppercase() }
+            val spoken = stringResource(option.period).replaceFirstChar { it.uppercase() }
             SegmentedButton(
                 selected = option == range,
                 onClick = { onSelect(option) },
                 shape = SegmentedButtonDefaults.itemShape(index, TimeRange.entries.size),
                 icon = {},
-                label = { Text(option.label, Modifier.semantics { contentDescription = spoken }) },
+                label = { Text(stringResource(option.label), Modifier.semantics { contentDescription = spoken }) },
             )
         }
     }
@@ -257,9 +262,12 @@ fun MetricChartCard(
     val color = metricColor(metric, level)
     val locale = appLocale()
     val clock = appClockPattern()
-    val described = remember(data, metric, locale, clock) {
-        chartDescription(metric.label, data.range.period, data.series.timestamps, listOf(metric.label to values), metric.unit, metric.decimals, locale) {
-            chartMoment(it, data.series.to - data.series.from, locale, clock)
+    val label = phrase(metric.label)
+    val period = stringResource(data.range.period)
+    val words = chartWords()
+    val described = remember(data, metric, locale, clock, label, period, words) {
+        chartDescription(label, period, data.series.timestamps, listOf(label to values), metric.unit, metric.decimals, locale, words) {
+            chartMoment(it, data.series.to - data.series.from, locale, clock, words)
         }
     }
     val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
@@ -269,7 +277,7 @@ fun MetricChartCard(
             Spacer(Modifier.height(8.dp))
             TrendChart(
                 timestamps = data.series.timestamps,
-                series = listOf(ChartSeries(values, color, metric.label, metric.maxChartGapMs)),
+                series = listOf(ChartSeries(values, color, label, metric.maxChartGapMs)),
                 from = data.series.from,
                 to = data.series.to,
                 bucketMs = data.series.bucketMs,
@@ -294,18 +302,21 @@ fun MetricChartCard(
 
 @Composable
 fun CountsCard(data: TrendData, modifier: Modifier = Modifier, chartHeight: Int = 170, onClick: (() -> Unit)? = null) {
-    val series = Metric.particleCounts.map { m -> ChartSeries(data.series[m], m.neutralTone(), m.label.removeSuffix(" count"), m.maxChartGapMs) }
+    val series = Metric.particleCounts.map { m -> ChartSeries(data.series[m], m.neutralTone(), m.countSize(), m.maxChartGapMs) }
     val locale = appLocale()
     val clock = appClockPattern()
-    val described = remember(data, locale, clock) {
-        chartDescription("Particle counts", data.range.period, data.series.timestamps, series.map { it.label to it.values }, "#/cm³", 0, locale) {
-            chartMoment(it, data.series.to - data.series.from, locale, clock)
+    val title = stringResource(R.string.particle_counts)
+    val period = stringResource(data.range.period)
+    val words = chartWords()
+    val described = remember(data, locale, clock, title, period, words) {
+        chartDescription(title, period, data.series.timestamps, series.map { it.label to it.values }, "#/cm³", 0, locale, words) {
+            chartMoment(it, data.series.to - data.series.from, locale, clock, words)
         }
     }
     val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     val body: @Composable () -> Unit = {
         Column(Modifier.padding(16.dp)) {
-            ChartHeader(Metric.PM05_COUNT, null, Metric.PM05_COUNT.neutralTone(), title = "Particle counts")
+            ChartHeader(Metric.PM05_COUNT, null, Metric.PM05_COUNT.neutralTone(), title = title)
             Spacer(Modifier.height(8.dp))
             TrendChart(
                 timestamps = data.series.timestamps,
@@ -345,7 +356,12 @@ fun CountsCard(data: TrendData, modifier: Modifier = Modifier, chartHeight: Int 
 }
 
 @Composable
-private fun ChartHeader(metric: Metric, latest: String?, color: androidx.compose.ui.graphics.Color, title: String = metric.label) {
+private fun ChartHeader(
+    metric: Metric,
+    latest: String?,
+    color: androidx.compose.ui.graphics.Color,
+    title: String = phrase(metric.label),
+) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(metric.icon(), contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
@@ -366,10 +382,10 @@ fun StatsRow(metric: Metric, stats: Stats?, locale: Locale) {
             .padding(top = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        StatText("Min", stats?.let { metric.format(it.min, locale) } ?: "—")
-        StatText("Average", stats?.let { metric.format(it.avg, locale) } ?: "—")
-        StatText("Max", stats?.let { metric.format(it.max, locale) } ?: "—")
-        StatText("Samples", stats?.count?.let { String.format(locale, "%,d", it) } ?: "0")
+        StatText(stringResource(R.string.stat_min), stats?.let { metric.format(it.min, locale) } ?: "—")
+        StatText(stringResource(R.string.stat_average), stats?.let { metric.format(it.avg, locale) } ?: "—")
+        StatText(stringResource(R.string.stat_max), stats?.let { metric.format(it.max, locale) } ?: "—")
+        StatText(stringResource(R.string.stat_samples), stats?.count?.let { String.format(locale, "%,d", it) } ?: "0")
     }
 }
 
@@ -386,5 +402,5 @@ fun shareCsv(context: android.content.Context, uri: android.net.Uri) {
         putExtra(Intent.EXTRA_STREAM, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    context.startActivity(Intent.createChooser(intent, "Export readings"))
+    context.startActivity(Intent.createChooser(intent, context.getString(R.string.trends_export_title)))
 }

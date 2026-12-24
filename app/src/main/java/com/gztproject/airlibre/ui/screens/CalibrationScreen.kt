@@ -48,8 +48,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gztproject.airlibre.R
 import com.gztproject.airlibre.core.Calibration
 import com.gztproject.airlibre.core.ClimateOffsets
 import com.gztproject.airlibre.core.Co2Attempt
@@ -64,7 +66,6 @@ import com.gztproject.airlibre.ui.components.SectionHeader
 import com.gztproject.airlibre.ui.components.appLocale
 import com.gztproject.airlibre.ui.components.relativeTime
 import kotlinx.coroutines.delay
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -101,9 +102,9 @@ fun CalibrationScreen(vm: AppViewModel, onBack: () -> Unit) {
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text("Calibration") },
+                title = { Text(stringResource(R.string.calibration_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.action_back)) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
@@ -120,14 +121,14 @@ fun CalibrationScreen(vm: AppViewModel, onBack: () -> Unit) {
         ) {
             if (!connected) {
                 NoticeCard(
-                    title = "Device not connected",
-                    text = "Calibration commands go to the device over Bluetooth. Connect it first.",
+                    title = stringResource(R.string.not_connected_title),
+                    text = stringResource(R.string.calibration_not_connected_text),
                     icon = Icons.Outlined.WarningAmber,
                     tone = MaterialTheme.colorScheme.error,
                 )
             }
 
-            SectionHeader("CO₂ sensor")
+            SectionHeader(stringResource(R.string.calibration_co2_header))
             Co2Section(
                 connected = connected,
                 busy = state.busy,
@@ -138,9 +139,9 @@ fun CalibrationScreen(vm: AppViewModel, onBack: () -> Unit) {
                 onCalibrate = controller::calibrateCo2,
             )
 
-            SectionHeader("Temperature and humidity") {
+            SectionHeader(stringResource(R.string.calibration_climate_header)) {
                 IconButton(onClick = controller::readClimateOffsets, enabled = connected && !state.busy) {
-                    Icon(Icons.Outlined.Refresh, contentDescription = "Read offsets from the device")
+                    Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.calibration_read_offsets))
                 }
             }
             ClimateSection(
@@ -177,43 +178,38 @@ private fun Co2Section(
     SettingsCard {
         Column(Modifier.padding(16.dp)) {
             Text(
-                "The CO₂ sensor drifts over months. A forced calibration tells it that the air it is in right " +
-                    "now has a known CO₂ level, and it corrects every later reading by the difference.",
+                stringResource(R.string.calibration_co2_intro),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Spacer(Modifier.height(12.dp))
-            Text("How to do it", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.calibration_how), style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(4.dp))
             Steps(
-                "Take the device outdoors into fresh air: a park, a balcony or an open field, away from roads, " +
-                    "chimneys, exhausts and crowds. Avoid still, enclosed spots.",
-                "Unplug it. Charging warms the device and skews the reading.",
-                "Keep the phone within Bluetooth range and keep the device out of direct sun and wind gusts. " +
-                    "Don't breathe towards it; stand a couple of metres away.",
-                "Wait until the reading below has been steady for 5 minutes. A device brought from indoors " +
-                    "usually needs 10 to 15 minutes in total.",
-                "Leave the reference at 420 ppm for outdoor air, or enter the value from a trusted reference " +
-                    "meter next to the device. Then tap Calibrate.",
+                stringResource(R.string.calibration_co2_step_1),
+                stringResource(R.string.calibration_co2_step_2),
+                stringResource(R.string.calibration_co2_step_3),
+                stringResource(R.string.calibration_co2_step_4),
+                stringResource(R.string.calibration_co2_step_5),
             )
             HorizontalDivider(Modifier.padding(vertical = 16.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Now", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.calibration_now), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(currentPpm?.let { "$it ppm" } ?: "—", style = MaterialTheme.typography.headlineSmall)
                 }
                 if (done == null) Column(horizontalAlignment = Alignment.End) {
-                    Text("Reference", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.calibration_reference), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
                             onClick = { reference = (reference - 5).coerceAtLeast(Calibration.CO2_MIN_PPM) },
                             enabled = reference > Calibration.CO2_MIN_PPM,
-                        ) { Icon(Icons.Outlined.Remove, contentDescription = "Lower reference") }
+                        ) { Icon(Icons.Outlined.Remove, contentDescription = stringResource(R.string.calibration_lower_reference)) }
                         Text("$reference ppm", style = MaterialTheme.typography.titleMedium)
                         IconButton(
                             onClick = { reference = (reference + 5).coerceAtMost(Calibration.CO2_MAX_PPM) },
                             enabled = reference < Calibration.CO2_MAX_PPM,
-                        ) { Icon(Icons.Outlined.Add, contentDescription = "Raise reference") }
+                        ) { Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.calibration_raise_reference)) }
                     }
                 }
             }
@@ -228,7 +224,7 @@ private fun Co2Section(
                     onClick = { confirm = true },
                     enabled = connected && !busy && check is Co2Readiness.Ready,
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text(if (busy) "Working…" else "Calibrate to $reference ppm") }
+                ) { Text(if (busy) stringResource(R.string.working) else stringResource(R.string.calibration_calibrate_to, reference)) }
 
                 if (attempt != null) {
                     Spacer(Modifier.height(8.dp))
@@ -247,22 +243,16 @@ private fun Co2Section(
             } else {
                 null
             },
-            title = { Text("Calibrate to $reference ppm?") },
+            title = { Text(stringResource(R.string.calibration_confirm_title, reference)) },
             text = {
+                val shift = ready?.let { stringResource(R.string.calibration_confirm_shift, it.mean, signed(reference - it.mean)) }
+                val far = if (ready?.farFromReference == true) stringResource(R.string.calibration_confirm_far, reference) else null
+                val noUndo = stringResource(R.string.calibration_confirm_no_undo)
                 Text(
                     buildString {
-                        if (ready != null) {
-                            append("The sensor reads ${ready.mean} ppm. ")
-                            append("Every later reading shifts by about ${signed(reference - ready.mean)} ppm.")
-                        }
-                        if (ready?.farFromReference == true) {
-                            append(
-                                "\n\nThat is far from $reference ppm. If the device is indoors or near a CO₂ " +
-                                    "source, calibrating now makes all later readings wrong. Only continue if " +
-                                    "you trust the reference.",
-                            )
-                        }
-                        append("\n\nYou can redo this at any time, but not undo it.")
+                        if (shift != null) append(shift)
+                        if (far != null) append("\n\n").append(far)
+                        append("\n\n").append(noUndo)
                     },
                 )
             },
@@ -270,9 +260,9 @@ private fun Co2Section(
                 TextButton(onClick = {
                     confirm = false
                     onCalibrate(reference, ready?.mean)
-                }) { Text("Calibrate") }
+                }) { Text(stringResource(R.string.calibration_calibrate)) }
             },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }
@@ -284,24 +274,23 @@ private fun CalibratedNote(result: Co2Attempt.Accepted, now: Long, onAgain: () -
         Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(8.dp))
         Text(
-            "Calibrated to ${result.ppm} ppm ${relativeTime(result.at, now)}",
+            stringResource(R.string.calibration_done_title, result.ppm, relativeTime(result.at, now)),
             style = MaterialTheme.typography.titleSmall,
         )
     }
     Spacer(Modifier.height(6.dp))
+    val moved = result.readBefore?.let { stringResource(R.string.calibration_done_moved, it, signed(result.ppm - it)) }
     Text(
-        buildString {
-            append("The device accepted the calibration and it is finished. There is nothing more to wait for.")
-            result.readBefore?.let {
-                append(" The sensor read $it ppm before, so its readings moved by about ${signed(result.ppm - it)} ppm.")
-            }
-            append(" The reading can be missing for a moment while the sensor restarts.")
-        },
+        listOfNotNull(
+            stringResource(R.string.calibration_done_text),
+            moved,
+            stringResource(R.string.calibration_done_restart),
+        ).joinToString(" "),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Spacer(Modifier.height(8.dp))
-    OutlinedButton(onClick = onAgain) { Text("Calibrate again") }
+    OutlinedButton(onClick = onAgain) { Text(stringResource(R.string.calibration_again)) }
 }
 
 /** The last attempt, under the Calibrate button. A failed one stays here with the device's own answer. */
@@ -309,16 +298,19 @@ private fun CalibratedNote(result: Co2Attempt.Accepted, now: Long, onAgain: () -
 private fun AttemptLine(attempt: Co2Attempt, now: Long) {
     val time = relativeTime(attempt.at, now)
     val text = when (attempt) {
-        is Co2Attempt.Accepted -> "Calibrated to ${attempt.ppm} ppm $time."
+        is Co2Attempt.Accepted -> stringResource(R.string.calibration_attempt_accepted, attempt.ppm, time)
         is Co2Attempt.Refused -> {
-            val answer = if (attempt.reply.isEmpty()) "an empty answer" else "“${attempt.reply}”"
-            "Last attempt, $time: the device refused to calibrate to ${attempt.ppm} ppm (it gave $answer). " +
-                "The CO₂ sensor may restart after an attempt, so wait for a steady reading and try again."
+            val answer = if (attempt.reply.isEmpty()) {
+                stringResource(R.string.calibration_empty_answer)
+            } else {
+                stringResource(R.string.calibration_quoted, attempt.reply)
+            }
+            stringResource(R.string.calibration_attempt_refused, time, attempt.ppm, answer)
         }
-        is Co2Attempt.Unanswered ->
-            "Last attempt, $time: no answer from the device (${attempt.error.ifEmpty { "no reason given" }}). " +
-                "It may have calibrated anyway. If the reading now sits near ${attempt.ppm} ppm it did; " +
-                "if not, try again once the reading is steady."
+        is Co2Attempt.Unanswered -> {
+            val reason = attempt.error.ifEmpty { stringResource(R.string.calibration_no_reason) }
+            stringResource(R.string.calibration_attempt_unanswered, time, reason, attempt.ppm)
+        }
     }
     Text(
         text,
@@ -332,16 +324,15 @@ private fun ReadinessLine(readiness: Co2Readiness) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     when (readiness) {
         Co2Readiness.NoReading -> Text(
-            "Waiting for a CO₂ reading. The sensor may still be heating up.",
+            stringResource(R.string.calibration_waiting_reading),
             style = MaterialTheme.typography.bodyMedium, color = muted,
         )
         Co2Readiness.Charging -> Text(
-            "The device is charging or just was. Unplug it and give it a few minutes to cool.",
+            stringResource(R.string.calibration_charging),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
         )
         is Co2Readiness.Unsteady -> Text(
-            "Still changing: ${readiness.spread} ppm spread over the last minutes (needs " +
-                "${Calibration.STEADY_SPREAD_PPM} or less). Keep waiting and stay clear of the device.",
+            stringResource(R.string.calibration_unsteady, readiness.spread, Calibration.STEADY_SPREAD_PPM),
             style = MaterialTheme.typography.bodyMedium, color = muted,
         )
         is Co2Readiness.Settling -> {
@@ -353,18 +344,15 @@ private fun ReadinessLine(readiness: Co2Readiness) {
             Spacer(Modifier.height(6.dp))
             val seconds = (readiness.remainingMs / 1000).toInt()
             Text(
-                String.format(
-                    Locale.ROOT, "Steady so far (±%d ppm). You can calibrate in %d:%02d.",
-                    readiness.spread / 2, seconds / 60, seconds % 60,
-                ),
+                stringResource(R.string.calibration_settling, readiness.spread / 2, seconds / 60, seconds % 60),
                 style = MaterialTheme.typography.bodyMedium, color = muted,
             )
         }
         is Co2Readiness.Ready -> Text(
             if (readiness.farFromReference) {
-                "Steady at ${readiness.mean} ppm, but that is far from the reference. Is the device really in fresh air?"
+                stringResource(R.string.calibration_ready_far, readiness.mean)
             } else {
-                "Steady at ${readiness.mean} ppm. Ready to calibrate."
+                stringResource(R.string.calibration_ready, readiness.mean)
             },
             style = MaterialTheme.typography.bodyMedium,
             color = if (readiness.farFromReference) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
@@ -390,23 +378,21 @@ private fun ClimateSection(
     SettingsCard {
         Column(Modifier.padding(16.dp)) {
             Text(
-                "Offsets are added to what the sensor measures, so the device agrees with a thermometer or " +
-                    "hygrometer you trust. They are stored on the device.",
+                stringResource(R.string.calibration_offsets_intro),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Spacer(Modifier.height(12.dp))
-            Text("How to do it", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.calibration_how), style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(4.dp))
             Steps(
-                "Put the device next to the reference instrument indoors, out of sun and drafts, away from " +
-                    "your hands and body, with the device unplugged.",
-                "Wait 30 minutes so both settle to the room.",
-                "Change the offsets below until the device's \"With new offsets\" value matches the reference, then tap Save.",
+                stringResource(R.string.calibration_climate_step_1),
+                stringResource(R.string.calibration_climate_step_2),
+                stringResource(R.string.calibration_climate_step_3),
             )
             if (charging) {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "The device is charging or just was, so it reads warm. Calibrate after it cools down.",
+                    stringResource(R.string.calibration_climate_charging),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                 )
@@ -415,7 +401,11 @@ private fun ClimateSection(
 
             if (stored == null) {
                 Text(
-                    if (connected) "Reading offsets from the device…" else "Connect the device to read its offsets.",
+                    if (connected) {
+                        stringResource(R.string.calibration_reading_offsets)
+                    } else {
+                        stringResource(R.string.calibration_connect_for_offsets)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -425,9 +415,13 @@ private fun ClimateSection(
             val previewT = temperature?.let { it + (t - stored.temperature) }
             val previewH = humidity?.let { (it + (h - stored.humidity)).coerceIn(0.0, 100.0) }
             OffsetRow(
-                label = "Temperature offset",
+                label = stringResource(R.string.calibration_temperature_offset),
                 value = String.format(locale, "%+.1f °C", t),
-                preview = previewT?.let { String.format(locale, "Now %.1f °C · with new offsets %.1f °C", temperature, it) },
+                preview = if (temperature != null && previewT != null) {
+                    stringResource(R.string.calibration_temperature_preview, temperature, previewT)
+                } else {
+                    null
+                },
                 canLower = t > -Calibration.TEMPERATURE_OFFSET_MAX + 0.01,
                 canRaise = t < Calibration.TEMPERATURE_OFFSET_MAX - 0.01,
                 onLower = { t = ((t - 0.1) * 10).roundToInt() / 10.0 },
@@ -435,9 +429,13 @@ private fun ClimateSection(
             )
             Spacer(Modifier.height(8.dp))
             OffsetRow(
-                label = "Humidity offset",
+                label = stringResource(R.string.calibration_humidity_offset),
                 value = String.format(locale, "%+d %%", h),
-                preview = previewH?.let { String.format(locale, "Now %.0f %% · with new offsets %.0f %%", humidity, it) },
+                preview = if (humidity != null && previewH != null) {
+                    stringResource(R.string.calibration_humidity_preview, humidity, previewH)
+                } else {
+                    null
+                },
                 canLower = h > -Calibration.HUMIDITY_OFFSET_MAX,
                 canRaise = h < Calibration.HUMIDITY_OFFSET_MAX,
                 onLower = { h -= 1 },
@@ -448,16 +446,16 @@ private fun ClimateSection(
                 OutlinedButton(
                     onClick = { t = 0.0; h = 0 },
                     enabled = !busy && (abs(t) > 0.01 || h != 0),
-                ) { Text("Zero") }
+                ) { Text(stringResource(R.string.calibration_zero)) }
                 Spacer(Modifier.weight(1f))
                 Button(
                     onClick = { onSave(ClimateOffsets(t, h)) },
                     enabled = connected && !busy && changed,
-                ) { Text("Save") }
+                ) { Text(stringResource(R.string.action_save)) }
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                String.format(locale, "Stored on the device: %+.1f °C, %+d %%", stored.temperature, stored.humidity),
+                stringResource(R.string.calibration_stored, stored.temperature, stored.humidity),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -482,9 +480,9 @@ private fun OffsetRow(
                 Text(preview, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        IconButton(onClick = onLower, enabled = canLower) { Icon(Icons.Outlined.Remove, contentDescription = "Lower $label") }
+        IconButton(onClick = onLower, enabled = canLower) { Icon(Icons.Outlined.Remove, contentDescription = stringResource(R.string.calibration_lower, label)) }
         Text(value, style = MaterialTheme.typography.titleSmall)
-        IconButton(onClick = onRaise, enabled = canRaise) { Icon(Icons.Outlined.Add, contentDescription = "Raise $label") }
+        IconButton(onClick = onRaise, enabled = canRaise) { Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.calibration_raise, label)) }
     }
 }
 

@@ -1,0 +1,706 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Slovenian. See values/strings_screens.xml for what each entry is. -->
+<resources>
+    <string name="action_back">Nazaj</string>
+    <string name="action_cancel">Prekliči</string>
+    <string name="action_save">Shrani</string>
+    <string name="working">Poteka …</string>
+
+    <string name="calibration_title">Umerjanje</string>
+    <string name="not_connected_title">Naprava ni povezana</string>
+    <string name="calibration_not_connected_text">Ukazi za umerjanje se napravi pošiljajo prek Bluetootha. Najprej jo povežite.</string>
+    <string name="calibration_how">Kako to storite</string>
+
+    <string name="calibration_co2_header">Senzor CO₂</string>
+    <string name="calibration_co2_intro">Senzor CO₂ v nekaj mesecih začne odstopati. S prisilnim umerjanjem mu poveste, da ima zrak, v katerem je ta trenutek, znano raven CO₂, in vse poznejše meritve popravi za razliko.</string>
+    <string name="calibration_co2_step_1">Odnesite napravo ven na svež zrak: v park, na balkon ali na odprto polje, stran od cest, dimnikov, izpušnih plinov in množic. Izogibajte se zaprtim mestom brez gibanja zraka.</string>
+    <string name="calibration_co2_step_2">Izključite jo iz polnilnika. Polnjenje napravo segreje in popači meritev.</string>
+    <string name="calibration_co2_step_3">Telefon naj ostane v dosegu Bluetootha, naprava pa naj ne bo na neposrednem soncu ali v sunkih vetra. Ne dihajte proti njej; stojte nekaj metrov stran.</string>
+    <string name="calibration_co2_step_4">Počakajte, da je spodnja meritev 5 minut stabilna. Naprava, ki ste jo prinesli iz notranjosti, običajno potrebuje skupaj 10 do 15 minut.</string>
+    <string name="calibration_co2_step_5">Za zunanji zrak pustite referenco pri 420 ppm ali vnesite vrednost zanesljivega referenčnega merilnika ob napravi. Nato se dotaknite Umeri.</string>
+    <string name="calibration_now">Zdaj</string>
+    <string name="calibration_reference">Referenca</string>
+    <string name="calibration_lower_reference">Znižaj referenco</string>
+    <string name="calibration_raise_reference">Zvišaj referenco</string>
+    <string name="calibration_calibrate_to">Umeri na %1$d ppm</string>
+    <string name="calibration_calibrate">Umeri</string>
+    <string name="calibration_again">Umeri znova</string>
+
+    <string name="calibration_confirm_title">Želite umeriti na %1$d ppm?</string>
+    <string name="calibration_confirm_shift">Senzor kaže %1$d ppm. Vse poznejše meritve se premaknejo za približno %2$s ppm.</string>
+    <string name="calibration_confirm_far">To je daleč od %1$d ppm. Če je naprava v zaprtem prostoru ali blizu vira CO₂, bodo po umerjanju vse poznejše meritve napačne. Nadaljujte le, če referenci zaupate.</string>
+    <string name="calibration_confirm_no_undo">Umerjanje lahko kadar koli ponovite, ne morete pa ga razveljaviti.</string>
+
+    <string name="calibration_done_title">Umerjeno na %1$d ppm %2$s</string>
+    <string name="calibration_done_text">Naprava je umerjanje sprejela in je končano. Ni vam treba čakati na nič več.</string>
+    <string name="calibration_done_moved">Senzor je prej kazal %1$d ppm, zato so se njegove meritve premaknile za približno %2$s ppm.</string>
+    <string name="calibration_done_restart">Med ponovnim zagonom senzorja lahko meritev za trenutek izgine.</string>
+
+    <string name="calibration_attempt_accepted">Umerjeno na %1$d ppm %2$s.</string>
+    <string name="calibration_attempt_refused">Zadnji poskus, %1$s: naprava je zavrnila umerjanje na %2$d ppm (odgovor: %3$s). Senzor CO₂ se po poskusu lahko znova zažene, zato počakajte na stabilno meritev in poskusite znova.</string>
+    <string name="calibration_empty_answer">prazen</string>
+    <string name="calibration_quoted">»%1$s«</string>
+    <string name="calibration_attempt_unanswered">Zadnji poskus, %1$s: naprava ni odgovorila (%2$s). Morda se je vseeno umerila. Če je meritev zdaj blizu %3$d ppm, se je; sicer poskusite znova, ko bo meritev stabilna.</string>
+    <string name="calibration_no_reason">razlog ni naveden</string>
+
+    <string name="calibration_waiting_reading">Čakanje na meritev CO₂. Senzor se morda še ogreva.</string>
+    <string name="calibration_charging">Naprava se polni ali se je pravkar polnila. Izključite jo iz polnilnika in počakajte nekaj minut, da se ohladi.</string>
+    <string name="calibration_unsteady">Še se spreminja: razpon %1$d ppm v zadnjih minutah (potrebno je %2$d ali manj). Počakajte še in se ne približujte napravi.</string>
+    <string name="calibration_settling">Zaenkrat stabilno (±%1$d ppm). Umerite lahko čez %2$d:%3$02d.</string>
+    <string name="calibration_ready_far">Stabilno pri %1$d ppm, vendar je to daleč od reference. Je naprava res na svežem zraku?</string>
+    <string name="calibration_ready">Stabilno pri %1$d ppm. Pripravljeno za umerjanje.</string>
+
+    <string name="calibration_climate_header">Temperatura in vlažnost</string>
+    <string name="calibration_read_offsets">Preberi popravka iz naprave</string>
+    <string name="calibration_offsets_intro">Popravka se prištejeta temu, kar izmeri senzor, da se naprava ujema s termometrom ali higrometrom, ki mu zaupate. Shranjena sta v napravi.</string>
+    <string name="calibration_climate_step_1">Postavite napravo v zaprtem prostoru ob referenčni instrument, stran od sonca in prepiha ter od rok in telesa; naprava naj ne bo priključena na polnilnik.</string>
+    <string name="calibration_climate_step_2">Počakajte 30 minut, da se oba prilagodita prostoru.</string>
+    <string name="calibration_climate_step_3">Spreminjajte spodnja popravka, dokler se vrednost naprave »z novim popravkom« ne ujema z referenco, nato se dotaknite Shrani.</string>
+    <string name="calibration_climate_charging">Naprava se polni ali se je pravkar polnila, zato kaže previsoko temperaturo. Umerite jo, ko se ohladi.</string>
+    <string name="calibration_reading_offsets">Branje popravkov iz naprave …</string>
+    <string name="calibration_connect_for_offsets">Povežite napravo, da preberete njena popravka.</string>
+    <string name="calibration_temperature_offset">Popravek temperature</string>
+    <string name="calibration_humidity_offset">Popravek vlažnosti</string>
+    <string name="calibration_temperature_preview">Zdaj %1$.1f °C · z novim popravkom %2$.1f °C</string>
+    <string name="calibration_humidity_preview">Zdaj %1$.0f %% · z novim popravkom %2$.0f %%</string>
+    <string name="calibration_lower">Zmanjšaj: %1$s</string>
+    <string name="calibration_raise">Povečaj: %1$s</string>
+    <string name="calibration_zero">Na nič</string>
+    <string name="calibration_stored">Shranjeno v napravi: %1$+.1f °C, %2$+d %%</string>
+
+    <string name="firmware_title">Posodobitev programske opreme</string>
+    <string name="firmware_installed_label">Nameščena različica</string>
+    <string name="firmware_battery_level">%1$d %%</string>
+    <string name="firmware_battery_charging">%1$d %%, se polni</string>
+    <string name="firmware_none_newer_title">Ni novejše različice</string>
+    <string name="firmware_none_newer_text">Na strežniku Atmotube ni nič novejšega od %1$s.</string>
+    <string name="firmware_what_is_installed">nameščene različice</string>
+    <string name="firmware_done_title">Programska oprema %1$s je nameščena</string>
+    <string name="firmware_done_text">Naprava se je znova zagnala z novo programsko opremo in jo obdržala. Aplikacija se znova povezuje.</string>
+    <string name="firmware_failed_title">Posodobitev ni izvedena</string>
+    <string name="firmware_get_header">Pridobite programsko opremo</string>
+    <string name="firmware_get_text">Vprašajte strežnik za posodobitve podjetja Atmotube, ali je na voljo novejša programska oprema, ali pa izberite datoteko s programsko opremo (.bin), ki jo že imate. Za poizvedbo na strežniku mora biti naprava povezana.</string>
+    <string name="firmware_check">Poišči posodobitev</string>
+    <string name="firmware_from_file">Namesti iz datoteke</string>
+    <string name="firmware_checking">Poizvedba na strežniku za posodobitve Atmotube</string>
+    <string name="firmware_available_header">Posodobitev je na voljo</string>
+    <string name="firmware_offered">Ponujena</string>
+    <string name="firmware_installed">Nameščena</string>
+    <string name="firmware_download">Prenesi</string>
+    <string name="firmware_not_now">Ne zdaj</string>
+    <string name="firmware_downloading">Prenašanje programske opreme %1$s</string>
+    <string name="firmware_ready_header">Pripravljeno za namestitev</string>
+    <string name="firmware_firmware">Programska oprema</string>
+    <string name="firmware_size_value">%1$d KB</string>
+    <string name="firmware_size">Velikost</string>
+    <string name="firmware_source">Vir</string>
+    <string name="firmware_cannot_compare">Aplikacija te različice ni mogla primerjati z nameščeno.</string>
+    <string name="firmware_same_version">To je različica, ki je že nameščena.</string>
+    <string name="firmware_older_version">Ta različica je starejša od nameščene. Naprava jo lahko zavrne ali se po namestitvi obnaša drugače.</string>
+    <string name="firmware_connect_first">Pred namestitvijo povežite napravo.</string>
+    <string name="firmware_charge_first">Pred namestitvijo napolnite napravo na %1$d %% ali jo priključite na polnilnik.</string>
+    <string name="firmware_install_version">Namesti %1$s</string>
+    <string name="firmware_installing_header">Nameščanje %1$s</string>
+    <string name="firmware_upload_progress">%1$d od %2$d KB</string>
+    <string name="firmware_keep_close">Telefon naj bo ob napravi, aplikacija pa odprta. Po ponovnem zagonu aplikacija počaka minuto ali dve, preden preveri napravo.</string>
+    <string name="firmware_stop">Ustavi</string>
+    <string name="firmware_how_note">Vdelana programska oprema (firmware) se namesti enako kot z orodjem podjetja Atmotube: naprava novo različico enkrat preizkusi in jo obdrži šele, ko se z njo zažene. Orodje podjetja Atmotube to stori prek USB, ta aplikacija pa prek Bluetootha.</string>
+    <string name="firmware_ask_online_title">Želite vprašati strežnik Atmotube?</string>
+    <string name="firmware_ask_online_text">Aplikacija vpraša %1$s, ali obstaja novejša programska oprema. Zahteva vsebuje naslov MAC naprave in različico njene programske opreme, zato lahko Atmotube vidi, da je ta naprava v uporabi in s katerega internetnega naslova. Nič drugega se ne pošlje in aplikacija interneta ne uporablja za nič drugega.</string>
+    <string name="firmware_ask_server">Vprašaj strežnik</string>
+    <string name="firmware_ask_install_title">Želite namestiti programsko opremo %1$s?</string>
+    <string name="firmware_ask_install_text">To traja nekaj minut. Telefon naj bo ob napravi, aplikacija naj ostane odprta, naprave pa ne izklapljajte. Če želite ohraniti meritve, shranjene v napravi, najprej sinhronizirajte njen pomnilnik: posodobitev jih lahko izbriše.</string>
+    <string name="firmware_install">Namesti</string>
+
+    <string name="firmware_step_connect">Povezovanje z napravo</string>
+    <string name="firmware_step_validate">Preverjanje, kaj ima naprava</string>
+    <string name="firmware_step_upload">Pošiljanje programske opreme</string>
+    <string name="firmware_step_test">Označevanje za preizkus</string>
+    <string name="firmware_step_reset">Ponovni zagon naprave</string>
+    <string name="firmware_step_confirm">Preverjanje zagona in potrditev</string>
+
+    <string name="firmware_source_download">Preneseno s strežnika Atmotube</string>
+    <string name="firmware_source_file">Iz datoteke</string>
+
+    <string name="firmware_error_no_address">Naslova naprave in različice programske opreme ni bilo mogoče prebrati. Je naprava povezana?</string>
+    <string name="firmware_error_server">Strežnik za posodobitve ni dosegljiv (%1$s)</string>
+    <string name="firmware_error_download">Prenos ni uspel (%1$s)</string>
+    <string name="firmware_error_open">Datoteke ni bilo mogoče odpreti</string>
+    <string name="firmware_error_file">Datoteke ni bilo mogoče prebrati (%1$s)</string>
+    <string name="firmware_error_not_image">To ni slika programske opreme za to napravo (ni glave ali zgoščene vrednosti MCUboot).</string>
+    <string name="firmware_error_no_bluetooth">Bluetooth ni na voljo.</string>
+    <string name="firmware_error_refused">Slika je bila zavrnjena, preden je bilo kar koli poslano (%1$s)</string>
+    <string name="firmware_error_stopped">Ustavljeno. Naprava obdrži programsko opremo, ki jo je imela.</string>
+    <string name="firmware_error_while_starting">Napaka ob začetku posodobitve (%1$s). Naprava obdrži programsko opremo, ki jo je imela.</string>
+    <string name="firmware_error_while_connect">Napaka pri povezovanju z napravo (%1$s). Naprava obdrži programsko opremo, ki jo je imela.</string>
+    <string name="firmware_error_while_validate">Napaka pri preverjanju, kaj ima naprava (%1$s). Naprava obdrži programsko opremo, ki jo je imela.</string>
+    <string name="firmware_error_while_upload">Napaka pri pošiljanju programske opreme (%1$s). Naprava obdrži programsko opremo, ki jo je imela.</string>
+    <string name="firmware_error_while_test">Napaka pri označevanju za preizkus (%1$s). Naprava obdrži programsko opremo, ki jo je imela.</string>
+    <string name="firmware_error_while_reset">Napaka pri ponovnem zagonu naprave (%1$s). Naprava obdrži programsko opremo, ki jo je imela.</string>
+    <string name="firmware_error_while_confirm">Napaka pri preverjanju zagona in potrditvi (%1$s). Naprava obdrži programsko opremo, ki jo je imela.</string>
+    <string name="firmware_error_unfinished">Posodobitev se ni končala (%1$s).</string>
+    <string name="firmware_error_old_kept">Naprava se je znova zagnala, vendar ne uporablja nove programske opreme, zato je obdržala staro (%1$s).</string>
+    <string name="firmware_error_unreachable">Po ponovnem zagonu naprave ni bilo mogoče doseči (%1$s). Če je zagnala novo programsko opremo, se bo ob naslednjem ponovnem zagonu vrnila na staro, ker nova ni bila potrjena.</string>
+    <string name="firmware_error_not_secure">Naslov ni varen</string>
+    <string name="firmware_error_too_large">Večje od %1$d KB</string>
+
+    <string name="firmware_log_started">Posodobitev programske opreme na %1$s se je začela</string>
+    <string name="firmware_log_failed">Posodobitev programske opreme ni uspela: %1$s</string>
+    <string name="firmware_log_stopped">Posodobitev programske opreme je ustavljena</string>
+    <string name="firmware_log_step">Posodobitev programske opreme: %1$s</string>
+    <string name="firmware_log_last_step_failed">Posodobitev programske opreme: zadnji korak ni uspel (%1$s), poskušam znova</string>
+    <string name="firmware_log_not_reachable">Posodobitev programske opreme: naprava še ni dosegljiva (poskus %1$d)</string>
+
+    <string name="channel_connection_name">Povezava v živo</string>
+    <string name="channel_connection_description">Prikazuje trenutno stanje zraka, ko je Atmotube povezan v ozadju.</string>
+    <string name="notification_disconnect">Prekini povezavo</string>
+    <string name="notification_level_good">Zelo dobra kakovost zraka · %1$s</string>
+    <string name="notification_level_fair">Dobra kakovost zraka · %1$s</string>
+    <string name="notification_level_moderate">Sprejemljiva kakovost zraka · %1$s</string>
+    <string name="notification_level_poor">Slaba kakovost zraka · %1$s</string>
+    <string name="notification_level_very_poor">Zelo slaba kakovost zraka · %1$s</string>
+    <string name="notification_level_extremely_poor">Izredno slaba kakovost zraka · %1$s</string>
+    <string name="notification_connected_title">%1$s: povezano</string>
+    <string name="notification_first_reading">Čakanje na prvo meritev …</string>
+    <string name="notification_listening">Poslušanje oddajanja naprave …</string>
+    <string name="notification_updating">Posodabljanje programske opreme. Telefon naj bo ob napravi.</string>
+    <string name="notification_connecting">Povezovanje …</string>
+    <string name="notification_waiting">Čakanje, da bo naprava v dosegu</string>
+    <string name="notification_reconnecting">Povezava je prekinjena. Znova se bo vzpostavila, ko bo naprava v dosegu …</string>
+    <string name="notification_bluetooth_off">Bluetooth je izklopljen</string>
+    <string name="notification_no_permission">Potrebno je dovoljenje za Bluetooth. Odprite aplikacijo.</string>
+    <string name="notification_disconnected">Ni povezano</string>
+
+    <string name="ble_not_connected">Ni povezano</string>
+    <string name="ble_log_ok">V redu</string>
+    <string name="ble_error_code">Napaka %1$d</string>
+    <string name="ble_command_failed">Ukaz ni uspel</string>
+    <string name="ble_log_error">%1$s: napaka %2$d</string>
+    <string name="ble_log_firmware">Programska oprema %1$s</string>
+    <string name="ble_log_no_firmware_version">Različice programske opreme ni bilo mogoče prebrati</string>
+
+    <string name="history_error_list">Seznama zgodovine ni bilo mogoče prebrati: %1$s</string>
+    <string name="history_error_canceled">Prenos je preklican</string>
+    <string name="history_log_rejected_kept">%1$s: zavrnjenih zapisov: %2$d od %3$d, neobdelana datoteka je shranjena v telefonu</string>
+    <string name="history_log_rejected_lost">%1$s: zavrnjenih zapisov: %2$d, neobdelane datoteke ni bilo mogoče shraniti, zato prenos ni potrjen</string>
+    <string name="history_log_confirm_failed">Prenosa %1$s ni bilo mogoče potrditi: %2$s</string>
+    <string name="history_log_failed">Zgodovina %1$s ni uspela: %2$s</string>
+    <string name="history_log_done">Zgodovina: zapisov: %1$d, datotek: %2$d</string>
+    <string name="history_log_done_rejected">Zgodovina: zapisov: %1$d, datotek: %2$d, zavrnjenih: %3$d</string>
+
+    <string name="bridge_ended">Povezava s posrednikom se je končala</string>
+    <string name="bridge_unknown_host">Naslova posrednika ni bilo mogoče najti</string>
+    <string name="bridge_timeout">Posrednik ni pravočasno odgovoril</string>
+    <string name="bridge_cannot_connect">S posrednikom se ni bilo mogoče povezati. Preverite naslov, vrata in ali je telefon v istem omrežju</string>
+    <string name="bridge_tls_failed">Varna povezava ni uspela (%1$s)</string>
+    <string name="bridge_server_closed">Strežnik je zaprl povezavo</string>
+    <string name="bridge_dropped">Povezava s posrednikom je bila prekinjena</string>
+
+    <!-- State of the connection, in the pill at the top of a screen. Keep these short. -->
+    <string name="link_connected">Povezano</string>
+    <string name="link_listening">Poslušanje</string>
+    <string name="link_updating">Posodabljanje</string>
+    <string name="link_connecting">Povezovanje</string>
+    <string name="link_waiting">Čakanje na napravo</string>
+    <string name="link_reconnecting">Ponovno povezovanje</string>
+    <string name="link_bluetooth_off">Bluetooth izklopljen</string>
+    <string name="link_no_permission">Potrebno dovoljenje</string>
+    <string name="link_disconnected">Ni povezano</string>
+    <string name="link_no_device">Ni naprave</string>
+
+    <!-- How long ago, inside a sentence or after a dot: "Last reading · 5 min ago". s, min, h and d are the units' symbols. -->
+    <string name="time_just_now">pravkar</string>
+    <string name="time_seconds_ago">pred %1$d s</string>
+    <string name="time_minutes_ago">pred %1$d min</string>
+    <string name="time_hours_ago">pred %1$d h</string>
+    <string name="time_days_ago">pred %1$d d</string>
+
+    <!-- Date patterns, with the letters of java.text.SimpleDateFormat: d day, MMM short month, MMMM month, EEE short weekday, EEEE weekday. Change their order and punctuation, not the letters. -->
+    <string name="date_weekday_day_month">EEE, d. MMM</string>
+    <string name="date_weekday_day_month_long">EEEE, d. MMMM</string>
+
+    <!-- Charts. -->
+    <string name="chart_no_data_period">Za to obdobje ni podatkov</string>
+    <string name="tile_show_chart">Pokaži graf</string>
+    <string name="chart_description">Graf: %1$s, %2$s. %3$s</string>
+    <string name="chart_no_data">Ni podatkov.</string>
+    <string name="chart_steady">ves čas %1$s</string>
+    <string name="chart_highest">najvišja vrednost %1$s %2$s</string>
+    <string name="chart_highest_lowest">najvišja vrednost %1$s %2$s, najnižja %3$s %4$s</string>
+    <string name="chart_moment_time">ob %1$s</string>
+    <string name="chart_moment_day_time">%1$s ob %2$s</string>
+
+    <!-- Periods of the charts. The first five are the buttons above the charts: keep them to a few characters. -->
+    <string name="range_1h">1 h</string>
+    <string name="range_6h">6 h</string>
+    <string name="range_24h">24 h</string>
+    <string name="range_7d">7 d</string>
+    <string name="range_30d">30 d</string>
+    <string name="range_period_1h">zadnja ura</string>
+    <string name="range_period_6h">zadnjih 6 ur</string>
+    <string name="range_period_24h">zadnjih 24 ur</string>
+    <string name="range_period_7d">zadnjih 7 dni</string>
+    <string name="range_period_30d">zadnjih 30 dni</string>
+
+    <!-- Trends screen. -->
+    <string name="trends_title">Trendi</string>
+    <string name="trends_export">Izvozi CSV</string>
+    <string name="trends_export_title">Izvoz meritev</string>
+    <string name="trends_export_empty">V tem obdobju ni meritev</string>
+    <string name="particle_counts">Število delcev</string>
+    <string name="stat_min">Min.</string>
+    <string name="stat_average">Povprečje</string>
+    <string name="stat_max">Maks.</string>
+    <string name="stat_samples">Vzorci</string>
+    <string name="trends_empty_1h">V zadnji uri ni meritev</string>
+    <string name="trends_empty_6h">V zadnjih 6 urah ni meritev</string>
+    <string name="trends_empty_24h">V zadnjih 24 urah ni meritev</string>
+    <string name="trends_empty_7d">V zadnjih 7 dneh ni meritev</string>
+    <string name="trends_empty_30d">V zadnjih 30 dneh ni meritev</string>
+    <string name="trends_empty_hint">Meritve iz naprave Atmotube se shranjujejo sproti in se prikažejo tukaj.</string>
+    <string name="trends_newest">Najnovejša shranjena meritev: %1$s.</string>
+    <string name="trends_show_1h">Pokaži zadnjo uro</string>
+    <string name="trends_show_6h">Pokaži zadnjih 6 ur</string>
+    <string name="trends_show_24h">Pokaži zadnjih 24 ur</string>
+    <string name="trends_show_7d">Pokaži zadnjih 7 dni</string>
+    <string name="trends_show_30d">Pokaži zadnjih 30 dni</string>
+
+    <!-- Full-screen view of one metric. -->
+    <string name="detail_no_live">Ni meritve v živo</string>
+    <string name="detail_last_reading">Zadnja meritev · %1$s</string>
+    <string name="detail_now_updated">Zdaj · posodobljeno %1$s</string>
+    <string name="detail_about">Opis</string>
+    <string name="detail_levels">Razredi</string>
+    <string name="band_below">pod %1$s</string>
+    <string name="band_and_above">%1$s in več</string>
+
+    <!-- About card, in Settings. -->
+    <string name="about_tagline">Odprta, neuradna aplikacija za Atmotube PRO 2. Ni povezana s podjetjem Atmotube.</string>
+    <string name="about_version">Različica</string>
+    <string name="about_build">Graditev</string>
+    <string name="about_installed">Nameščeno</string>
+    <string name="about_installed_from">Nameščeno iz</string>
+    <string name="about_license">Licenca</string>
+    <string name="about_releases">Izdaje</string>
+    <string name="about_releases_text">Kaj je novega v posamezni različici</string>
+    <string name="about_source">Izvorna koda</string>
+
+    <!-- Looking for devices. -->
+    <string name="scan_unnamed_device">Naprava brez imena</string>
+    <string name="scan_failed">Iskanje ni uspelo (napaka %1$d). Izklopite in vklopite Bluetooth ter poskusite znova.</string>
+
+    <!-- Used on several screens. -->
+    <string name="action_allow">Dovoli</string>
+    <string name="action_connect">Poveži</string>
+
+    <!-- Now screen: notices about the connection. -->
+    <string name="bluetooth_off_title">Bluetooth je izklopljen</string>
+    <string name="now_bluetooth_off_text">Vklopite ga in aplikacija se bo znova povezala sama.</string>
+    <string name="action_turn_on_bluetooth">Vklopi Bluetooth</string>
+    <string name="now_permission_title">Potrebno je dovoljenje za Bluetooth</string>
+    <string name="now_permission_text">Aplikacija potrebuje dovoljenje za povezovanje z napravami v bližini.</string>
+    <string name="now_connection_lost">Povezava je prekinjena</string>
+    <string name="now_looking">Iskanje vaše naprave Atmotube</string>
+    <string name="now_reconnects_text">Telefon se bo znova povezal sam, takoj ko bo naprava v dosegu. To skoraj ne porablja baterije.</string>
+    <string name="now_try_now">Poskusi zdaj</string>
+    <string name="now_disconnected_title">Ni povezano</string>
+    <string name="now_disconnected_text">Spodnje meritve so zadnje prejete.</string>
+    <string name="now_nothing_heard">Oddajanje še ni zaznano</string>
+    <string name="now_gone_quiet">Naprava je utihnila</string>
+    <string name="now_listen_text">Način samo poslušanja bere, kar Atmotube oddaja. Potrebuje programsko opremo 3.1.0 ali novejšo, naprava pa lahko preneha oddajati, ko je z njo povezan drug telefon ali aplikacija.</string>
+    <string name="now_connect_instead">Raje poveži</string>
+    <string name="now_syncing">Sinhronizacija zgodovine iz naprave</string>
+    <string name="now_syncing_file">Sinhronizacija zgodovine iz naprave · datoteka %1$d od %2$d</string>
+
+    <!-- Now screen: the card at the top. The level's name stands in the ring with hero_air under it: "Good" over "air". -->
+    <string name="hero_air">kakovost zraka</string>
+    <string name="hero_is_good">Kakovost zraka je zelo dobra</string>
+    <string name="hero_is_fair">Kakovost zraka je dobra</string>
+    <string name="hero_is_moderate">Kakovost zraka je sprejemljiva</string>
+    <string name="hero_is_poor">Kakovost zraka je slaba</string>
+    <string name="hero_is_very_poor">Kakovost zraka je zelo slaba</string>
+    <string name="hero_is_extremely_poor">Kakovost zraka je izredno slaba</string>
+    <string name="hero_was_good">Kakovost zraka je bila zelo dobra</string>
+    <string name="hero_was_fair">Kakovost zraka je bila dobra</string>
+    <string name="hero_was_moderate">Kakovost zraka je bila sprejemljiva</string>
+    <string name="hero_was_poor">Kakovost zraka je bila slaba</string>
+    <string name="hero_was_very_poor">Kakovost zraka je bila zelo slaba</string>
+    <string name="hero_was_extremely_poor">Kakovost zraka je bila izredno slaba</string>
+    <string name="hero_show_metric">Pokaži: %1$s</string>
+    <string name="now_waiting_first">Čakanje na prvo meritev</string>
+    <string name="now_no_readings">Meritev še ni</string>
+    <string name="now_live">V živo</string>
+    <string name="now_updated">Posodobljeno %1$s</string>
+
+    <!-- Now screen: tiles and cards. -->
+    <string name="now_value_warming">Ogrevanje</string>
+    <string name="now_sensor_resting">Senzor miruje</string>
+    <string name="now_unreliable_charging">Nezanesljivo med polnjenjem</string>
+    <string name="now_high_after_charging">Po polnjenju lahko kaže previsoko</string>
+    <string name="now_measuring">Merjenje</string>
+    <string name="now_measure">Izmeri zdaj</string>
+    <string name="now_counts_next">Število delcev bo prikazano ob naslednji meritvi PM.</string>
+    <string name="now_no_counts">Števila delcev še ni. Senzor PM je med intervalnimi meritvami lahko izklopljen.</string>
+    <string name="now_particles_per_cm3">delcev na cm³</string>
+    <string name="now_typical_size">Značilna velikost %1$s</string>
+    <string name="now_pm_held">Prikazano je povprečje zadnje meritve PM. Senzor med intervalnimi meritvami miruje.</string>
+    <string name="now_location">Lokacija</string>
+    <string name="now_location_detail">Višina %1$d m · sateliti: %2$d od %3$d · natančnost %4$d m</string>
+    <string name="now_map">Zemljevid</string>
+    <string name="now_device_status">Stanje naprave</string>
+
+    <!-- Used on several screens. -->
+    <string name="action_dismiss">Opusti</string>
+    <string name="action_disconnect">Prekini povezavo</string>
+    <string name="action_apply">Uporabi</string>
+
+    <!-- Device screen: the device and its connection. -->
+    <string name="device_title">Naprava</string>
+    <string name="device_problem_title">Povezava</string>
+    <string name="device_none">Ni naprave</string>
+    <string name="device_pick">Za začetek izberite svoj Atmotube</string>
+    <string name="device_firmware">Programska oprema</string>
+    <string name="device_reading">Branje …</string>
+    <string name="device_last_broadcast">Zadnja oddaja</string>
+    <string name="device_nothing_heard">Še ni zaznana</string>
+    <string name="device_connected">Povezano</string>
+    <string name="device_connected_since">od %1$s</string>
+    <string name="device_last_reading">Zadnja meritev</string>
+    <string name="device_find">Poišči napravo</string>
+    <string name="device_show_update">Pokaži posodobitev</string>
+    <string name="device_allow_bluetooth">Dovoli Bluetooth</string>
+    <string name="device_stop_listening">Ustavi poslušanje</string>
+    <string name="device_switch">Zamenjaj</string>
+    <string name="device_forget">Pozabi</string>
+    <string name="device_forget_title">Pozabim napravo %1$s?</string>
+    <string name="device_forget_title_unnamed">Pozabim napravo?</string>
+    <string name="device_forget_text">Aplikacija prekine povezavo in se ne povezuje več. Meritve, ki so že shranjene v tem telefonu, ostanejo.</string>
+    <string name="device_link_header">Kako telefon dobiva meritve</string>
+    <string name="device_mode_connected">Povezano</string>
+    <string name="device_mode_listen">Samo poslušanje</string>
+    <string name="device_mode_connected_text">Povezava Bluetooth je ves čas vzpostavljena. Meritve prihajajo vsako sekundo, s številom delcev in GPS, delujejo pa tudi nastavitve naprave, sinhronizacija pomnilnika in umerjanje.</string>
+    <string name="device_mode_listen_text">Povezava ni vzpostavljena. Telefon prestreza meritve, ki jih Atmotube oddaja. Potrebna je programska oprema 3.1.0 ali novejša. Brez števila delcev in GPS; za nastavitve naprave, sinhronizacijo pomnilnika in umerjanje je potreben način »Povezano«.</string>
+    <string name="device_listen">Poslušanje</string>
+    <string name="device_listen_text">Redkejše poslušanje manj obremenjuje baterijo telefona. Vsakih 5 minut je preredko za merilnik prezračevanja. Ko telefon globoko spi, lahko pride do poslušanja pozneje, kot je nastavljeno.</string>
+
+    <!-- Device screen: the device's memory and the readings stored on the phone. -->
+    <string name="device_memory_header">Pomnilnik naprave</string>
+    <string name="device_memory_text">Atmotube meri tudi, ko telefona ni v bližini. Sinhronizacija te meritve prenese v grafe.</string>
+    <string name="device_last_sync">Zadnja sinhronizacija</string>
+    <string name="device_never">Nikoli</string>
+    <string name="device_sync_result_label">Rezultat</string>
+    <string name="device_sync_damaged">(poškodovanih in izpuščenih: %1$d)</string>
+    <string name="device_sync_damaged_kept">(poškodovanih in izpuščenih: %1$d, neobdelani podatki so shranjeni)</string>
+    <string name="device_sync_nothing">V napravi ni nič novega</string>
+    <string name="device_sync_failed">Ni uspelo: %1$s</string>
+    <string name="device_sync_file">Datoteka %1$d od %2$d</string>
+    <string name="device_syncing">Sinhronizacija …</string>
+    <string name="device_sync_now">Sinhroniziraj zdaj</string>
+    <string name="device_stored_header">Shranjeno v tem telefonu</string>
+    <string name="device_stored_readings">Meritve</string>
+    <string name="device_stored_from_device">Iz pomnilnika naprave</string>
+    <string name="device_stored_oldest">Najstarejša</string>
+    <string name="device_nothing_stored">Nič še ni shranjeno</string>
+    <string name="device_export_all">Izvozi vse kot CSV</string>
+
+    <!-- Device screen: sensors and tools. -->
+    <string name="device_sensors_header">Senzorji</string>
+    <string name="device_read_settings">Preberi nastavitve iz naprave</string>
+    <string name="device_sensors_need_connection">Za nastavitve senzorjev je potrebna povezava. Zgoraj preklopite na »Povezano«, da jih spremenite.</string>
+    <string name="device_sensors_connect">Povežite se z napravo, da spremenite, kako pogosto delujejo njeni senzorji.</string>
+    <string name="device_pm_header">Senzor delcev</string>
+    <string name="device_pm_text">Redkejše delovanje varčuje z baterijo naprave. Vrednosti PM se med meritvami ohranijo.</string>
+    <string name="device_pm_while_charging">Med polnjenjem naj deluje ves čas</string>
+    <string name="device_measuring">Merjenje …</string>
+    <string name="device_measure_particles">Izmeri delce zdaj</string>
+    <string name="device_gnss_header">Lokacija (GNSS)</string>
+    <string name="device_gnss_text">Meritvam doda lokacijo. Način »Vedno vklopljen« hitro izprazni baterijo naprave.</string>
+    <string name="device_gnss_fix_every">Lokacija vsakih</string>
+    <string name="device_more_often">Pogosteje</string>
+    <string name="device_less_often">Redkeje</string>
+    <string name="device_tools_header">Orodja</string>
+    <string name="device_tool_calibration_text">Umerite CO₂ na svežem zraku ter nastavite popravka temperature in vlažnosti</string>
+    <string name="device_tool_advanced">Napredne nastavitve</string>
+    <string name="device_tool_advanced_text">Interval meritev, gumb, senzor VOC, podrobnost pomnilnika, stanje baterije, čiščenje ventilatorja</string>
+    <string name="device_tool_firmware_text">Preverite, ali je na voljo novejša programska oprema, ali jo namestite iz datoteke</string>
+    <string name="device_tool_console">Ukazna konzola</string>
+    <string name="device_tool_console_text">Pošiljajte ukaze napravi in berite dnevnik povezave</string>
+
+    <plurals name="device_sync_result">
+        <item quantity="one">meritve: %1$d, datoteke: %2$d</item>
+        <item quantity="two">meritve: %1$d, datoteke: %2$d</item>
+        <item quantity="few">meritve: %1$d, datoteke: %2$d</item>
+        <item quantity="other">meritve: %1$d, datoteke: %2$d</item>
+    </plurals>
+
+    <!-- Used on several screens. -->
+    <string name="action_delete">Izbriši</string>
+    <string name="action_reset">Ponastavi</string>
+
+    <!-- Settings screen. -->
+    <string name="settings_title">Nastavitve</string>
+    <string name="settings_connection">Povezava</string>
+    <string name="settings_reconnect">Samodejno ponovno povezovanje</string>
+    <string name="settings_reconnect_text">Androidov čip Bluetooth v ozadju čaka na napravo in se znova poveže, ko je spet v dosegu. Porabi zelo malo baterije.</string>
+    <string name="settings_boot">Zaženi po ponovnem zagonu telefona</string>
+    <string name="settings_boot_text">Ob zagonu telefona znova vzpostavi povezavo.</string>
+    <string name="settings_sync">Sinhroniziraj pomnilnik naprave</string>
+    <string name="settings_sync_text">Po vsaki ponovni povezavi prenese meritve, ki jih je naprava zabeležila, ko vas ni bilo.</string>
+    <string name="settings_appearance">Videz</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_system">Sistemska</string>
+    <string name="theme_light">Svetla</string>
+    <string name="theme_dark">Temna</string>
+    <string name="settings_wallpaper">Barve ozadja</string>
+    <string name="settings_wallpaper_text">Obarva aplikacijo z barvami vašega ozadja.</string>
+    <string name="settings_smart_home">Pametni dom</string>
+    <string name="settings_bridge_off">Pošiljanje meritev posredniku MQTT. Izklopljeno.</string>
+    <string name="settings_bridge_sending">Meritve se pošiljajo na %1$s</string>
+    <string name="settings_bridge_connecting">Povezovanje s posrednikom %1$s</string>
+    <string name="settings_alerts">Opozorila</string>
+    <string name="settings_notifications_off">Obvestila so izklopljena</string>
+    <string name="settings_notifications_text">Dovolite obvestila, da vas aplikacija lahko opozori na slab zrak.</string>
+    <string name="settings_notify_from">Opozori od razreda</string>
+    <string name="settings_levels">Razredi kakovosti zraka</string>
+    <string name="settings_levels_text">Kje se začne posamezni razred. Uporabljajo jih grafi, barve, opozorila in pripomoček.</string>
+    <string name="settings_from_fair">Dobra od</string>
+    <string name="settings_from_moderate">Sprejemljiva od</string>
+    <string name="settings_from_poor">Slaba od</string>
+    <string name="settings_from_very_poor">Zelo slaba od</string>
+    <string name="settings_from_extremely_poor">Izredno slaba od</string>
+    <string name="settings_band_invalid">Vsaka vrednost mora biti pozitivno število, večje od vrednosti nad njo.</string>
+    <string name="settings_widget">Pripomoček na začetnem zaslonu</string>
+    <string name="settings_widget_values">Vrednosti, prikazane v pripomočku</string>
+    <string name="settings_data">Podatki</string>
+    <string name="settings_keep">Hrani meritve</string>
+    <string name="settings_retention_year">1 leto</string>
+    <string name="settings_delete_older_year">Izbrišem meritve, starejše od 1 leta?</string>
+    <string name="settings_delete_older_text">Iz tega telefona bodo izbrisane takoj. Tega ni mogoče razveljaviti.</string>
+    <string name="settings_delete_older_oldest">Vaša najstarejša meritev je z dne %1$s.</string>
+    <string name="settings_delete_older_export">Če želite kopijo, jih najprej izvozite: Naprava, Izvozi vse kot CSV.</string>
+    <string name="settings_delete_all">Izbriši vse shranjene meritve</string>
+    <string name="settings_delete_all_title">Izbrišem vse meritve?</string>
+    <string name="settings_delete_all_text">Izbrisane bodo vse meritve, shranjene v tem telefonu. Tega ni mogoče razveljaviti. Na meritve, ki so še v pomnilniku naprave, to ne vpliva.</string>
+    <string name="settings_about">O aplikaciji</string>
+
+    <plurals name="settings_retention_days">
+        <item quantity="one">%d dan</item>
+        <item quantity="two">%d dneva</item>
+        <item quantity="few">%d dnevi</item>
+        <item quantity="other">%d dni</item>
+    </plurals>
+    <plurals name="settings_delete_older_days">
+        <item quantity="one">Izbrišem meritve, starejše od %d dneva?</item>
+        <item quantity="two">Izbrišem meritve, starejše od %d dni?</item>
+        <item quantity="few">Izbrišem meritve, starejše od %d dni?</item>
+        <item quantity="other">Izbrišem meritve, starejše od %d dni?</item>
+    </plurals>
+
+    <!-- Insights screen. The three periods are buttons in one row: keep them short. -->
+    <string name="insights_title">Vpogledi</string>
+    <string name="insights_intro">Čemu ste bili izpostavljeni, ko ste imeli napravo pri sebi, in kako dobro se prostori zračijo.</string>
+    <string name="window_24h">24 ur</string>
+    <string name="window_7d">7 dni</string>
+    <string name="window_30d">30 dni</string>
+    <string name="window_in_last_24h">v zadnjih 24 urah</string>
+    <string name="window_in_last_7d">v zadnjih 7 dneh</string>
+    <string name="window_in_last_30d">v zadnjih 30 dneh</string>
+    <string name="insights_stale_air">Zatohel zrak</string>
+    <string name="insights_ventilation">Prezračevanje</string>
+    <string name="insights_where">Kje ste bili</string>
+    <string name="insights_method">Kako je to izračunano</string>
+
+    <!-- Insights: particles. -->
+    <string name="insights_no_particles">Ni meritev delcev %1$s. Senzor delcev naj bo vklopljen (Naprava, Senzorji), napravo pa imejte pri sebi.</string>
+    <string name="insights_avg_pm25">Povprečje PM2.5</string>
+    <string name="insights_who_24h">24-urna smernica SZO</string>
+    <string name="insights_who_annual">Letna smernica SZO</string>
+    <string name="insights_percent_of_guideline">%1$.0f %% smernice</string>
+    <string name="insights_times_guideline">%1$.1f× smernica</string>
+    <string name="insights_guideline_line">%1$s: %2$.0f µg/m³ (sredina traku)</string>
+    <string name="insights_highest_15">Najvišjih 15 minut</string>
+    <string name="insights_avg_pm10">Povprečje PM10</string>
+    <string name="insights_value_with_guideline">%1$.1f µg/m³ (smernica %2$.0f)</string>
+    <string name="insights_inhaled">Vdihani PM2.5, ocena</string>
+    <string name="insights_per_24h">Na 24 izmerjenih ur</string>
+    <string name="insights_dose_vs_who">≈ %1$.0f µg (pri ravni SZO: %2$.0f)</string>
+    <string name="insights_coverage">Na podlagi %1$s meritev %2$s.</string>
+    <string name="insights_coverage_small">To je majhen del časa, zato vrednosti razumite kot vzorec.</string>
+    <string name="insights_daily_title">PM2.5 po dnevih, zadnjih %1$d dni</string>
+    <string name="insights_today">Danes</string>
+    <string name="insights_daily_none">Noben dan še nima 6 ur meritev delcev. Bledi stolpci so dnevi z manj meritvami.</string>
+    <string name="insights_daily_zero">Izmerjenih dni: %1$d. Nobeden ni presegel 24-urne smernice SZO 15 µg/m³.</string>
+
+    <!-- Insights: stale air and ventilation. -->
+    <string name="insights_no_co2">Ni meritev CO₂ %1$s.</string>
+    <string name="insights_time_above_1000">Čas nad 1.000 ppm CO₂</string>
+    <string name="insights_percent_of_time">%1$.0f %% časa</string>
+    <string name="insights_above_2000">Nad 2.000 ppm</string>
+    <string name="insights_co2_note">Na podlagi %1$s meritev. Nad 1.000 ppm je treba prostor prezračiti; nad 2.000 ppm zrak ni primeren za zadrževanje v prostoru.</string>
+    <string name="insights_airing_now">Zračenje poteka</string>
+    <string name="insights_ach_unit">izmenjav zraka na uro</string>
+    <string name="insights_co2_already">CO₂ je pri %1$d ppm, torej že pod %2$d ppm.</string>
+    <string name="insights_co2_reaches">S to hitrostjo bo %1$d ppm padlo na %2$d ppm v približno %3$s.</string>
+    <string name="insights_no_measurement">Meritve še ni</string>
+    <string name="insights_how_to_measure">Če želite izmeriti prostor, pustite napravo v njem, ko vsi odidejo, ali odprite okna. Ko CO₂ 10 minut enakomerno pada, se tukaj prikaže izmenjava zraka v prostoru.</string>
+    <string name="insights_measured_2d">Izmerjeno v zadnjih 2 dneh</string>
+    <string name="insights_from_to">%1$s do %2$s</string>
+    <string name="insights_decay_detail">%1$,.0f → %2$,.0f ppm · razpolovni čas %3$s</string>
+    <string name="insights_ach_note">Izmenjave zraka na uro povedo, kako pogosto se zrak v prostoru zamenja. Vrednost velja za prazen prostor; če so v njem še ljudje, je dejanska izmenjava večja od prikazane.</string>
+
+    <!-- Insights: the path the device's GPS recorded. -->
+    <string name="insights_no_positions">Ni lokacij %1$s. Naprava mora imeti vklopljen senzor lokacije (Naprava, Senzorji, Lokacija) in pogled na nebo; lokacije se shranjujejo, ko je povezana, in ob sinhronizaciji pomnilnika.</string>
+    <string name="insights_track_summary">Prepotovano %1$s · slika zajema približno %2$s · sever je zgoraj</string>
+    <string name="insights_track_legend">Obarvano po PM2.5 z vašimi razredi; sivo, kjer ni bilo meritve delcev. Obroč: začetek. Pika: konec. Vrzel pomeni, da naprava več kot %1$d min ni sporočila lokacije.</string>
+    <string name="insights_share_gpx">Deli kot GPX za aplikacijo z zemljevidi</string>
+    <string name="insights_share_path">Deli pot</string>
+
+    <!-- Insights: how the figures are worked out. The headings of the first, third and fourth paragraph are group_particles, insights_stale_air and insights_ventilation. -->
+    <string name="method_particles_text">Povprečje velja za čas, ko je naprava merila, v 15-minutnih korakih, in se primerja s smernicami SZO za kakovost zraka iz leta 2021: 15 µg/m³ v 24 urah in 5 µg/m³ na leto za PM2.5 ter 45 in 15 za PM10.</string>
+    <string name="method_inhaled">Vdihana količina</string>
+    <string name="method_inhaled_text">Koncentracija × hitrost dihanja × čas. Za dihanje se upošteva 0,5 m³ na uro v mirovanju in 1,5 m³ na uro, ko naprava zazna gibanje, zaokroženo po priročniku US EPA Exposure Factors Handbook. To je ocena za primerjavo dni in krajev, ne zdravstveni podatek.</string>
+    <string name="method_stale_text">CO₂ je v zaprtih prostorih kazalnik prezračenosti, ne onesnaževalo, zato se šteje kot čas nad 1.000 in 2.000 ppm, kar sta orientacijski vrednosti nemške agencije za okolje.</string>
+    <string name="method_ventilation_text">Ko se prostor izprazni, CO₂ nad ravnjo zunanjega zraka (420 ppm) eksponentno pada. Hitrost tega padanja je izmenjava zraka: metoda upadanja sledilnega plina po standardu ASTM E741.</string>
+    <string name="method_voc_nox">VOC in NOx</string>
+    <string name="method_voc_nox_text">Ta indeksa sta relativna glede na nedavno izhodišče samega senzorja in nimata enote, zato zanju ni prikazana skupna vrednost.</string>
+
+    <plurals name="insights_daily_over">
+        <item quantity="one">Izmerjenih dni: %2$d. Nad 24-urno smernico SZO 15 µg/m³ (črtkana črta): %1$d. SZO dopušča 3 do 4 take dni na leto.</item>
+        <item quantity="two">Izmerjenih dni: %2$d. Nad 24-urno smernico SZO 15 µg/m³ (črtkana črta): %1$d. SZO dopušča 3 do 4 take dni na leto.</item>
+        <item quantity="few">Izmerjenih dni: %2$d. Nad 24-urno smernico SZO 15 µg/m³ (črtkana črta): %1$d. SZO dopušča 3 do 4 take dni na leto.</item>
+        <item quantity="other">Izmerjenih dni: %2$d. Nad 24-urno smernico SZO 15 µg/m³ (črtkana črta): %1$d. SZO dopušča 3 do 4 take dni na leto.</item>
+    </plurals>
+
+    <!-- Advanced settings of the device. -->
+    <string name="advanced_not_connected_text">Te nastavitve se berejo iz naprave in shranjujejo vanjo. Najprej jo povežite; način samo poslušanja ne zadostuje.</string>
+    <string name="advanced_about">O tej napravi</string>
+    <string name="advanced_serial">Serijska številka</string>
+    <string name="advanced_hardware">Strojna oprema</string>
+    <string name="advanced_battery_health">Stanje baterije</string>
+    <string name="advanced_charge_cycles">Cikli polnjenja</string>
+    <string name="advanced_readings">Meritve</string>
+    <string name="advanced_interval_text">Kako pogosto naprava sporoči vrednost in kako se vanjo združijo meritve, opravljene vmes.</string>
+    <string name="advanced_every">Interval</string>
+    <string name="advanced_report_the">Sporočena vrednost</string>
+    <string name="advanced_button">Gumb</string>
+    <string name="advanced_button_text">Kaj pokaže lučka, ko pritisnete gumb na napravi.</string>
+    <string name="advanced_button_pm">Pritisk zažene tudi senzor delcev</string>
+    <string name="advanced_voc">Senzor VOC</string>
+    <string name="advanced_voc_text">Plinski senzor, ki meri indeks VOC, TVOC in NOx. Izklop varčuje z baterijo naprave; teh treh meritev ni, dokler ga znova ne vklopite.</string>
+    <string name="advanced_voc_on">Senzor VOC vklopljen</string>
+    <string name="advanced_voc_off_title">Izklopim senzor VOC?</string>
+    <string name="advanced_voc_off_text">Indeksa VOC, TVOC in NOx ne bo, dokler ga znova ne vklopite, z njimi pa prenehajo tudi opozorila za VOC. Po ponovnem vklopu senzor morda potrebuje nekaj časa, da se umiri.</string>
+    <string name="advanced_switch_off">Izklopi</string>
+    <string name="advanced_memory_text">Kaj vsebuje posamezen zapis v pomnilniku naprave. Število delcev doda število delcev po velikosti in njihovo značilno velikost; podatki GPS dodajo višino, satelite in natančnost.</string>
+    <string name="advanced_maintenance">Vzdrževanje</string>
+    <string name="advanced_clean_text">Zažene čistilni cikel ventilatorja senzorja delcev.</string>
+    <string name="advanced_clean">Očisti senzor delcev</string>
+    <string name="advanced_clean_title">Očistim senzor delcev?</string>
+    <string name="advanced_clean_confirm_text">Ventilator bo zdaj izvedel čistilni cikel. Zračne odprtine naprave naj bodo proste.</string>
+    <string name="advanced_clean_action">Očisti</string>
+    <string name="advanced_note">Ti ukazi izvirajo iz Atmotubovega orodja za ukazno vrstico. Niso preverjeni z vsako različico programske opreme; če kateri ne deluje pravilno, ukazna konzola pokaže neobdelane odgovore naprave.</string>
+    <string name="advanced_unavailable">Ta programska oprema ni odgovorila na ukaz za to nastavitev.</string>
+    <string name="advanced_bad_answer">Aplikacija ni razumela odgovora naprave: »%1$s«</string>
+
+    <!-- Home Assistant screen. -->
+    <string name="bridge_send">Pošiljaj meritve</string>
+    <string name="bridge_intro">Telefon vsako meritev objavi pri vašem posredniku MQTT približno vsake pol minute, dokler ima aplikacija stik z napravo. Če je nastavljena integracija MQTT, Home Assistant sam doda Atmotube in njegove senzorje.</string>
+    <string name="bridge_status">Stanje</string>
+    <string name="bridge_status_off">Izklopljeno</string>
+    <string name="bridge_status_no_device">Naprava še ni izbrana</string>
+    <string name="bridge_status_sent">Povezano, zadnja meritev poslana %1$s</string>
+    <string name="bridge_status_waiting">Povezano, čakanje na naslednjo meritev</string>
+    <string name="bridge_status_connecting">Povezovanje</string>
+    <string name="bridge_broker">Posrednik</string>
+    <string name="bridge_address">Naslov</string>
+    <string name="bridge_address_hint">192.168.1.10 ali homeassistant.local</string>
+    <string name="bridge_port">Vrata</string>
+    <string name="bridge_tls">Šifrirana povezava (TLS)</string>
+    <string name="bridge_tls_off_note">Brez TLS uporabniško ime, geslo in meritve potujejo po omrežju nezaščiteni. V domačem omrežju je to običajno; drugje se temu izogibajte.</string>
+    <string name="bridge_tls_on_note">Posrednik potrebuje potrdilo, ki mu telefon zaupa. Samopodpisano potrdilo se zavrne.</string>
+    <string name="bridge_user">Uporabniško ime (neobvezno)</string>
+    <string name="bridge_password">Geslo (neobvezno)</string>
+    <string name="bridge_prefix">Predpona teme</string>
+    <string name="bridge_topics_note">Meritve se objavljajo v %1$s/%2$s/co2 in tako naprej.</string>
+    <string name="bridge_note">Geslo je shranjeno v zasebni shrambi aplikacije v tem telefonu. Meritve se pošiljajo le, ko je aplikacija povezana z napravo Atmotube ali jo posluša.</string>
+
+    <!-- Choosing a device, also the first screen of a new install. -->
+    <string name="scan_title">Izberite napravo</string>
+    <string name="scan_welcome">Odprta, neuradna aplikacija za Atmotube PRO 2. Povežite svojo napravo, da vidite zrak okoli sebe, hranite zgodovino in prejemate opozorila.</string>
+    <string name="scan_allow_title">Dovolite naprave v bližini</string>
+    <string name="scan_allow_text">Aplikacija potrebuje dovoljenje »Naprave v bližini«, da najde vaš Atmotube in se poveže z njim. Vaše lokacije ne uporablja.</string>
+    <string name="scan_bluetooth_off_text">Vklopite Bluetooth, da poiščete svoj Atmotube.</string>
+    <string name="scan_turn_on">Vklopi</string>
+    <string name="scan_looking">Iskanje naprav …</string>
+    <string name="scan_nearby">Naprave v bližini</string>
+    <string name="scan_hint">Atmotube imejte blizu. Če se ne prikaže, pritisnite njegov gumb.</string>
+    <string name="scan_scan">Išči</string>
+    <string name="scan_problem">Težava pri iskanju</string>
+    <string name="scan_none">Ni najdenih naprav.</string>
+    <string name="scan_no_atmotube">Atmotube ni bil najden. Če ima vaš drugo ime, vklopite »Pokaži vse naprave«.</string>
+    <string name="scan_show_all">Pokaži vse naprave</string>
+
+    <plurals name="advanced_seconds">
+        <item quantity="one">%d sekunda</item>
+        <item quantity="two">%d sekundi</item>
+        <item quantity="few">%d sekunde</item>
+        <item quantity="other">%d sekund</item>
+    </plurals>
+
+    <!-- What the app tells the user after a command to the device. Where there is a %1$s it is the device's own answer or a technical reason. -->
+    <string name="controller_pm_settings_unread">Nastavitev PM ni bilo mogoče prebrati</string>
+    <string name="controller_gps_settings_unread">Nastavitev GPS ni bilo mogoče prebrati</string>
+    <string name="controller_pm_start_failed">Meritve PM ni bilo mogoče zagnati</string>
+    <string name="controller_offsets_unread">Popravkov ni bilo mogoče prebrati (naprava je odgovorila »%1$s«)</string>
+    <string name="controller_offsets_saved">Popravka sta shranjena</string>
+    <string name="controller_offsets_refused">Naprava je zavrnila popravka (%1$s)</string>
+    <string name="controller_co2_calibrated">Senzor CO₂ je umerjen na %1$d ppm</string>
+    <string name="controller_calibration_refused">Naprava je zavrnila umerjanje (%1$s)</string>
+    <string name="controller_no_answer">Naprava ni odgovorila (%1$s)</string>
+    <string name="controller_interval_saved">Interval je shranjen</string>
+    <string name="controller_button_saved">Nastavitev gumba je shranjena</string>
+    <string name="controller_voc_on">Senzor VOC je vklopljen</string>
+    <string name="controller_voc_off">Senzor VOC je izklopljen</string>
+    <string name="controller_memory_saved">Nastavitev pomnilnika je shranjena</string>
+    <string name="controller_cleaning_started">Čiščenje ventilatorja se je začelo</string>
+    <string name="controller_change_refused">Naprava je zavrnila spremembo (%1$s)</string>
+    <string name="controller_not_atmotube">Ta naprava ni Atmotube PRO 2</string>
+    <string name="controller_unreachable">Naprave ni bilo mogoče doseči</string>
+    <string name="controller_connection_lost">Povezava je prekinjena</string>
+    <string name="controller_log_listening">Poslušanje oddajanja, brez povezave</string>
+    <string name="controller_log_listen_scan_failed">Iskanje pri poslušanju ni uspelo (napaka %1$d)</string>
+    <string name="controller_log_listen_start_failed">Poslušanja ni bilo mogoče začeti: %1$s</string>
+    <string name="controller_log_seen_nearby">Naprava je v bližini, neposredno povezovanje</string>
+    <string name="controller_log_clock_set">Ura naprave je nastavljena po telefonu (prej: %1$s)</string>
+    <string name="controller_log_clock_drift">odstopanje %1$d s</string>
+    <string name="controller_log_clock_unreadable">neberljiva</string>
+    <string name="controller_log_clock_failed">Ure naprave ni bilo mogoče nastaviti: %1$s</string>
+
+    <!-- The five tabs at the bottom. They share the width of the screen: one short word each. -->
+    <string name="tab_now">Zdaj</string>
+    <string name="tab_trends">Trendi</string>
+    <string name="tab_insights">Vpogledi</string>
+    <string name="tab_device">Naprava</string>
+    <string name="tab_settings">Nastavitve</string>
+
+    <!-- Alerts about a pollutant. Their titles are alert_title_… in phrases.xml. -->
+    <string name="channel_alerts_name">Opozorila o kakovosti zraka</string>
+    <string name="channel_alerts_description">Opozori, ko izbrano onesnaževalo doseže razred, ki ste ga izbrali.</string>
+
+    <!-- Shell console. -->
+    <string name="console_clear">Počisti dnevnik</string>
+    <string name="console_empty">Tukaj se prikažejo dnevnik povezave in odgovori na ukaze.</string>
+    <string name="console_command">Ukaz</string>
+    <string name="console_connect_first">Najprej povežite napravo</string>
+    <string name="console_send">Pošlji</string>
+
+    <!-- Home-screen widget, before any reading has arrived. -->
+    <string name="widget_connect_readings">Povežite se za prikaz meritev</string>
+
+    <!-- Sharing the console's log and the path: added on main after 2.0.0-beta.8. -->
+    <string name="console_share">Deli dnevnik</string>
+    <string name="console_share_subject">Dnevnik konzole Air Libre</string>
+    <string name="console_share_title">Deli dnevnik</string>
+    <string name="insights_gpx_failed">Datoteke GPX ni bilo mogoče zapisati</string>
+    <string name="insights_gpx_empty">V tem obdobju ni lokacij</string>
+</resources>

@@ -42,6 +42,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.gztproject.airlibre.R
 import com.gztproject.airlibre.core.ButtonMode
 import com.gztproject.airlibre.core.ButtonSetting
 import com.gztproject.airlibre.core.HistoryMode
@@ -52,9 +55,9 @@ import com.gztproject.airlibre.ui.AppViewModel
 import com.gztproject.airlibre.ui.components.NoticeCard
 import com.gztproject.airlibre.ui.components.SectionHeader
 import com.gztproject.airlibre.ui.components.ToggleRow
+import com.gztproject.airlibre.ui.components.phrase
 
 private val intervalChoices = listOf(1, 5, 10, 30, 60)
-private const val UNAVAILABLE = "This firmware did not answer the command for this setting."
 
 /**
  * Device settings the vendor's command-line tool exposes and the official app does not show.
@@ -87,13 +90,13 @@ fun AdvancedScreen(vm: AppViewModel, onBack: () -> Unit) {
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text("Advanced settings") },
+                title = { Text(stringResource(R.string.device_tool_advanced)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.action_back)) }
                 },
                 actions = {
                     IconButton(onClick = controller::refreshAdvanced, enabled = canEdit) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = "Read settings from the device")
+                        Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.device_read_settings))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -110,52 +113,50 @@ fun AdvancedScreen(vm: AppViewModel, onBack: () -> Unit) {
         ) {
             if (!connected) {
                 NoticeCard(
-                    title = "Device not connected",
-                    text = "These settings are read from and stored on the device. Connect it first; listen-only mode is not enough.",
+                    title = stringResource(R.string.not_connected_title),
+                    text = stringResource(R.string.advanced_not_connected_text),
                     icon = Icons.Outlined.WarningAmber,
                     tone = MaterialTheme.colorScheme.error,
                 )
             }
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
 
-            SectionHeader("About this device")
+            SectionHeader(stringResource(R.string.advanced_about))
             SettingsCard {
                 Column(Modifier.padding(16.dp)) {
-                    InfoRow("Serial number", state.serial ?: "—")
-                    InfoRow("Firmware", firmware ?: "—")
-                    InfoRow("Hardware", state.hardware ?: "—")
-                    InfoRow("Battery health", state.battery?.let { "${it.healthPercent} %" } ?: "—")
-                    InfoRow("Charge cycles", state.battery?.cycles?.toString() ?: "—")
+                    InfoRow(stringResource(R.string.advanced_serial), state.serial ?: "—")
+                    InfoRow(stringResource(R.string.device_firmware), firmware ?: "—")
+                    InfoRow(stringResource(R.string.advanced_hardware), state.hardware ?: "—")
+                    InfoRow(stringResource(R.string.advanced_battery_health), state.battery?.let { "${it.healthPercent} %" } ?: "—")
+                    InfoRow(stringResource(R.string.advanced_charge_cycles), state.battery?.cycles?.toString() ?: "—")
                     if (state.battery == null && state.loaded) Unavailable(state.replies["battery status"])
                 }
             }
 
-            SectionHeader("Readings")
+            SectionHeader(stringResource(R.string.advanced_readings))
             SettingsCard {
                 Column(Modifier.padding(16.dp)) {
-                    Caption(
-                        "How often the device reports a value, and how the measurements taken in between are combined into it.",
-                    )
+                    Caption(stringResource(R.string.advanced_interval_text))
                     val interval = state.interval
                     if (interval == null && state.loaded) Unavailable(state.replies["interval"])
-                    Label("Every")
+                    Label(stringResource(R.string.advanced_every))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         (intervalChoices + listOfNotNull(interval?.seconds)).distinct().sorted().forEach { seconds ->
                             FilterChip(
                                 selected = interval?.seconds == seconds,
                                 onClick = { interval?.let { controller.setReadingInterval(it.copy(seconds = seconds)) } },
-                                label = { Text(if (seconds == 1) "1 second" else "$seconds seconds") },
+                                label = { Text(pluralStringResource(R.plurals.advanced_seconds, seconds, seconds)) },
                                 enabled = canEdit && interval != null,
                             )
                         }
                     }
-                    Label("Report the")
+                    Label(stringResource(R.string.advanced_report_the))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         IntervalMode.entries.forEach { mode ->
                             FilterChip(
                                 selected = interval?.mode == mode,
                                 onClick = { interval?.let { controller.setReadingInterval(ReadingInterval(it.seconds, mode)) } },
-                                label = { Text(mode.label) },
+                                label = { Text(phrase(mode.label)) },
                                 enabled = canEdit && interval != null,
                             )
                         }
@@ -163,10 +164,10 @@ fun AdvancedScreen(vm: AppViewModel, onBack: () -> Unit) {
                 }
             }
 
-            SectionHeader("Button")
+            SectionHeader(stringResource(R.string.advanced_button))
             SettingsCard {
                 Column(Modifier.padding(16.dp)) {
-                    Caption("What the light shows when you press the button on the device.")
+                    Caption(stringResource(R.string.advanced_button_text))
                     val button = state.button
                     if (button == null && state.loaded) Unavailable(state.replies["button mode"])
                     Spacer(Modifier.height(8.dp))
@@ -175,40 +176,34 @@ fun AdvancedScreen(vm: AppViewModel, onBack: () -> Unit) {
                             FilterChip(
                                 selected = button?.mode == mode,
                                 onClick = { button?.let { controller.setButton(it.copy(mode = mode)) } },
-                                label = { Text(mode.label) },
+                                label = { Text(phrase(mode.label)) },
                                 enabled = canEdit && button != null,
                             )
                         }
                     }
                     SwitchLine(
-                        "A press also runs the particle sensor",
+                        stringResource(R.string.advanced_button_pm),
                         checked = button?.startsPm == true,
                         enabled = canEdit && button != null,
                     ) { checked -> button?.let { controller.setButton(ButtonSetting(it.mode, checked)) } }
                 }
             }
 
-            SectionHeader("VOC sensor")
+            SectionHeader(stringResource(R.string.advanced_voc))
             SettingsCard {
                 Column(Modifier.padding(16.dp)) {
-                    Caption(
-                        "The gas sensor behind the VOC index, TVOC and NOx. Switching it off saves the device's " +
-                            "battery; those three readings stop until it is on again.",
-                    )
+                    Caption(stringResource(R.string.advanced_voc_text))
                     if (state.vocOn == null && state.loaded) Unavailable(state.replies["voc mode"])
-                    SwitchLine("VOC sensor on", checked = state.vocOn == true, enabled = canEdit && state.vocOn != null) { checked ->
+                    SwitchLine(stringResource(R.string.advanced_voc_on), checked = state.vocOn == true, enabled = canEdit && state.vocOn != null) { checked ->
                         if (checked) controller.setVocSensor(true) else confirmVocOff = true
                     }
                 }
             }
 
-            SectionHeader("Device memory")
+            SectionHeader(stringResource(R.string.device_memory_header))
             SettingsCard {
                 Column(Modifier.padding(16.dp)) {
-                    Caption(
-                        "What each record in the device's memory holds. Particle counts add the number of particles " +
-                            "per size and their typical size; GPS details add altitude, satellites and accuracy.",
-                    )
+                    Caption(stringResource(R.string.advanced_memory_text))
                     if (state.historyMode == null && state.loaded) Unavailable(state.replies["history mode"])
                     Spacer(Modifier.height(8.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -216,7 +211,7 @@ fun AdvancedScreen(vm: AppViewModel, onBack: () -> Unit) {
                             FilterChip(
                                 selected = state.historyMode == mode,
                                 onClick = { controller.setHistoryMode(mode) },
-                                label = { Text(mode.label) },
+                                label = { Text(phrase(mode.label)) },
                                 enabled = canEdit && state.historyMode != null,
                             )
                         }
@@ -224,48 +219,45 @@ fun AdvancedScreen(vm: AppViewModel, onBack: () -> Unit) {
                 }
             }
 
-            SectionHeader("Maintenance")
+            SectionHeader(stringResource(R.string.advanced_maintenance))
             SettingsCard {
                 Column(Modifier.padding(16.dp)) {
-                    Caption("Runs the particle sensor's fan cleaning cycle.")
+                    Caption(stringResource(R.string.advanced_clean_text))
                     Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = { confirmClean = true }, enabled = canEdit) { Text("Clean particle sensor") }
+                    OutlinedButton(onClick = { confirmClean = true }, enabled = canEdit) { Text(stringResource(R.string.advanced_clean)) }
                 }
             }
             HorizontalDivider(Modifier.padding(top = 20.dp, bottom = 8.dp))
-            Caption(
-                "These commands come from Atmotube's own command-line tool. They have not been checked against " +
-                    "every firmware version; if one misbehaves, the shell console shows the device's raw replies.",
-            )
+            Caption(stringResource(R.string.advanced_note))
         }
     }
 
     if (confirmVocOff) {
         AlertDialog(
             onDismissRequest = { confirmVocOff = false },
-            title = { Text("Switch the VOC sensor off?") },
-            text = { Text("VOC index, TVOC and NOx stop until you switch it back on, and VOC alerts stop with them. The sensor may need a while to settle after it is switched back on.") },
+            title = { Text(stringResource(R.string.advanced_voc_off_title)) },
+            text = { Text(stringResource(R.string.advanced_voc_off_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmVocOff = false
                     controller.setVocSensor(false)
-                }) { Text("Switch off") }
+                }) { Text(stringResource(R.string.advanced_switch_off)) }
             },
-            dismissButton = { TextButton(onClick = { confirmVocOff = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmVocOff = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
     if (confirmClean) {
         AlertDialog(
             onDismissRequest = { confirmClean = false },
-            title = { Text("Clean the particle sensor?") },
-            text = { Text("The fan runs its cleaning cycle now. Keep the device's air openings clear.") },
+            title = { Text(stringResource(R.string.advanced_clean_title)) },
+            text = { Text(stringResource(R.string.advanced_clean_confirm_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmClean = false
                     controller.cleanPmSensor()
-                }) { Text("Clean") }
+                }) { Text(stringResource(R.string.advanced_clean_action)) }
             },
-            dismissButton = { TextButton(onClick = { confirmClean = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmClean = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }
@@ -283,7 +275,7 @@ private fun Label(text: String) {
 @Composable
 private fun Unavailable(reply: String?) {
     Text(
-        if (reply.isNullOrEmpty()) UNAVAILABLE else "The app could not read the device's answer: \"$reply\"",
+        if (reply.isNullOrEmpty()) stringResource(R.string.advanced_unavailable) else stringResource(R.string.advanced_bad_answer, reply),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.error,
         modifier = Modifier.padding(top = 6.dp),

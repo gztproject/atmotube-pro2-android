@@ -13,12 +13,12 @@ enum class PmSensorState(val code: Int) {
     ON(1),
 }
 
-enum class PmMode(val code: Int, val label: String) {
-    ON_DEMAND(0, "On demand"),
-    ALWAYS_ON(1, "Always on"),
-    MIN_15(2, "Every 15 minutes"),
-    MIN_10(3, "Every 10 minutes"),
-    MIN_5(4, "Every 5 minutes"),
+enum class PmMode(val code: Int, val label: Phrase) {
+    ON_DEMAND(0, Phrase.PM_MODE_ON_DEMAND),
+    ALWAYS_ON(1, Phrase.PM_MODE_ALWAYS_ON),
+    MIN_15(2, Phrase.PM_MODE_15_MINUTES),
+    MIN_10(3, Phrase.PM_MODE_10_MINUTES),
+    MIN_5(4, Phrase.PM_MODE_5_MINUTES),
 }
 
 enum class GnssSensorState(val code: Int) {
@@ -26,10 +26,10 @@ enum class GnssSensorState(val code: Int) {
     ON(1),
 }
 
-enum class GnssMode(val code: Int, val label: String) {
-    ALWAYS_OFF(0, "Always off"),
-    TIMER(1, "Timer"),
-    ALWAYS_ON(2, "Always on"),
+enum class GnssMode(val code: Int, val label: Phrase) {
+    ALWAYS_OFF(0, Phrase.GNSS_MODE_ALWAYS_OFF),
+    TIMER(1, Phrase.GNSS_MODE_TIMER),
+    ALWAYS_ON(2, Phrase.GNSS_MODE_ALWAYS_ON),
 }
 
 data class PmStatus(
@@ -110,33 +110,33 @@ fun gnssTimerEditor(status: GnssStatus): Int =
 // `identity` is a list of words, the serial number fifth.
 
 /** How the readings inside one interval become the reported value. */
-enum class IntervalMode(val code: Int, val label: String) {
-    AVERAGE(0, "Average"),
-    MEDIAN(1, "Median"),
-    MIN(2, "Lowest"),
-    MAX(3, "Highest"),
+enum class IntervalMode(val code: Int, val label: Phrase) {
+    AVERAGE(0, Phrase.INTERVAL_MODE_AVERAGE),
+    MEDIAN(1, Phrase.INTERVAL_MODE_MEDIAN),
+    MIN(2, Phrase.INTERVAL_MODE_LOWEST),
+    MAX(3, Phrase.INTERVAL_MODE_HIGHEST),
 }
 
 data class ReadingInterval(val seconds: Int, val mode: IntervalMode)
 
 /** What a press of the device button shows on its light. */
-enum class ButtonMode(val code: Int, val label: String) {
-    OFF(0, "Off"),
-    AQS(1, "Air quality score"),
-    CO2(2, "CO₂"),
-    TVOC(3, "TVOC"),
-    NOX(4, "NOx"),
-    PM(5, "Particles"),
+enum class ButtonMode(val code: Int, val label: Phrase) {
+    OFF(0, Phrase.BUTTON_MODE_OFF),
+    AQS(1, Phrase.BUTTON_MODE_SCORE),
+    CO2(2, Phrase.METRIC_CO2),
+    TVOC(3, Phrase.METRIC_TVOC),
+    NOX(4, Phrase.METRIC_NOX),
+    PM(5, Phrase.BUTTON_MODE_PARTICLES),
 }
 
 data class ButtonSetting(val mode: ButtonMode, val startsPm: Boolean)
 
 /** What the device stores in each record of its memory. */
-enum class HistoryMode(val code: Int, val label: String) {
-    DEFAULT(0, "Standard"),
-    EXTENDED_PM(1, "With particle counts"),
-    EXTENDED_GPS(2, "With GPS details"),
-    EXTENDED_PM_GPS(3, "With both"),
+enum class HistoryMode(val code: Int, val label: Phrase) {
+    DEFAULT(0, Phrase.HISTORY_MODE_STANDARD),
+    EXTENDED_PM(1, Phrase.HISTORY_MODE_PARTICLES),
+    EXTENDED_GPS(2, Phrase.HISTORY_MODE_GPS),
+    EXTENDED_PM_GPS(3, Phrase.HISTORY_MODE_BOTH),
 }
 
 data class BatteryHealth(val cycles: Int, val healthPercent: Int)

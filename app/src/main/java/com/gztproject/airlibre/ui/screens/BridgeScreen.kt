@@ -32,6 +32,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.res.stringResource
+import com.gztproject.airlibre.R
 import com.gztproject.airlibre.core.HomeAssistant
 import com.gztproject.airlibre.data.MqttConfig
 import com.gztproject.airlibre.ui.AppViewModel
@@ -64,7 +66,7 @@ fun BridgeScreen(vm: AppViewModel, onBack: () -> Unit) {
             TopAppBar(
                 title = { Text("Home Assistant") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.action_back)) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
@@ -81,35 +83,32 @@ fun BridgeScreen(vm: AppViewModel, onBack: () -> Unit) {
             SettingsCard {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ToggleRow(
-                        "Send readings",
+                        stringResource(R.string.bridge_send),
                         checked = saved.enabled,
                         onChange = { on -> vm.settings.setMqtt(edited.copy(enabled = on)) },
                         enabled = valid || saved.enabled,
                         style = MaterialTheme.typography.titleMedium,
                     )
-                    Note(
-                        "The phone publishes each reading to your MQTT broker about every half minute while the app has the " +
-                            "device. With the MQTT integration set up, Home Assistant adds the Atmotube and its sensors by itself.",
-                    )
+                    Note(stringResource(R.string.bridge_intro))
                     val status = when {
-                        !saved.enabled -> "Off"
-                        device == null -> "No device picked yet"
-                        state.connected && state.lastPublishedAt > 0 -> "Connected, last reading sent ${relativeTime(state.lastPublishedAt)}"
-                        state.connected -> "Connected, waiting for the next reading"
-                        else -> state.problem ?: "Connecting"
+                        !saved.enabled -> stringResource(R.string.bridge_status_off)
+                        device == null -> stringResource(R.string.bridge_status_no_device)
+                        state.connected && state.lastPublishedAt > 0 -> stringResource(R.string.bridge_status_sent, relativeTime(state.lastPublishedAt))
+                        state.connected -> stringResource(R.string.bridge_status_waiting)
+                        else -> state.problem ?: stringResource(R.string.bridge_status_connecting)
                     }
-                    InfoRow("Status", status)
+                    InfoRow(stringResource(R.string.bridge_status), status)
                 }
             }
 
-            SectionHeader("Broker")
+            SectionHeader(stringResource(R.string.bridge_broker))
             SettingsCard {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
                         value = host,
                         onValueChange = { host = it },
-                        label = { Text("Address") },
-                        placeholder = { Text("192.168.1.10 or homeassistant.local") },
+                        label = { Text(stringResource(R.string.bridge_address)) },
+                        placeholder = { Text(stringResource(R.string.bridge_address_hint)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                         modifier = Modifier.fillMaxWidth(),
@@ -117,14 +116,14 @@ fun BridgeScreen(vm: AppViewModel, onBack: () -> Unit) {
                     OutlinedTextField(
                         value = port,
                         onValueChange = { port = it.filter(Char::isDigit).take(5) },
-                        label = { Text("Port") },
+                        label = { Text(stringResource(R.string.bridge_port)) },
                         isError = portNumber == null,
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     ToggleRow(
-                        "Encrypted connection (TLS)",
+                        stringResource(R.string.bridge_tls),
                         checked = tls,
                         onChange = { on ->
                             tls = on
@@ -134,21 +133,21 @@ fun BridgeScreen(vm: AppViewModel, onBack: () -> Unit) {
                         },
                     )
                     if (!tls) {
-                        Note("Without TLS the user name, password and readings cross the network unprotected. That is usual on a home network; avoid it anywhere else.")
+                        Note(stringResource(R.string.bridge_tls_off_note))
                     } else {
-                        Note("The broker needs a certificate the phone trusts. A self-signed one is refused.")
+                        Note(stringResource(R.string.bridge_tls_on_note))
                     }
                     OutlinedTextField(
                         value = user,
                         onValueChange = { user = it },
-                        label = { Text("User name (optional)") },
+                        label = { Text(stringResource(R.string.bridge_user)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
                         value = password,
                         onValueChange = { password = it },
-                        label = { Text("Password (optional)") },
+                        label = { Text(stringResource(R.string.bridge_password)) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -157,23 +156,22 @@ fun BridgeScreen(vm: AppViewModel, onBack: () -> Unit) {
                     OutlinedTextField(
                         value = prefix,
                         onValueChange = { prefix = it },
-                        label = { Text("Topic prefix") },
+                        label = { Text(stringResource(R.string.bridge_prefix)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     device?.let {
-                        Note("Readings go to ${HomeAssistant.cleanPrefix(prefix)}/${HomeAssistant.deviceId(it.address)}/co2 and so on.")
+                        Note(stringResource(R.string.bridge_topics_note, HomeAssistant.cleanPrefix(prefix), HomeAssistant.deviceId(it.address)))
                     }
                     Button(
                         onClick = { vm.settings.setMqtt(edited) },
                         enabled = valid && edited != saved,
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Save") }
+                    ) { Text(stringResource(R.string.action_save)) }
                 }
             }
             Note(
-                "The password is kept in the app's private storage on this phone. Readings are sent only while the app " +
-                    "is connected to, or listening to, the Atmotube.",
+                stringResource(R.string.bridge_note),
                 Modifier.padding(top = 16.dp, start = 4.dp),
             )
         }

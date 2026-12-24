@@ -8,6 +8,7 @@ import com.gztproject.airlibre.core.HistoryMeasurement
 import com.gztproject.airlibre.core.Metric
 import com.gztproject.airlibre.core.TrackPoint
 import com.gztproject.airlibre.core.chargingSkewsClimate
+import com.gztproject.airlibre.core.csvHeader
 import com.gztproject.airlibre.core.pmValues
 import com.gztproject.airlibre.core.AtmotubePmReading
 import com.gztproject.airlibre.core.Co2Sample
@@ -266,9 +267,7 @@ class SampleStore(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, D
     /** Writes every row between [from] and [to] as CSV, oldest first. Returns the row count. */
     suspend fun exportCsv(from: Long, to: Long, out: Writer): Int = withContext(Dispatchers.IO) {
         val format = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
-        val header = listOf("timestamp", "time", "source") +
-            Metric.entries.map { "${it.label} (${it.unit})" } + listOf("flags", "latitude", "longitude")
-        out.append(header.joinToString(",") { csvField(it) }).append('\n')
+        out.append(csvHeader().joinToString(",") { csvField(it) }).append('\n')
         var rows = 0
         val columns = (listOf("ts", "src") + Metric.entries.map { it.column } + listOf("flags", "lat", "lon")).joinToString(", ")
         readableDatabase.rawQuery(

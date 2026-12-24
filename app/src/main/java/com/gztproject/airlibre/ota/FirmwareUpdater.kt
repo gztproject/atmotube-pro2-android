@@ -3,6 +3,8 @@ package com.gztproject.airlibre.ota
 import android.bluetooth.BluetoothDevice
 import android.content.Context
 import android.net.Uri
+import androidx.annotation.StringRes
+import com.gztproject.airlibre.R
 import com.gztproject.airlibre.core.Firmware
 import com.gztproject.airlibre.core.FirmwareImageInfo
 import com.gztproject.airlibre.core.inspectFirmwareImage
@@ -49,18 +51,19 @@ sealed interface FirmwareStage {
     data class Downloading(val version: String) : FirmwareStage
 
     /** An image is loaded and checked, waiting for the user to start. */
-    data class Ready(val image: FirmwareImageInfo, val source: String, val notes: String? = null) : FirmwareStage
+    data class Ready(val image: FirmwareImageInfo, @StringRes val source: Int, val notes: String? = null) : FirmwareStage
     data class Installing(val step: Step, val sentBytes: Int = 0, val totalBytes: Int = 0, val version: String) : FirmwareStage
     data class Done(val version: String) : FirmwareStage
+    /** [message] is in the language the app had when the update failed. */
     data class Failed(val message: String) : FirmwareStage
 
-    enum class Step(val label: String) {
-        CONNECT("Connecting to the device"),
-        VALIDATE("Checking what the device has"),
-        UPLOAD("Sending the firmware"),
-        TEST("Marking it to be tried"),
-        RESET("Restarting the device"),
-        CONFIRM("Checking that it started, then keeping it"),
+    enum class Step(@StringRes val label: Int) {
+        CONNECT(R.string.firmware_step_connect),
+        VALIDATE(R.string.firmware_step_validate),
+        UPLOAD(R.string.firmware_step_upload),
+        TEST(R.string.firmware_step_test),
+        RESET(R.string.firmware_step_reset),
+        CONFIRM(R.string.firmware_step_confirm),
     }
 }
 
@@ -127,13 +130,13 @@ class FirmwareUpdater(
             val firmware = currentFirmware()
             val mac = shell("mac")?.let(::parseDeviceMac)
             if (firmware == null || mac == null) {
-                _stage.value = FirmwareStage.Failed("Could not read the device's address and firmware version. Is it connected?")
+                _stage.value = FirmwareStage.Failed(text(R.string.firmware_error_no_address))
                 return@launch
             }
             val reply = runCatching { withContext(Dispatchers.IO) { httpGet(otaCheckUrl(mac, firmware), MAX_REPLY_BYTES) } }
             _stage.value = reply.fold(
                 onSuccess = { bytes -> parseOtaReply(String(bytes, Charsets.UTF_8))?.let { FirmwareStage.Offered(it) } ?: FirmwareStage.UpToDate },
-                onFailure = { FirmwareStage.Failed("Could not reach the update server (${it.message ?: it.javaClass.simpleName})") },
+                onFailure = { FirmwareStage.Failed(text(R.string.firmware_error_server, it.message ?: it.javaClass.simpleName)) },
             )
         }
     }
@@ -144,8 +147,8 @@ class FirmwareUpdater(
         job = scope.launch {
             val bytes = runCatching { withContext(Dispatchers.IO) { httpGet(offer.url, Firmware.MAX_IMAGE_BYTES) } }
             bytes.fold(
-                onSuccess = { accept(it, "Downloaded from Atmotube", offer.notes, offer.switchSeconds) },
-                onFailure = { _stage.value = FirmwareStage.Failed("Download failed (${it.message ?: it.javaClass.simpleName})") },
+                onSuccess = { accept(it, R.string.firmware_source_download, offer.notes, offer.switchSeconds) },
+                onFailure = { _stage.value = FirmwareStage.Failed(text(R.string.firmware_error_download, it.message ?: it.javaClass.simpleName)) },
             )
         }
     }
@@ -156,21 +159,21 @@ class FirmwareUpdater(
             val bytes = runCatching {
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openInputStream(uri)?.use { readLimited(it, Firmware.MAX_IMAGE_BYTES) }
-                        ?: error("The file could not be opened")
+                        ?: error(text(R.string.firmware_error_open))
                 }
             }
             bytes.fold(
-                onSuccess = { accept(it, "From a file") },
-                onFailure = { _stage.value = FirmwareStage.Failed("Could not read the file (${it.message ?: it.javaClass.simpleName})") },
+                onSuccess = { accept(it, R.string.firmware_source_file) },
+                onFailure = { _stage.value = FirmwareStage.Failed(text(R.string.firmware_error_file, it.message ?: it.javaClass.simpleName)) },
             )
         }
     }
 
-    private fun accept(bytes: ByteArray, source: String, notes: String? = null, switch: Int? = null) {
+    private fun accept(bytes: ByteArray, @StringRes source: Int, notes: String? = null, switch: Int? = null) {
         val info = inspectFirmwareImage(bytes)
         if (info == null) {
             image = null
-            _stage.value = FirmwareStage.Failed("This is not a firmware image for the device (no MCUboot header or hash).")
+            _stage.value = FirmwareStage.Failed(text(R.string.firmware_error_not_image))
             return
         }
         image = bytes
@@ -185,12 +188,12 @@ class FirmwareUpdater(
         val version = ready.image.version
         val device = pauseLink()
         if (device == null) {
-            _stage.value = FirmwareStage.Failed("Bluetooth is not available.")
+            _stage.value = FirmwareStage.Failed(text(R.string.firmware_error_no_bluetooth))
             resumeLink()
             return
         }
         _stage.value = FirmwareStage.Installing(FirmwareStage.Step.CONNECT, version = version)
-        log("Firmware update to $version started")
+        log(text(R.string.firmware_log_started, version))
         job = scope.launch {
             // Let the normal connection close first, so this is the only link to the device.
             delay(LINK_CLOSE_WAIT_MS)
@@ -206,7 +209,7 @@ class FirmwareUpdater(
             try {
                 upgrade.start(bytes, settings)
             } catch (e: McuMgrException) {
-                finish(FirmwareStage.Failed("The image was refused before anything was sent (${e.message})"))
+                finish(FirmwareStage.Failed(text(R.string.firmware_error_refused, e.message.toString())))
             }
         }
     }
@@ -238,9 +241,9 @@ class FirmwareUpdater(
         _stage.value = result
         log(
             when (result) {
-                is FirmwareStage.Done -> "Firmware ${result.version} installed"
-                is FirmwareStage.Failed -> "Firmware update failed: ${result.message}"
-                else -> "Firmware update stopped"
+                is FirmwareStage.Done -> text(R.string.firmware_done_title, result.version)
+                is FirmwareStage.Failed -> text(R.string.firmware_log_failed, result.message)
+                else -> text(R.string.firmware_log_stopped)
             },
         )
         // Give this transport time to let go of the device before the normal link comes back;
@@ -257,7 +260,7 @@ class FirmwareUpdater(
 
         override fun onStateChanged(prevState: FirmwareUpgradeManager.State, newState: FirmwareUpgradeManager.State) {
             val step = stepOf(newState) ?: return
-            log("Firmware update: ${step.label}")
+            log(text(R.string.firmware_log_step, text(step.label)))
             _stage.value = FirmwareStage.Installing(step, version = version)
         }
 
@@ -268,24 +271,24 @@ class FirmwareUpdater(
         override fun onUpgradeCompleted() = finish(FirmwareStage.Done(version))
 
         override fun onUpgradeCanceled(state: FirmwareUpgradeManager.State) =
-            finish(FirmwareStage.Failed("Stopped. The device keeps the firmware it had."))
+            finish(FirmwareStage.Failed(text(R.string.firmware_error_stopped)))
 
         override fun onUpgradeFailed(state: FirmwareUpgradeManager.State, error: McuMgrException) {
             val reason = error.message ?: error.javaClass.simpleName
             val afterRestart = state == FirmwareUpgradeManager.State.RESET || state == FirmwareUpgradeManager.State.CONFIRM
             if (!afterRestart) {
-                finish(FirmwareStage.Failed("Failed while ${stepOf(state)?.label?.lowercase() ?: "starting"} ($reason). The device keeps the firmware it had."))
+                finish(FirmwareStage.Failed(text(failedWhile(stepOf(state)), reason)))
                 return
             }
             // The device may have started the new firmware and only the last step was missed.
             // Without that step the bootloader goes back to the old firmware on the next restart.
-            log("Firmware update: the last step failed ($reason), trying it again")
+            log(text(R.string.firmware_log_last_step_failed, reason))
             scope.launch { finish(confirmLate(version, hashHex, reason)) }
         }
     }
 
     private suspend fun confirmLate(version: String, hashHex: String, reason: String): FirmwareStage {
-        val link = transport ?: return FirmwareStage.Failed("The update did not finish ($reason).")
+        val link = transport ?: return FirmwareStage.Failed(text(R.string.firmware_error_unfinished, reason))
         repeat(LATE_CONFIRM_TRIES) { attempt ->
             delay(LATE_CONFIRM_WAIT_MS)
             val outcome = runCatching {
@@ -304,17 +307,27 @@ class FirmwareUpdater(
             }
             when (outcome.getOrNull()) {
                 true -> return FirmwareStage.Done(version)
-                false -> return FirmwareStage.Failed(
-                    "The device restarted but is not running the new firmware, so it kept the old one ($reason).",
-                )
-                null -> log("Firmware update: device not reachable yet (try ${attempt + 1})")
+                false -> return FirmwareStage.Failed(text(R.string.firmware_error_old_kept, reason))
+                null -> log(text(R.string.firmware_log_not_reachable, attempt + 1))
             }
         }
-        return FirmwareStage.Failed(
-            "The device could not be reached after its restart ($reason). If it started the new firmware, " +
-                "it goes back to the old one the next time it restarts, because the new one was not confirmed.",
-        )
+        return FirmwareStage.Failed(text(R.string.firmware_error_unreachable, reason))
     }
+
+    /** The whole sentence for a step that failed before the restart; null is before the first step. */
+    @StringRes
+    private fun failedWhile(step: FirmwareStage.Step?): Int = when (step) {
+        null -> R.string.firmware_error_while_starting
+        FirmwareStage.Step.CONNECT -> R.string.firmware_error_while_connect
+        FirmwareStage.Step.VALIDATE -> R.string.firmware_error_while_validate
+        FirmwareStage.Step.UPLOAD -> R.string.firmware_error_while_upload
+        FirmwareStage.Step.TEST -> R.string.firmware_error_while_test
+        FirmwareStage.Step.RESET -> R.string.firmware_error_while_reset
+        FirmwareStage.Step.CONFIRM -> R.string.firmware_error_while_confirm
+    }
+
+    private fun text(@StringRes id: Int, vararg args: Any): String =
+        if (args.isEmpty()) context.getString(id) else context.getString(id, *args)
 
     private fun stepOf(state: FirmwareUpgradeManager.State): FirmwareStage.Step? = when (state) {
         FirmwareUpgradeManager.State.VALIDATE -> FirmwareStage.Step.VALIDATE
@@ -336,7 +349,7 @@ class FirmwareUpdater(
             val code = connection.responseCode
             if (code !in 200..299) error("HTTP $code")
             // A redirect to plain http would carry the firmware unprotected.
-            if (connection.url.protocol != "https") error("Not a secure address")
+            if (connection.url.protocol != "https") error(text(R.string.firmware_error_not_secure))
             return connection.inputStream.use { readLimited(it, limit) }
         } finally {
             connection.disconnect()
@@ -349,7 +362,7 @@ class FirmwareUpdater(
         while (true) {
             val read = input.read(buffer)
             if (read < 0) break
-            if (out.size() + read > limit) error("Larger than ${limit / 1024} KB")
+            if (out.size() + read > limit) error(text(R.string.firmware_error_too_large, limit / 1024))
             out.write(buffer, 0, read)
         }
         return out.toByteArray()

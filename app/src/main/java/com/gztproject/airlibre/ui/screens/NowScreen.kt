@@ -50,16 +50,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gztproject.airlibre.R
 import com.gztproject.airlibre.core.AirLevel
 import com.gztproject.airlibre.core.LISTEN_QUIET_MS
 import com.gztproject.airlibre.core.LiveSnapshot
 import com.gztproject.airlibre.core.Metric
 import com.gztproject.airlibre.core.PassiveMode
+import com.gztproject.airlibre.core.Phrase
 import com.gztproject.airlibre.core.SensorState
+import com.gztproject.airlibre.core.countSize
 import com.gztproject.airlibre.core.errorLabels
 import com.gztproject.airlibre.core.gpsHasFix
 import com.gztproject.airlibre.core.metricCaption
@@ -83,6 +87,8 @@ import com.gztproject.airlibre.ui.components.NoticeCard
 import com.gztproject.airlibre.ui.components.ScrollToTopOnReselect
 import com.gztproject.airlibre.ui.components.SectionHeader
 import com.gztproject.airlibre.ui.components.StatusPill
+import com.gztproject.airlibre.ui.components.phrase
+import com.gztproject.airlibre.ui.components.phrases
 import com.gztproject.airlibre.ui.components.relativeTime
 import com.gztproject.airlibre.ui.theme.container
 import com.gztproject.airlibre.ui.theme.neutralTone
@@ -119,13 +125,14 @@ fun NowScreen(
     }
 
     val locale = appLocale()
+    val phrases = phrases()
     val values = live.values()
     val cuts = profile.cuts
     val connected = status == LinkStatus.CONNECTED
     val listening = status == LinkStatus.LISTENING
     val passivePeriod by vm.settings.passivePeriodS.collectAsStateWithLifecycle()
     val freshMs = if (listening) PassiveMode.freshMs(passivePeriod) else 30_000L
-    val summary = summarize(pollutantValues(live.reading, live.pm), locale, cuts)
+    val summary = summarize(pollutantValues(live.reading, live.pm), phrases, locale, cuts)
     // Readings left on screen after the link dropped or the device went quiet are shown as past ones.
     val stale = live.hasData && !readingIsCurrent(connected, listening, live.updatedAt, now)
     val listState = rememberLazyListState()
@@ -160,34 +167,37 @@ fun NowScreen(
             Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (status) {
                     LinkStatus.BLUETOOTH_OFF -> NoticeCard(
-                        "Bluetooth is off",
-                        "Turn it on and the app reconnects by itself.",
+                        stringResource(R.string.bluetooth_off_title),
+                        stringResource(R.string.now_bluetooth_off_text),
                         icon = Icons.Outlined.BluetoothDisabled,
                         tone = MaterialTheme.colorScheme.error,
-                    ) { FilledTonalButton(onClick = onEnableBluetooth) { Text("Turn on Bluetooth") } }
+                    ) { FilledTonalButton(onClick = onEnableBluetooth) { Text(stringResource(R.string.action_turn_on_bluetooth)) } }
                     LinkStatus.NO_PERMISSION -> NoticeCard(
-                        "Bluetooth permission needed",
-                        "The app needs permission to connect to nearby devices.",
+                        stringResource(R.string.now_permission_title),
+                        stringResource(R.string.now_permission_text),
                         icon = Icons.Outlined.Warning,
                         tone = MaterialTheme.colorScheme.error,
-                    ) { FilledTonalButton(onClick = onRequestPermissions) { Text("Allow") } }
+                    ) { FilledTonalButton(onClick = onRequestPermissions) { Text(stringResource(R.string.action_allow)) } }
                     LinkStatus.WAITING, LinkStatus.RECONNECTING -> NoticeCard(
-                        if (status == LinkStatus.RECONNECTING) "Connection lost" else "Looking for your Atmotube",
-                        "The phone reconnects by itself as soon as the device is in range. This uses almost no battery.",
+                        stringResource(if (status == LinkStatus.RECONNECTING) R.string.now_connection_lost else R.string.now_looking),
+                        stringResource(R.string.now_reconnects_text),
                         icon = Icons.AutoMirrored.Outlined.BluetoothSearching,
-                    ) { TextButton(onClick = { vm.controller.reconnect() }) { Text("Try now") } }
+                    ) { TextButton(onClick = { vm.controller.reconnect() }) { Text(stringResource(R.string.now_try_now)) } }
                     LinkStatus.DISCONNECTED -> NoticeCard(
-                        "Disconnected",
-                        problem ?: "Readings below are the last ones received.",
+                        stringResource(R.string.now_disconnected_title),
+                        problem ?: stringResource(R.string.now_disconnected_text),
                         icon = Icons.Outlined.BluetoothDisabled,
-                    ) { FilledTonalButton(onClick = { vm.controller.reconnect() }) { Text("Connect") } }
+                    ) { FilledTonalButton(onClick = { vm.controller.reconnect() }) { Text(stringResource(R.string.action_connect)) } }
                     LinkStatus.LISTENING -> if (now - live.updatedAt > LISTEN_QUIET_MS) {
                         NoticeCard(
-                            if (live.updatedAt == 0L) "Nothing heard yet" else "The device has gone quiet",
-                            "Listen-only mode reads what the Atmotube broadcasts. It needs firmware 3.1.0 or newer, " +
-                                "and the device may stop broadcasting while another phone or app is connected to it.",
+                            stringResource(if (live.updatedAt == 0L) R.string.now_nothing_heard else R.string.now_gone_quiet),
+                            stringResource(R.string.now_listen_text),
                             icon = Icons.AutoMirrored.Outlined.BluetoothSearching,
-                        ) { TextButton(onClick = { vm.settings.setPassiveMode(false) }) { Text("Connect instead") } }
+                        ) {
+                            TextButton(onClick = { vm.settings.setPassiveMode(false) }) {
+                                Text(stringResource(R.string.now_connect_instead))
+                            }
+                        }
                     }
                     else -> Unit
                 }
@@ -195,7 +205,11 @@ fun NowScreen(
                     val p = history.progress
                     Column(Modifier.padding(horizontal = 4.dp)) {
                         Text(
-                            "Syncing history from the device" + (p?.let { " · file ${it.file} of ${it.files}" } ?: ""),
+                            if (p != null) {
+                                stringResource(R.string.now_syncing_file, p.file, p.files)
+                            } else {
+                                stringResource(R.string.now_syncing)
+                            },
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -227,7 +241,7 @@ fun NowScreen(
             )
         }
 
-        item { SectionHeader("Air quality") }
+        item { SectionHeader(phrase(Phrase.GROUP_AIR_QUALITY)) }
         tileRows(
             // TVOC is the VOC sensor's other reading, so it sits beside it and not under Climate.
             listOf(Metric.CO2, Metric.PM25, Metric.PM10, Metric.PM1, Metric.VOC, Metric.TVOC, Metric.NOX),
@@ -248,7 +262,7 @@ fun NowScreen(
                         Metric.PM10 -> hourly?.pm10
                         else -> hourly?.pm25
                     }
-                    pmCardFootnote(raw, hour, locale, live.pmHeld, canMeasure = false)
+                    pmCardFootnote(raw, hour, phrases, locale, live.pmHeld, canMeasure = false)
                 }
                 else -> null
             }
@@ -256,7 +270,7 @@ fun NowScreen(
                 metric = metric,
                 value = value?.let { metric.format(it, locale) } ?: stateText(state),
                 unit = if (value != null) metric.unit else "",
-                caption = if (value != null) metricCaption(metric, value, cuts) else stateCaption(state),
+                caption = if (value != null) metricCaption(metric, value, cuts)?.let { phrase(it) }.orEmpty() else stateCaption(state),
                 level = level,
                 footnote = footnote,
                 spark = sparkFor(recent, metric),
@@ -267,7 +281,7 @@ fun NowScreen(
         }
 
         item {
-            SectionHeader("Climate")
+            SectionHeader(phrase(Phrase.GROUP_CLIMATE))
         }
         tileRows(listOf(Metric.TEMPERATURE, Metric.HUMIDITY, Metric.PRESSURE)) { metric, modifier ->
             val value = values[metric]
@@ -276,10 +290,10 @@ fun NowScreen(
                 metric = metric,
                 value = value?.let { metric.format(it, locale) } ?: "—",
                 unit = if (value != null) metric.unit else "",
-                caption = metricCaption(metric, value, cuts).takeIf { value != null || live.hasData }.orEmpty(),
+                caption = metricCaption(metric, value, cuts)?.takeIf { value != null || live.hasData }?.let { phrase(it) }.orEmpty(),
                 level = level,
                 footnote = if (live.climateUnreliable && (metric == Metric.TEMPERATURE || metric == Metric.HUMIDITY)) {
-                    if (live.charging) "Unreliable while charging" else "May read high after charging"
+                    stringResource(if (live.charging) R.string.now_unreliable_charging else R.string.now_high_after_charging)
                 } else {
                     null
                 },
@@ -291,7 +305,7 @@ fun NowScreen(
         }
 
         item {
-            SectionHeader("Particles") {
+            SectionHeader(phrase(Phrase.GROUP_PARTICLES)) {
                 if (connected) {
                     FilledTonalButton(onClick = { vm.controller.measurePmNow() }, enabled = !measuring) {
                         if (measuring) {
@@ -300,7 +314,7 @@ fun NowScreen(
                             Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                         }
                         Spacer(Modifier.width(6.dp))
-                        Text(if (measuring) "Measuring" else "Measure now")
+                        Text(stringResource(if (measuring) R.string.now_measuring else R.string.now_measure))
                     }
                 }
             }
@@ -310,7 +324,7 @@ fun NowScreen(
         val gps = live.gps
         if (gps != null && gpsHasFix(gps)) {
             item {
-                SectionHeader("Location")
+                SectionHeader(stringResource(R.string.now_location))
                 LocationCard(gps.latitude, gps.longitude, gps.altitude.toInt(), gps.satellitesFixed, gps.satellitesInView, gps.accuracy)
             }
         }
@@ -320,7 +334,7 @@ fun NowScreen(
         val errors = errorLabels(flags)
         if (labels.isNotEmpty() || errors.isNotEmpty()) {
             item {
-                SectionHeader("Device status")
+                SectionHeader(stringResource(R.string.now_device_status))
                 StatusChips(labels, errors)
             }
         }
@@ -352,7 +366,7 @@ private fun HeroCard(
                 if (worst != null) {
                     Modifier
                         .clip(shape)
-                        .clickable(onClickLabel = "Show ${worst.label}") { onOpenMetric(worst) }
+                        .clickable(onClickLabel = stringResource(R.string.hero_show_metric, phrase(worst.label))) { onOpenMetric(worst) }
                 } else {
                     Modifier
                 },
@@ -369,20 +383,29 @@ private fun HeroCard(
                 AirGauge(level, stale = past) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            if (level == AirLevel.UNKNOWN) "—" else levelLabel(level),
+                            if (level == AirLevel.UNKNOWN) "—" else phrase(levelLabel(level)),
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                             color = (if (past) AirLevel.UNKNOWN else level).tone(),
                         )
-                        Text("air", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            stringResource(R.string.hero_air),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
                 Spacer(Modifier.width(20.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        when {
-                            level == AirLevel.UNKNOWN -> title
-                            past -> "Air quality was ${levelLabel(level).lowercase()}"
-                            else -> "Air quality is ${levelLabel(level).lowercase()}"
+                        when (level) {
+                            AirLevel.UNKNOWN -> title
+                            AirLevel.GOOD -> stringResource(if (past) R.string.hero_was_good else R.string.hero_is_good)
+                            AirLevel.FAIR -> stringResource(if (past) R.string.hero_was_fair else R.string.hero_is_fair)
+                            AirLevel.MODERATE -> stringResource(if (past) R.string.hero_was_moderate else R.string.hero_is_moderate)
+                            AirLevel.POOR -> stringResource(if (past) R.string.hero_was_poor else R.string.hero_is_poor)
+                            AirLevel.VERY_POOR -> stringResource(if (past) R.string.hero_was_very_poor else R.string.hero_is_very_poor)
+                            AirLevel.EXTREMELY_POOR ->
+                                stringResource(if (past) R.string.hero_was_extremely_poor else R.string.hero_is_extremely_poor)
                         },
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -393,12 +416,13 @@ private fun HeroCard(
                         Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Spacer(Modifier.height(10.dp))
+                    val fresh = live.updatedAt != 0L && connected && now - live.updatedAt < freshMs
                     val updated = when {
-                        live.updatedAt == 0L -> if (connected) "Waiting for the first reading" else "No readings yet"
-                        connected && now - live.updatedAt < freshMs -> "Live"
-                        else -> "Updated ${relativeTime(live.updatedAt, now)}"
+                        live.updatedAt == 0L -> stringResource(if (connected) R.string.now_waiting_first else R.string.now_no_readings)
+                        fresh -> stringResource(R.string.now_live)
+                        else -> stringResource(R.string.now_updated, relativeTime(live.updatedAt, now))
                     }
-                    LevelChip(if (connected && updated == "Live") AirLevel.GOOD else AirLevel.UNKNOWN, updated)
+                    LevelChip(if (fresh) AirLevel.GOOD else AirLevel.UNKNOWN, updated)
                 }
             }
         }
@@ -420,7 +444,7 @@ private fun ParticleCard(live: LiveSnapshot, onOpenMetric: (Metric) -> Unit) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (counts.all { it.second == null }) {
                 Text(
-                    if (live.pmHeld) "Counts arrive with the next PM reading." else "No particle counts yet. The PM sensor may be off between interval reads.",
+                    stringResource(if (live.pmHeld) R.string.now_counts_next else R.string.now_no_counts),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -429,7 +453,7 @@ private fun ParticleCard(live: LiveSnapshot, onOpenMetric: (Metric) -> Unit) {
                 val tone = metric.neutralTone()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        metric.label.removeSuffix(" count").let { "≥ $it" },
+                        "≥ ${metric.countSize()}",
                         style = MaterialTheme.typography.labelLarge,
                         modifier = Modifier.width(72.dp),
                         color = MaterialTheme.colorScheme.onSurface,
@@ -462,21 +486,21 @@ private fun ParticleCard(live: LiveSnapshot, onOpenMetric: (Metric) -> Unit) {
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "particles per cm³",
+                    stringResource(R.string.now_particles_per_cm3),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
                 val size = values[Metric.PARTICLE_SIZE]
                 Text(
-                    "Typical size " + (size?.let { Metric.PARTICLE_SIZE.formatWithUnit(it, locale) } ?: "—"),
+                    stringResource(R.string.now_typical_size, size?.let { Metric.PARTICLE_SIZE.formatWithUnit(it, locale) } ?: "—"),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             AnimatedVisibility(live.pmHeld) {
                 Text(
-                    "Showing the average of the last PM reading. The sensor is resting between interval reads.",
+                    stringResource(R.string.now_pm_held),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -499,7 +523,7 @@ private fun LocationCard(lat: Double, lon: Double, altitude: Int, fixed: Int, in
             Column(Modifier.weight(1f)) {
                 Text(String.format(Locale.US, "%.5f, %.5f", lat, lon), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "Altitude $altitude m · $fixed of $inView satellites · accurate to $accuracy m",
+                    stringResource(R.string.now_location_detail, altitude, fixed, inView, accuracy),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -507,7 +531,7 @@ private fun LocationCard(lat: Double, lon: Double, altitude: Int, fixed: Int, in
             TextButton(onClick = {
                 val uri = String.format(Locale.US, "geo:%.6f,%.6f?q=%.6f,%.6f(Atmotube)", lat, lon, lat, lon).toUri()
                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
-            }) { Text("Map") }
+            }) { Text(stringResource(R.string.now_map)) }
         }
     }
 }
@@ -515,10 +539,10 @@ private fun LocationCard(lat: Double, lon: Double, altitude: Int, fixed: Int, in
 /** Device states as labels. They do nothing when tapped, so they are not drawn as chips, which are buttons. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StatusChips(labels: List<String>, errors: List<String>) {
+private fun StatusChips(labels: List<Phrase>, errors: List<Phrase>) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        labels.forEach { StatusLabel(it, error = false) }
-        errors.forEach { StatusLabel(it, error = true) }
+        labels.forEach { StatusLabel(phrase(it), error = false) }
+        errors.forEach { StatusLabel(phrase(it), error = true) }
     }
 }
 
@@ -563,15 +587,17 @@ private fun sparkFor(recent: SeriesSet?, metric: Metric): Triple<LongArray, Floa
     return Triple(recent.timestamps, recent[metric], recent.from..recent.to)
 }
 
+@Composable
 private fun stateText(state: SensorState): String = when (state) {
-    SensorState.OFF -> "Off"
-    SensorState.HEATING -> "Warming"
+    SensorState.OFF -> phrase(Phrase.VALUE_OFF)
+    SensorState.HEATING -> stringResource(R.string.now_value_warming)
     else -> "—"
 }
 
+@Composable
 private fun stateCaption(state: SensorState): String = when (state) {
-    SensorState.OFF -> "Sensor resting"
-    SensorState.HEATING -> "Warming up"
-    else -> "No reading"
+    SensorState.OFF -> stringResource(R.string.now_sensor_resting)
+    SensorState.HEATING -> phrase(Phrase.CAPTION_WARMING_UP)
+    else -> phrase(Phrase.CAPTION_NO_READING)
 }
 

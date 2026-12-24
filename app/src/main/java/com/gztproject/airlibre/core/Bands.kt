@@ -75,13 +75,13 @@ fun defaultProfile(): BandProfile = BandProfile(
     alerts = Pollutant.entries.associateWith { PollutantAlert() },
 )
 
-fun defaultNote(pollutant: Pollutant): String = when (pollutant) {
-    Pollutant.PM25 -> "Default is the EU EAQI hourly scale, in µg/m³."
-    Pollutant.PM10 -> "Default is the EU EAQI hourly scale, in µg/m³."
-    Pollutant.PM1 -> "Default matches the PM2.5 EU scale. PM1 has no separate EU index."
-    Pollutant.CO2 -> "Default is indoor guidance: 800, 1,000, 1,500, 2,000, and 5,000 ppm."
-    Pollutant.VOC -> "Default follows the Sensirion index, where 100 is typical."
-    Pollutant.NOX -> "Default follows the Sensirion index, where 1 is the clean-air baseline."
+fun defaultNote(pollutant: Pollutant): Phrase = when (pollutant) {
+    Pollutant.PM25 -> Phrase.DEFAULT_NOTE_EAQI
+    Pollutant.PM10 -> Phrase.DEFAULT_NOTE_EAQI
+    Pollutant.PM1 -> Phrase.DEFAULT_NOTE_PM1
+    Pollutant.CO2 -> Phrase.DEFAULT_NOTE_CO2
+    Pollutant.VOC -> Phrase.DEFAULT_NOTE_VOC
+    Pollutant.NOX -> Phrase.DEFAULT_NOTE_NOX
 }
 
 val alertLevelChoices: List<AirLevel> = listOf(

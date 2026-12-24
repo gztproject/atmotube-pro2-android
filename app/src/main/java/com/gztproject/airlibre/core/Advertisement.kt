@@ -26,10 +26,10 @@ object PassiveMode {
     val PERIODS_S = listOf(0, 60, 300)
     const val DEFAULT_PERIOD_S = 60
 
-    fun periodLabel(seconds: Int): String = when {
-        seconds <= 0 -> "Continuously"
-        seconds < 120 -> "Every minute"
-        else -> "Every ${seconds / 60} minutes"
+    fun periodLabel(seconds: Int, phrases: Phrasebook): String = when {
+        seconds <= 0 -> phrases.text(Phrase.PASSIVE_CONTINUOUSLY)
+        seconds < 120 -> phrases.text(Phrase.PASSIVE_EVERY_MINUTE)
+        else -> phrases.count(CountPhrase.PASSIVE_EVERY_MINUTES, seconds / 60)
     }
 
     /** Readings this recent count as live, given the listening period. */

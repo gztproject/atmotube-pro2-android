@@ -1,0 +1,19 @@
+Air Libre je odprtokodna (FOSS), neuradna spremljevalna aplikacija za merilnik kakovosti zraka Atmotube PRO 2. Poveže se prek Bluetootha in prikaže vse, kar naprava meri. To je preizkusna (beta) različica.
+
+<b>Kaj prikazuje</b>
+* CO₂, PM1, PM2.5, PM10, VOC, TVOC in NOx, vsakega z razredom kakovosti zraka
+* Temperaturo, vlažnost in tlak
+* Število delcev, značilno velikost delcev in stanje baterije
+
+<b>Kaj zmore</b>
+* Grafi za vsak senzor, od zadnje ure do zadnjih 30 dni
+* Ostane povezana tudi pri ugasnjenem zaslonu in se sama znova poveže, pri tem pa porabi malo baterije
+* Prenese meritve, ki jih je naprava shranila, ko telefona ni bilo v bližini
+* Opozorila za vsako onesnaževalo, z mejami, ki jih lahko prilagodite
+* Pripomoček za začetni zaslon in izvoz v CSV
+* Svetla in temna tema ter tema v barvah vašega ozadja
+
+<b>Zasebnost</b>
+Brez računa, brez oglasov in brez sledenja. Vaše meritve ostanejo v telefonu. Aplikacija se poveže z internetom samo, kadar jo prosite, naj poišče posodobitev vdelane programske opreme (pred tem vam pove, kaj se pri tem pošlje podjetju Atmotube), ali kadar jo nastavite, da meritve pošilja vašemu posredniku MQTT za Home Assistant.
+
+Potrebujete napravo Atmotube PRO 2; drugi modeli Atmotube še niso podprti. To je neuradna aplikacija. Ni povezana s podjetjem Atmotube in nima njegove podpore ali odobritve.

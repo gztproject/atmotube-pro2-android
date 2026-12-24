@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Text that the app's core composes: names of levels, metrics and modes, and the sentences built
+  from readings. Each entry is named after a Phrase or CountPhrase in core/Phrase.kt, in lower
+  case, and carries the same English wording. A unit test compares the two, so change both, and
+  add the entry to Phrase.res() in ResourcePhrasebook.kt. docs/TRANSLATING.md has the steps.
+  Text that only a screen, a notification or the widget shows is in strings_screens.xml.
+-->
+<resources>
+    <!-- Air-quality levels, after the European Air Quality Index. -->
+    <string name="level_unknown">Unavailable</string>
+    <string name="level_good">Good</string>
+    <string name="level_fair">Fair</string>
+    <string name="level_moderate">Moderate</string>
+    <string name="level_poor">Poor</string>
+    <string name="level_very_poor">Very poor</string>
+    <string name="level_extremely_poor">Extremely poor</string>
+
+    <!-- What stands in place of a value, and the word under it. -->
+    <string name="value_off">Off</string>
+    <string name="value_heating">Heating</string>
+    <string name="caption_sensor_off">Sensor off</string>
+    <string name="caption_warming_up">Warming up</string>
+    <string name="caption_no_reading">No reading</string>
+    <string name="caption_waiting">Waiting</string>
+
+    <!-- Headline of the Now screen and of the notification. -->
+    <string name="summary_warming_title">Sensors are warming up</string>
+    <string name="summary_waiting_title">Waiting for sensors</string>
+    <string name="summary_warming_detail">Readings will appear once the sensors are warm.</string>
+    <string name="summary_off_detail">A sensor is off.</string>
+    <string name="summary_waiting_detail">Air quality needs a live sample.</string>
+    <string name="summary_all_good">Every reading is in the Good band.</string>
+    <!-- 1: pollutant, 2: value, 3: unit, for example "CO2 is 1,200 ppm." -->
+    <string name="summary_one">%1$s is %2$s %3$s.</string>
+
+    <string name="climate_note_charging">Temperature and humidity are unreliable while charging.</string>
+    <string name="climate_note_recently_charged">Temperature and humidity can run high just after charging.</string>
+
+    <!-- Device status and error flags. -->
+    <string name="status_charging">Charging</string>
+    <string name="status_recently_charged">Recently charged</string>
+    <string name="status_motion">Motion</string>
+    <string name="status_pm_enabled">PM enabled</string>
+    <string name="error_pm_sensor">PM sensor error</string>
+    <string name="error_clock">Clock (RTC) error</string>
+    <string name="error_co2">CO2 error</string>
+    <string name="error_voc_nox">VOC/NOx error</string>
+    <string name="error_pressure">Pressure error</string>
+    <string name="error_accelerometer">Accelerometer error</string>
+    <string name="error_charger">Charger error</string>
+    <string name="error_flash">Flash error</string>
+    <string name="error_gps">GPS error</string>
+    <string name="error_external_module">External module error</string>
+
+    <!-- Footnote of a particle tile, and the same words in the widget. -->
+    <string name="pm_tap_to_measure">Tap to measure</string>
+    <string name="pm_last_read">Last read</string>
+    <string name="pm_last_read_tap">Last read · tap</string>
+    <!-- 1: the hour's mean, for example "This hour 4.0". -->
+    <string name="pm_this_hour">This hour %1$s</string>
+    <!-- The same after other words: "Fair · this hour 4.0". -->
+    <string name="pm_this_hour_after">this hour %1$s</string>
+    <!-- Also the widget's status line while readings arrive. -->
+    <string name="pm_live">Live</string>
+
+    <!-- Home-screen widget. -->
+    <string name="widget_none_label">Widget</string>
+    <string name="widget_none_detail">Pick pollutants in Bands and alerts</string>
+    <!-- After the level: "Fair · last read", "Fair · live". -->
+    <string name="widget_last_read_after">last read</string>
+    <string name="widget_live_after">live</string>
+    <string name="widget_connect">Connect to show live readings</string>
+    <!-- 1: time of day, or day and time for an older reading: "Updated 14:05", "Updated 3 Dec, 14:05". -->
+    <string name="widget_updated">Updated %1$s</string>
+    <!-- Day and month as a pattern of java.text.SimpleDateFormat: d day, MMM short month. Change the order and punctuation, not the letters. -->
+    <string name="date_day_month">d MMM</string>
+
+    <!-- Groups of metrics. -->
+    <string name="group_air_quality">Air quality</string>
+    <string name="group_climate">Climate</string>
+    <string name="group_particles">Particles</string>
+    <string name="group_device">Device</string>
+
+    <!-- Metric names. The first seven are symbols and are the same in every language. -->
+    <string name="metric_co2" translatable="false">CO₂</string>
+    <string name="metric_pm25" translatable="false">PM2.5</string>
+    <string name="metric_pm10" translatable="false">PM10</string>
+    <string name="metric_pm1" translatable="false">PM1</string>
+    <string name="metric_voc" translatable="false">VOC</string>
+    <string name="metric_tvoc" translatable="false">TVOC</string>
+    <string name="metric_nox" translatable="false">NOx</string>
+    <string name="metric_temperature">Temperature</string>
+    <string name="metric_humidity">Humidity</string>
+    <string name="metric_pressure">Pressure</string>
+    <string name="metric_pm05_count">PM0.5 count</string>
+    <string name="metric_pm1_count">PM1 count</string>
+    <string name="metric_pm25_count">PM2.5 count</string>
+    <string name="metric_pm10_count">PM10 count</string>
+    <string name="metric_particle_size">Typical size</string>
+    <string name="metric_battery">Battery</string>
+
+    <!-- What each metric is, on its detail screen. -->
+    <string name="about_co2">Carbon dioxide from breathing and combustion. Indoors it is the best sign of how well a room is ventilated.</string>
+    <string name="about_pm25">Fine particles up to 2.5 µm: smoke, traffic, cooking. Small enough to reach deep into the lungs.</string>
+    <string name="about_pm10">Coarse particles up to 10 µm: dust, pollen, mould spores.</string>
+    <string name="about_pm1">Ultrafine particles up to 1 µm, mostly from combustion.</string>
+    <string name="about_voc">Sensirion VOC index. 100 is the typical level of the last 24 hours; higher means more volatile organic compounds than usual.</string>
+    <string name="about_tvoc">Total volatile organic compounds, estimated in parts per billion.</string>
+    <string name="about_nox">Sensirion NOx index. 1 is clean air; it rises with nitrogen oxides from gas stoves and traffic.</string>
+    <string name="about_temperature">Air temperature at the device. It reads high while the device charges.</string>
+    <string name="about_humidity" formatted="false">Relative humidity. 40–60 % is comfortable; below 30 % feels dry, above 60 % helps mould grow.</string>
+    <string name="about_pressure">Barometric pressure. Falling pressure often comes before bad weather.</string>
+    <string name="about_pm05_count">Number of particles of 0.5 µm and larger in each cubic centimetre.</string>
+    <string name="about_pm1_count">Number of particles of 1 µm and larger in each cubic centimetre.</string>
+    <string name="about_pm25_count">Number of particles of 2.5 µm and larger in each cubic centimetre.</string>
+    <string name="about_pm10_count">Number of particles of 10 µm and larger in each cubic centimetre.</string>
+    <string name="about_particle_size">Typical diameter of the particles the sensor counted.</string>
+    <string name="about_battery">Battery charge of the Atmotube.</string>
+
+    <!-- Word under a climate value. -->
+    <string name="comfort_dry">Dry</string>
+    <string name="comfort_humid">Humid</string>
+    <string name="comfort_comfortable">Comfortable</string>
+    <string name="comfort_cool">Cool</string>
+    <string name="comfort_warm">Warm</string>
+    <string name="pressure_low">Low</string>
+    <string name="pressure_high">High</string>
+    <string name="pressure_normal">Normal</string>
+
+    <!-- Where a pollutant's default bands come from. -->
+    <string name="default_note_eaqi">Default is the EU EAQI hourly scale, in µg/m³.</string>
+    <string name="default_note_pm1">Default matches the PM2.5 EU scale. PM1 has no separate EU index.</string>
+    <string name="default_note_co2">Default is indoor guidance: 800, 1,000, 1,500, 2,000, and 5,000 ppm.</string>
+    <string name="default_note_voc">Default follows the Sensirion index, where 100 is typical.</string>
+    <string name="default_note_nox">Default follows the Sensirion index, where 1 is the clean-air baseline.</string>
+
+    <!-- Device settings: particle sensor, location, reading interval, button, memory. -->
+    <string name="pm_mode_on_demand">On demand</string>
+    <string name="pm_mode_always_on">Always on</string>
+    <string name="pm_mode_15_minutes">Every 15 minutes</string>
+    <string name="pm_mode_10_minutes">Every 10 minutes</string>
+    <string name="pm_mode_5_minutes">Every 5 minutes</string>
+    <string name="gnss_mode_always_off">Always off</string>
+    <string name="gnss_mode_timer">Timer</string>
+    <string name="gnss_mode_always_on">Always on</string>
+    <string name="interval_mode_average">Average</string>
+    <string name="interval_mode_median">Median</string>
+    <string name="interval_mode_lowest">Lowest</string>
+    <string name="interval_mode_highest">Highest</string>
+    <string name="button_mode_off">Off</string>
+    <string name="button_mode_score">Air quality score</string>
+    <string name="button_mode_particles">Particles</string>
+    <string name="history_mode_standard">Standard</string>
+    <string name="history_mode_particles">With particle counts</string>
+    <string name="history_mode_gps">With GPS details</string>
+    <string name="history_mode_both">With both</string>
+
+    <!-- How often the device broadcasts while the app only listens. -->
+    <string name="passive_continuously">Continuously</string>
+    <string name="passive_every_minute">Every minute</string>
+    <plurals name="passive_every_minutes">
+        <item quantity="one">Every %d minute</item>
+        <item quantity="other">Every %d minutes</item>
+    </plurals>
+
+    <!-- Air change rate of a room. -->
+    <string name="ventilation_very_low">Very low</string>
+    <string name="ventilation_low">Low</string>
+    <string name="ventilation_adequate">Adequate</string>
+    <string name="ventilation_good">Good</string>
+    <string name="ventilation_high">High, as with open windows</string>
+
+    <!-- Where this copy of the app was installed from. -->
+    <string name="install_file_or_computer">File or computer</string>
+    <string name="install_computer_adb">Computer (adb)</string>
+    <string name="install_file">File</string>
+
+    <!-- Why an MQTT broker turned the app away. -->
+    <string name="mqtt_not_a_broker">The server did not answer like an MQTT broker</string>
+    <string name="mqtt_version_refused">The broker does not accept this MQTT version</string>
+    <string name="mqtt_client_name_refused">The broker rejected the client name</string>
+    <string name="mqtt_unavailable">The broker is not available</string>
+    <string name="mqtt_wrong_login">Wrong user name or password</string>
+    <string name="mqtt_not_authorised">Not authorised. Check the user name and password</string>
+    <!-- 1: the broker's return code. -->
+    <string name="mqtt_refused_code">The broker refused the connection (code %1$d)</string>
+
+    <!-- Title of an alert notification: "CO₂ is poor". 1: the name of what was measured. One line per level, because the level's word changes with the sentence in many languages. -->
+    <string name="alert_title_good">%1$s is good</string>
+    <string name="alert_title_fair">%1$s is fair</string>
+    <string name="alert_title_moderate">%1$s is moderate</string>
+    <string name="alert_title_poor">%1$s is poor</string>
+    <string name="alert_title_very_poor">%1$s is very poor</string>
+    <string name="alert_title_extremely_poor">%1$s is extremely poor</string>
+    <string name="alert_title_unknown">%1$s is unavailable</string>
+</resources>
