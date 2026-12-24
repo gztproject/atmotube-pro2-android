@@ -21,6 +21,27 @@ data class LiveSnapshot(
     fun values(): Map<Metric, Double?> = readingValues(reading, keepClimateWhileCharging = true) + pmValues(pm)
 }
 
+/** A connection reports at least once a minute; longer silence means the reading is no longer current. */
+const val CONNECTED_QUIET_MS = 3L * 60L * 1000L
+
+/** In listen-only mode, how long without a broadcast before the reading is no longer current. */
+const val LISTEN_QUIET_MS = 10L * 60L * 1000L
+
+/**
+ * Whether the reading taken at [updatedAt] still stands for the air right now: the phone is
+ * connected or listening, and the reading is recent. Anything else is shown as a past value, on
+ * the screens and on the widget.
+ */
+fun readingIsCurrent(connected: Boolean, listening: Boolean, updatedAt: Long, now: Long): Boolean {
+    if (updatedAt <= 0L) return false
+    val age = now - updatedAt
+    return when {
+        connected -> age <= CONNECTED_QUIET_MS
+        listening -> age <= LISTEN_QUIET_MS
+        else -> false
+    }
+}
+
 /** Usable numbers from a data packet. Off, heating and "not ready" sentinels become null. */
 fun readingValues(reading: AtmotubeReading?, keepClimateWhileCharging: Boolean): Map<Metric, Double?> {
     if (reading == null) {

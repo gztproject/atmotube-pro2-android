@@ -66,16 +66,23 @@ fun decodeWidgetLines(text: String?): List<WidgetLine> {
     }
 }
 
+/**
+ * The widget's status line. [current] says whether the reading still stands for the air right now
+ * (see [readingIsCurrent]); the widget cannot tell by itself, since it is only drawn when the app
+ * draws it. A reading from another day is shown with its date.
+ */
 fun widgetFreshness(
     updatedAtMillis: Long?,
     nowMillis: Long,
+    current: Boolean,
     locale: Locale = Locale.getDefault(),
     zone: TimeZone = TimeZone.getDefault(),
 ): String {
     if (updatedAtMillis == null) return "Connect to show live readings"
-    val age = nowMillis - updatedAtMillis
-    if (age in 0..90_000) return "Live"
-    val format = SimpleDateFormat("HH:mm", locale)
+    if (current) return "Live"
+    val day = SimpleDateFormat("yyyyMMdd", Locale.ROOT).apply { timeZone = zone }
+    val sameDay = day.format(Date(updatedAtMillis)) == day.format(Date(nowMillis))
+    val format = SimpleDateFormat(if (sameDay) "HH:mm" else "d MMM, HH:mm", locale)
     format.timeZone = zone
     return "Updated ${format.format(Date(updatedAtMillis))}"
 }

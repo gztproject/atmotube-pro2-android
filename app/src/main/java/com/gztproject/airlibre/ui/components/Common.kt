@@ -190,7 +190,10 @@ fun StatusPill(status: LinkStatus, modifier: Modifier = Modifier, trailing: Stri
     }
 }
 
-/** Tile for one metric: value, band, and the last hour as a sparkline. */
+/**
+ * Tile for one metric: value, band, and the last hour as a sparkline. A [stale] tile shows a past
+ * reading: it keeps the value and drops the level colors, which stand for the air right now.
+ */
 @Composable
 fun MetricTile(
     metric: Metric,
@@ -201,11 +204,12 @@ fun MetricTile(
     modifier: Modifier = Modifier,
     footnote: String? = null,
     spark: Triple<LongArray, FloatArray, LongRange>? = null,
+    stale: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
-    val tone = metricColor(metric, level)
+    val tone = if (stale) MaterialTheme.colorScheme.outline else metricColor(metric, level)
     val container by animateColorAsState(
-        if (metric.pollutant != null) level.container() else MaterialTheme.colorScheme.surfaceContainerLow,
+        if (metric.pollutant != null && !stale) level.container() else MaterialTheme.colorScheme.surfaceContainerLow,
         label = "tileContainer",
     )
     Card(
@@ -238,7 +242,7 @@ fun MetricTile(
                 Text(
                     value,
                     style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = if (stale) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                 )
                 if (unit.isNotEmpty()) {
@@ -253,7 +257,7 @@ fun MetricTile(
                 }
             }
             Spacer(Modifier.height(4.dp))
-            if (caption.isNotEmpty()) LevelChip(level, caption)
+            if (caption.isNotEmpty()) LevelChip(if (stale) AirLevel.UNKNOWN else level, caption)
             if (footnote != null) {
                 Text(
                     footnote,
@@ -284,12 +288,19 @@ fun MetricTile(
     }
 }
 
-/** Ring gauge for the overall air level. */
+/** Ring gauge for the overall air level. A [stale] gauge keeps its position and loses its color. */
 @Composable
-fun AirGauge(level: AirLevel, modifier: Modifier = Modifier, size: Dp = 132.dp, stroke: Dp = 14.dp, content: @Composable () -> Unit) {
+fun AirGauge(
+    level: AirLevel,
+    modifier: Modifier = Modifier,
+    size: Dp = 132.dp,
+    stroke: Dp = 14.dp,
+    stale: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     val target = if (level == AirLevel.UNKNOWN) 0f else levelRank(level) / 6f
     val sweep by animateFloatAsState(target, tween(900), label = "gaugeSweep")
-    val color by animateColorAsState(level.swatch(), tween(600), label = "gaugeColor")
+    val color by animateColorAsState((if (stale) AirLevel.UNKNOWN else level).swatch(), tween(600), label = "gaugeColor")
     val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {

@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gztproject.airlibre.core.AirLevel
+import com.gztproject.airlibre.core.LISTEN_QUIET_MS
 import com.gztproject.airlibre.core.LiveSnapshot
 import com.gztproject.airlibre.core.Metric
 import com.gztproject.airlibre.core.PassiveMode
@@ -64,6 +65,7 @@ import com.gztproject.airlibre.core.metricCaption
 import com.gztproject.airlibre.core.metricLevel
 import com.gztproject.airlibre.core.pmCardFootnote
 import com.gztproject.airlibre.core.pollutantValues
+import com.gztproject.airlibre.core.readingIsCurrent
 import com.gztproject.airlibre.core.sensorState
 import com.gztproject.airlibre.core.statusLabels
 import com.gztproject.airlibre.core.summarize
@@ -120,6 +122,8 @@ fun NowScreen(
     val passivePeriod by vm.settings.passivePeriodS.collectAsStateWithLifecycle()
     val freshMs = if (listening) PassiveMode.freshMs(passivePeriod) else 30_000L
     val summary = summarize(pollutantValues(live.reading, live.pm), locale, cuts)
+    // Readings left on screen after the link dropped or the device went quiet are shown as past ones.
+    val stale = live.hasData && !readingIsCurrent(connected, listening, live.updatedAt, now)
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -200,7 +204,7 @@ fun NowScreen(
         }
 
         item {
-            HeroCard(summary.level, summary.title, summary.detail, live, now, connected || listening, freshMs, Modifier.padding(top = 12.dp))
+            HeroCard(summary.level, summary.title, summary.detail, live, now, connected || listening, freshMs, stale, Modifier.padding(top = 12.dp))
         }
 
         item { SectionHeader("Air quality") }
@@ -236,6 +240,7 @@ fun NowScreen(
                 level = level,
                 footnote = footnote,
                 spark = sparkFor(recent, metric),
+                stale = stale,
                 modifier = modifier,
                 onClick = { onOpenMetric(metric) },
             )
@@ -259,6 +264,7 @@ fun NowScreen(
                     null
                 },
                 spark = sparkFor(recent, metric),
+                stale = stale,
                 modifier = modifier,
                 onClick = { onOpenMetric(metric) },
             )
@@ -310,9 +316,12 @@ private fun HeroCard(
     now: Long,
     connected: Boolean,
     freshMs: Long,
+    stale: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val container by animateColorAsState(level.container(), label = "hero")
+    // A past reading keeps its level in words and loses the level color.
+    val past = stale && level != AirLevel.UNKNOWN
+    val container by animateColorAsState((if (past) AirLevel.UNKNOWN else level).container(), label = "hero")
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
@@ -324,12 +333,12 @@ private fun HeroCard(
                 .background(Brush.verticalGradient(listOf(container, MaterialTheme.colorScheme.surfaceContainerLow))),
         ) {
             Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                AirGauge(level) {
+                AirGauge(level, stale = past) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             if (level == AirLevel.UNKNOWN) "—" else levelLabel(level),
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = level.tone(),
+                            color = (if (past) AirLevel.UNKNOWN else level).tone(),
                         )
                         Text("air", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -337,12 +346,19 @@ private fun HeroCard(
                 Spacer(Modifier.width(20.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        if (level == AirLevel.UNKNOWN) title else "Air quality is ${levelLabel(level).lowercase()}",
+                        when {
+                            level == AirLevel.UNKNOWN -> title
+                            past -> "Air quality was ${levelLabel(level).lowercase()}"
+                            else -> "Air quality is ${levelLabel(level).lowercase()}"
+                        },
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    Spacer(Modifier.height(6.dp))
-                    Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // The detail speaks in the present ("CO₂ is 1,520 ppm"), so a past reading leaves it out.
+                    if (!past) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     Spacer(Modifier.height(10.dp))
                     val updated = when {
                         live.updatedAt == 0L -> if (connected) "Waiting for the first reading" else "No readings yet"
@@ -521,5 +537,3 @@ private fun stateCaption(state: SensorState): String = when (state) {
     else -> "No reading"
 }
 
-/** In listen-only mode, how long without a broadcast before the screen says so. */
-private const val LISTEN_QUIET_MS = 10L * 60L * 1000L

@@ -141,8 +141,32 @@ class DeviceAndWidgetTest {
         assertEquals(setOf(Pollutant.PM25, Pollutant.CO2), decodeWidgetSelection(null))
         assertTrue(decodeWidgetSelection("").isEmpty())
         assertEquals(setOf(Pollutant.CO2), decodeWidgetSelection(encodeWidgetSelection(setOf(Pollutant.CO2))))
-        assertEquals("Connect to show live readings", widgetFreshness(null, 0L, locale, TimeZone.getTimeZone("UTC")))
-        assertEquals("Live", widgetFreshness(1_000L, 2_000L, locale, TimeZone.getTimeZone("UTC")))
+    }
+
+    @Test
+    fun theWidgetSaysLiveOnlyWhileTheReadingIsCurrent() {
+        val utc = TimeZone.getTimeZone("UTC")
+        val read = 1_700_000_000_000L // 14 November 2023, 22:13:20 UTC
+        assertEquals("Connect to show live readings", widgetFreshness(null, read, current = false, locale, utc))
+        assertEquals("Live", widgetFreshness(read, read + 1_000L, current = true, locale, utc))
+        // Ten seconds old, but the link has dropped: no longer live.
+        assertEquals("Updated 22:13", widgetFreshness(read, read + 10_000L, current = false, locale, utc))
+        // After midnight the time alone would read as today's.
+        assertEquals("Updated 14 Nov, 22:13", widgetFreshness(read, read + 2 * 3_600_000L, current = false, locale, utc))
+    }
+
+    @Test
+    fun aReadingIsCurrentOnlyWhileLinkedAndRecent() {
+        val now = 1_700_000_000_000L
+        val minute = 60_000L
+        assertTrue(readingIsCurrent(connected = true, listening = false, updatedAt = now - minute, now = now))
+        assertTrue(!readingIsCurrent(connected = true, listening = false, updatedAt = now - 4 * minute, now = now))
+        // Listen-only mode looks as rarely as every five minutes, so it is given longer.
+        assertTrue(readingIsCurrent(connected = false, listening = true, updatedAt = now - 9 * minute, now = now))
+        assertTrue(!readingIsCurrent(connected = false, listening = true, updatedAt = now - 11 * minute, now = now))
+        // A second after the link dropped the reading is already a past one.
+        assertTrue(!readingIsCurrent(connected = false, listening = false, updatedAt = now - 1_000L, now = now))
+        assertTrue(!readingIsCurrent(connected = true, listening = false, updatedAt = 0L, now = now))
     }
 
     @Test
