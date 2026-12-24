@@ -4,7 +4,7 @@
   phrases.xml. To add a string: add it here, add its translation to every values-*/strings.xml,
   and read it with stringResource(R.string.…) or context.getString(R.string.…).
 -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">Air Libre</string>
     <string name="widget_description">Current readings for the pollutants you pick.</string>
 
@@ -215,16 +215,20 @@
     <string name="ble_log_firmware">Firmware %1$s</string>
     <string name="ble_log_no_firmware_version">Could not read the firmware version</string>
 
-    <!-- Download of the readings stored on the device. 1 in the log lines is the name of the file. -->
+    <!--
+      Download of the readings stored on the device. 1 in the log lines is the name of the file.
+      The log lines carry several counts each, so they are not plurals; a translation that needs
+      one form per count can write "records: 12, files: 2" instead.
+    -->
     <string name="history_error_list">Could not list history: %1$s</string>
     <string name="history_error_canceled">Download canceled</string>
-    <string name="history_log_rejected_kept">%1$s: %2$d of %3$d records rejected, raw file kept on the phone</string>
-    <string name="history_log_rejected_lost">%1$s: %2$d records rejected and the raw file could not be kept, not confirming</string>
+    <string name="history_log_rejected_kept" tools:ignore="PluralsCandidate">%1$s: %2$d of %3$d records rejected, raw file kept on the phone</string>
+    <string name="history_log_rejected_lost" tools:ignore="PluralsCandidate">%1$s: %2$d records rejected and the raw file could not be kept, not confirming</string>
     <string name="history_log_confirm_failed">Could not confirm %1$s: %2$s</string>
     <string name="history_log_failed">History %1$s failed: %2$s</string>
     <!-- 1: records stored, 2: files read, 3: records rejected. -->
-    <string name="history_log_done">History: %1$d records from %2$d files</string>
-    <string name="history_log_done_rejected">History: %1$d records from %2$d files, %3$d rejected</string>
+    <string name="history_log_done" tools:ignore="PluralsCandidate">History: %1$d records from %2$d files</string>
+    <string name="history_log_done_rejected" tools:ignore="PluralsCandidate">History: %1$d records from %2$d files, %3$d rejected</string>
 
     <!-- Why the Home Assistant bridge is not connected. -->
     <string name="bridge_ended">The connection to the broker ended</string>
