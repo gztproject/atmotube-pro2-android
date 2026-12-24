@@ -1,0 +1,7 @@
+Sixth beta.
+
+* The widget no longer says "Live" after the connection drops or the device goes quiet, and a reading from another day shows its date
+* Readings left on screen after the link is lost turn grey and read as past ones
+* Choosing a shorter "Keep readings for" asks before it deletes anything
+* About: the Releases and Source code links work again
+* Screen readers announce the GNSS interval buttons the right way round

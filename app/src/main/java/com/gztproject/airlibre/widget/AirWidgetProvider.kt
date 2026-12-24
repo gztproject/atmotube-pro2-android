@@ -1,5 +1,6 @@
 package com.gztproject.airlibre.widget
 
+import com.gztproject.airlibre.AirApp
 import com.gztproject.airlibre.MainActivity
 import com.gztproject.airlibre.R
 import com.gztproject.airlibre.core.AirLevel
@@ -11,6 +12,7 @@ import com.gztproject.airlibre.core.widgetFreshness
 import com.gztproject.airlibre.data.AppSettings
 
 import android.app.PendingIntent
+import android.text.format.DateFormat
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
@@ -23,38 +25,57 @@ import java.util.Locale
 
 class AirWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        val views = renderStoredWidget(context)
+        // Android asks for a drawing when the widget is added and after a restart. Only the
+        // controller knows whether the stored reading is still current.
+        val current = (context.applicationContext as? AirApp)?.controller?.readingsCurrent() ?: false
+        val views = renderStoredWidget(context, current)
         for (id in appWidgetIds) {
             appWidgetManager.updateAppWidget(id, views)
         }
     }
 
     companion object {
-        fun publish(context: Context, lines: List<WidgetLine>, updatedAtMillis: Long) {
+        /** Stores and draws new [lines]. [current] is false for a reading that is no longer live. */
+        fun publish(context: Context, lines: List<WidgetLine>, updatedAtMillis: Long, current: Boolean) {
             context.getSharedPreferences(AppSettings.PREFS, Context.MODE_PRIVATE).edit {
                 putString(AppSettings.KEY_WIDGET_LINES, encodeWidgetLines(lines))
                 putLong(AppSettings.KEY_WIDGET_UPDATED, updatedAtMillis)
             }
+            draw(context) { renderWidget(context, lines, updatedAtMillis, current) }
+        }
+
+        /** Draws the stored lines again, so the status line says whether they are still [current]. */
+        fun refresh(context: Context, current: Boolean) {
+            draw(context) { renderStoredWidget(context, current) }
+        }
+
+        private fun draw(context: Context, render: () -> RemoteViews) {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, AirWidgetProvider::class.java))
             if (ids.isEmpty()) return
-            val views = renderWidget(context, lines, updatedAtMillis)
+            val views = render()
             for (id in ids) manager.updateAppWidget(id, views)
         }
     }
 }
 
-internal fun renderStoredWidget(context: Context): RemoteViews {
+internal fun renderStoredWidget(context: Context, current: Boolean): RemoteViews {
     val prefs = context.getSharedPreferences(AppSettings.PREFS, Context.MODE_PRIVATE)
     val updated = prefs.getLong(AppSettings.KEY_WIDGET_UPDATED, 0L).takeIf { it > 0L }
-    return renderWidget(context, decodeWidgetLines(prefs.getString(AppSettings.KEY_WIDGET_LINES, null)), updated)
+    return renderWidget(context, decodeWidgetLines(prefs.getString(AppSettings.KEY_WIDGET_LINES, null)), updated, current)
 }
 
-internal fun renderWidget(context: Context, lines: List<WidgetLine>, updatedAtMillis: Long?): RemoteViews {
+internal fun renderWidget(context: Context, lines: List<WidgetLine>, updatedAtMillis: Long?, current: Boolean): RemoteViews {
     val views = RemoteViews(context.packageName, R.layout.air_widget)
     views.setTextViewText(
         R.id.widget_status,
-        widgetFreshness(updatedAtMillis, System.currentTimeMillis(), Locale.getDefault()),
+        widgetFreshness(
+            updatedAtMillis,
+            System.currentTimeMillis(),
+            current,
+            Locale.getDefault(),
+            use24Hour = DateFormat.is24HourFormat(context),
+        ),
     )
     val shown = lines.ifEmpty {
         listOf(WidgetLine("Atmotube", "—", "Connect to show readings", AirLevel.UNKNOWN))

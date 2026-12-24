@@ -17,11 +17,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.IosShare
+import androidx.compose.material.icons.automirrored.outlined.ShowChart
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -32,11 +35,15 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gztproject.airlibre.core.BandProfile
@@ -45,11 +52,18 @@ import com.gztproject.airlibre.core.MetricGroup
 import com.gztproject.airlibre.core.maxChartGapMs
 import com.gztproject.airlibre.core.metricLevel
 import com.gztproject.airlibre.data.Stats
+import com.gztproject.airlibre.data.StoreSummary
 import com.gztproject.airlibre.ui.AppViewModel
+import com.gztproject.airlibre.ui.components.appClockPattern
 import com.gztproject.airlibre.ui.components.appLocale
 import com.gztproject.airlibre.ui.TimeRange
 import com.gztproject.airlibre.ui.TrendData
 import com.gztproject.airlibre.ui.components.ChartSeries
+import com.gztproject.airlibre.ui.components.chartDescription
+import com.gztproject.airlibre.ui.components.chartMoment
+import com.gztproject.airlibre.ui.components.formatDateTime
+import com.gztproject.airlibre.ui.shortestRangeReaching
+import com.gztproject.airlibre.ui.components.ScrollToTopOnReselect
 import com.gztproject.airlibre.ui.components.SectionHeader
 import com.gztproject.airlibre.ui.components.StatText
 import com.gztproject.airlibre.ui.components.TrendChart
@@ -68,24 +82,34 @@ private val chartedMetrics = listOf(
 )
 
 @Composable
-fun TrendsScreen(vm: AppViewModel, contentPadding: PaddingValues, onOpenMetric: (Metric) -> Unit) {
+fun TrendsScreen(vm: AppViewModel, contentPadding: PaddingValues, reselected: Int, onOpenMetric: (Metric) -> Unit) {
     val range by vm.range.collectAsStateWithLifecycle()
     val trend by vm.trend.collectAsStateWithLifecycle()
+    val stored by vm.storeSummary.collectAsStateWithLifecycle()
     val profile by vm.settings.profile.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val data = trend
+    // Until the picked range has loaded, the charts on screen still belong to the one before.
+    val loading = data == null || data.range != range
+    val listState = rememberLazyListState()
+    ScrollToTopOnReselect(reselected) { listState.animateScrollToItem(0) }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        state = listState,
+        // The list starts below the status bar, so that the range selector sticks there and not
+        // under the clock. A sticky header ignores the list's own top padding.
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(top = contentPadding.calculateTopPadding()),
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
-            top = contentPadding.calculateTopPadding() + 8.dp,
             bottom = contentPadding.calculateBottomPadding() + 24.dp,
         ),
     ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp)) {
+        item(key = "title") {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, top = 8.dp)) {
                 Text("Trends", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
                 IconButton(onClick = {
                     scope.launch {
@@ -96,17 +120,37 @@ fun TrendsScreen(vm: AppViewModel, contentPadding: PaddingValues, onOpenMetric: 
                             shareCsv(context, result.first)
                         }
                     }
-                }) { Icon(Icons.Outlined.IosShare, contentDescription = "Export CSV") }
-            }
-            Spacer(Modifier.height(8.dp))
-            RangeSelector(range, vm::setRange)
-            if (trend == null) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
+                }) { Icon(Icons.Outlined.Share, contentDescription = "Export CSV") }
             }
         }
 
-        val data = trend
-        if (data != null) {
+        // Stays in reach while the charts scroll under it.
+        stickyHeader(key = "range") {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(top = 8.dp),
+            ) {
+                RangeSelector(range, vm::setRange)
+                // The bar has its place whether it shows or not, so the charts do not jump.
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                }
+            }
+        }
+
+        if (data != null && data.stats.isEmpty()) {
+            // One message instead of a dozen charts that each say they are empty.
+            item(key = "empty") {
+                NoReadingsCard(data.range, stored, onShow = vm::setRange, modifier = Modifier.padding(top = 12.dp))
+            }
+        } else if (data != null) {
             val groups = chartedMetrics.groupBy { it.group }
             MetricGroup.entries.forEach { group ->
                 val metrics = groups[group].orEmpty()
@@ -131,16 +175,66 @@ fun TrendsScreen(vm: AppViewModel, contentPadding: PaddingValues, onOpenMetric: 
     }
 }
 
+/** Shown when the period holds no reading at all. Offers the shortest period that has one. */
+@Composable
+private fun NoReadingsCard(range: TimeRange, stored: StoreSummary?, onShow: (TimeRange) -> Unit, modifier: Modifier = Modifier) {
+    val locale = appLocale()
+    val clock = appClockPattern()
+    val newest = stored?.newest
+    val reaching = shortestRangeReaching(newest, System.currentTimeMillis())?.takeIf { it.durationMs > range.durationMs }
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(
+                Icons.AutoMirrored.Outlined.ShowChart,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(32.dp),
+            )
+            Spacer(Modifier.height(12.dp))
+            Text("No readings in the ${range.period}", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            val detail = when {
+                stored == null -> null
+                newest == null -> "Readings from your Atmotube are saved as they arrive, and show up here."
+                else -> "The newest stored reading is from ${formatDateTime(newest, locale, clock)}."
+            }
+            if (detail != null) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    detail,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            if (reaching != null) {
+                Spacer(Modifier.height(16.dp))
+                FilledTonalButton(onClick = { onShow(reaching) }) { Text("Show the ${reaching.period}") }
+            }
+        }
+    }
+}
+
 @Composable
 fun RangeSelector(range: TimeRange, onSelect: (TimeRange) -> Unit, modifier: Modifier = Modifier) {
     SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
         TimeRange.entries.forEachIndexed { index, option ->
+            // Announced as "Last 24 hours", not as the letters on the button.
+            val spoken = option.period.replaceFirstChar { it.uppercase() }
             SegmentedButton(
                 selected = option == range,
                 onClick = { onSelect(option) },
                 shape = SegmentedButtonDefaults.itemShape(index, TimeRange.entries.size),
                 icon = {},
-                label = { Text(option.label) },
+                label = { Text(option.label, Modifier.semantics { contentDescription = spoken }) },
             )
         }
     }
@@ -162,6 +256,12 @@ fun MetricChartCard(
     val level = metricLevel(metric, latest ?: stats?.avg, profile.cuts)
     val color = metricColor(metric, level)
     val locale = appLocale()
+    val clock = appClockPattern()
+    val described = remember(data, metric, locale, clock) {
+        chartDescription(metric.label, data.range.period, data.series.timestamps, listOf(metric.label to values), metric.unit, metric.decimals, locale) {
+            chartMoment(it, data.series.to - data.series.from, locale, clock)
+        }
+    }
     val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     val content: @Composable () -> Unit = {
         Column(Modifier.padding(16.dp)) {
@@ -177,6 +277,7 @@ fun MetricChartCard(
                 unit = metric.unit,
                 zeroBased = metric.zeroBased(),
                 bands = bandsFor(cuts),
+                description = described,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(chartHeight.dp),
@@ -194,6 +295,13 @@ fun MetricChartCard(
 @Composable
 fun CountsCard(data: TrendData, modifier: Modifier = Modifier, chartHeight: Int = 170, onClick: (() -> Unit)? = null) {
     val series = Metric.particleCounts.map { m -> ChartSeries(data.series[m], m.neutralTone(), m.label.removeSuffix(" count"), m.maxChartGapMs) }
+    val locale = appLocale()
+    val clock = appClockPattern()
+    val described = remember(data, locale, clock) {
+        chartDescription("Particle counts", data.range.period, data.series.timestamps, series.map { it.label to it.values }, "#/cm³", 0, locale) {
+            chartMoment(it, data.series.to - data.series.from, locale, clock)
+        }
+    }
     val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     val body: @Composable () -> Unit = {
         Column(Modifier.padding(16.dp)) {
@@ -208,6 +316,7 @@ fun CountsCard(data: TrendData, modifier: Modifier = Modifier, chartHeight: Int 
                 decimals = 0,
                 unit = "#/cm³",
                 zeroBased = true,
+                description = described,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(chartHeight.dp),

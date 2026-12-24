@@ -2,8 +2,8 @@ package com.gztproject.airlibre.ble
 
 import android.content.Context
 import com.gztproject.airlibre.R
-import com.gztproject.airlibre.core.HistoryParser
 import com.gztproject.airlibre.core.keptHistoryFileName
+import com.gztproject.airlibre.core.parseHistory
 import com.gztproject.airlibre.core.parseHistoryFileList
 import com.gztproject.airlibre.data.SampleStore
 import com.gztproject.airlibre.data.toRow
@@ -64,9 +64,7 @@ class HistorySync(
                     download(transport, name, local) { current, total ->
                         onProgress(HistoryProgress(index + 1, files.size, current, total))
                     }
-                    val records = withContext(Dispatchers.IO) {
-                        local.inputStream().buffered().use { HistoryParser.parseStream(it, isNewPmFormat = true) }
-                    }
+                    val records = withContext(Dispatchers.IO) { parseHistory(local.readBytes()) }
                     val good = records.filter { it.crcValid && it.timestamp > MIN_PLAUSIBLE_EPOCH_S }
                     val fileRejected = records.size - good.size
                     rejected += fileRejected

@@ -36,20 +36,18 @@ class DeviceAndWidgetTest {
     @Test
     fun pmDecodingDoesNotDependOnTheFirmwareVersion() {
         // Bit 15 set: whole µg/m³. Clear: tenths. Same result before the firmware version is known.
-        assertEquals(25.0, AtmotubeReading.decodePmValue(0x8000 or 25, isNewPmFormat = false), 0.0)
-        assertEquals(25.0, AtmotubeReading.decodePmValue(0x8000 or 25, isNewPmFormat = true), 0.0)
-        assertEquals(12.3, AtmotubeReading.decodePmValue(123, isNewPmFormat = false), 0.0001)
-        assertEquals(12.3, AtmotubeReading.decodePmValue(123, isNewPmFormat = true), 0.0001)
+        assertEquals(25.0, AtmotubePmReading.decodeMass(0x8000 or 25), 0.0)
+        assertEquals(12.3, AtmotubePmReading.decodeMass(123), 0.0001)
         // Sentinels still map to "off" and "heating" values.
-        assertTrue(AtmotubeReading.decodePmValue(0xFFFF) in AtmotubeReading.offValues)
-        assertTrue(AtmotubeReading.decodePmValue(0xFFFE) in AtmotubeReading.heatingValues)
+        assertTrue(AtmotubePmReading.decodeMass(0xFFFF) in AtmotubeReading.offValues)
+        assertTrue(AtmotubePmReading.decodeMass(0xFFFE) in AtmotubeReading.heatingValues)
     }
 
     @Test
     fun shortPacketsAreRejectedInsteadOfCrashingOrReadingAsZero() {
         assertNull(AtmotubeReading.parse(ByteArray(10), "AA:BB:CC:DD:EE:FF"))
-        assertNull(AtmotubeReading.parsePm(ByteArray(8)))
-        assertNull(AtmotubeGpsReading.fromBytes(ByteArray(5)))
+        assertNull(AtmotubePmReading.parse(ByteArray(8)))
+        assertNull(AtmotubeGpsReading.parse(ByteArray(5)))
     }
 
     @Test
@@ -141,8 +139,43 @@ class DeviceAndWidgetTest {
         assertEquals(setOf(Pollutant.PM25, Pollutant.CO2), decodeWidgetSelection(null))
         assertTrue(decodeWidgetSelection("").isEmpty())
         assertEquals(setOf(Pollutant.CO2), decodeWidgetSelection(encodeWidgetSelection(setOf(Pollutant.CO2))))
-        assertEquals("Connect to show live readings", widgetFreshness(null, 0L, locale, TimeZone.getTimeZone("UTC")))
-        assertEquals("Live", widgetFreshness(1_000L, 2_000L, locale, TimeZone.getTimeZone("UTC")))
+    }
+
+    @Test
+    fun theWidgetSaysLiveOnlyWhileTheReadingIsCurrent() {
+        val utc = TimeZone.getTimeZone("UTC")
+        val read = 1_700_000_000_000L // 14 November 2023, 22:13:20 UTC
+        assertEquals("Connect to show live readings", widgetFreshness(null, read, current = false, locale, utc))
+        assertEquals("Live", widgetFreshness(read, read + 1_000L, current = true, locale, utc))
+        // Ten seconds old, but the link has dropped: no longer live.
+        assertEquals("Updated 22:13", widgetFreshness(read, read + 10_000L, current = false, locale, utc))
+        // After midnight the time alone would read as today's.
+        assertEquals("Updated 14 Nov, 22:13", widgetFreshness(read, read + 2 * 3_600_000L, current = false, locale, utc))
+    }
+
+    @Test
+    fun theWidgetFollowsThePhonesClockSetting() {
+        val utc = TimeZone.getTimeZone("UTC")
+        val read = 1_700_000_000_000L // 14 November 2023, 22:13:20 UTC
+        assertEquals("HH:mm", clockPattern(use24Hour = true))
+        assertEquals("h:mm a", clockPattern(use24Hour = false))
+        assertEquals("Updated 10:13 PM", widgetFreshness(read, read + 10_000L, current = false, Locale.US, utc, use24Hour = false))
+        assertEquals("Updated 14 Nov, 10:13 PM", widgetFreshness(read, read + 2 * 3_600_000L, current = false, Locale.US, utc, use24Hour = false))
+        assertEquals("Updated 22:13", widgetFreshness(read, read + 10_000L, current = false, Locale.US, utc, use24Hour = true))
+    }
+
+    @Test
+    fun aReadingIsCurrentOnlyWhileLinkedAndRecent() {
+        val now = 1_700_000_000_000L
+        val minute = 60_000L
+        assertTrue(readingIsCurrent(connected = true, listening = false, updatedAt = now - minute, now = now))
+        assertTrue(!readingIsCurrent(connected = true, listening = false, updatedAt = now - 4 * minute, now = now))
+        // Listen-only mode looks as rarely as every five minutes, so it is given longer.
+        assertTrue(readingIsCurrent(connected = false, listening = true, updatedAt = now - 9 * minute, now = now))
+        assertTrue(!readingIsCurrent(connected = false, listening = true, updatedAt = now - 11 * minute, now = now))
+        // A second after the link dropped the reading is already a past one.
+        assertTrue(!readingIsCurrent(connected = false, listening = false, updatedAt = now - 1_000L, now = now))
+        assertTrue(!readingIsCurrent(connected = true, listening = false, updatedAt = 0L, now = now))
     }
 
     @Test

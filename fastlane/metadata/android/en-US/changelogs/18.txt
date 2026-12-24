@@ -1,0 +1,8 @@
+Eighth beta.
+
+* Air Libre is now free software under GPL-3.0-or-later. Its protocol code was rewritten from Atmotube's public specification
+* Device memory sync checks each record's checksum on its own, which should end records after the first in a file being rejected
+* Tapping the tab you are on scrolls to the top
+* The main card on Now opens the pollutant behind the level
+* Switch rows answer to a tap anywhere
+* Device tab: offers to turn on or allow Bluetooth

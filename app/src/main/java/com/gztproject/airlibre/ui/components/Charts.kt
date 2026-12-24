@@ -23,6 +23,8 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -33,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -51,7 +54,8 @@ data class ChartBand(val upTo: Double, val color: Color)
 
 /**
  * Time series chart: smooth lines with a soft fill, gaps where data is missing, optional
- * air-quality bands behind the line, and tap or drag to read a value.
+ * air-quality bands behind the line, and tap or drag to read a value. [description] says in words
+ * what the chart shows, for screen readers, which cannot reach the drawing or its tooltip.
  */
 @Composable
 fun TrendChart(
@@ -67,6 +71,7 @@ fun TrendChart(
     bands: List<ChartBand> = emptyList(),
     showAxes: Boolean = true,
     interactive: Boolean = true,
+    description: String? = null,
 ) {
     val measurer = rememberTextMeasurer()
     val colors = MaterialTheme.colorScheme
@@ -74,6 +79,8 @@ fun TrendChart(
     val tooltipStyle = TextStyle(color = colors.inverseOnSurface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     var selectedX by remember(timestamps) { mutableStateOf<Float?>(null) }
     val locale = appLocale()
+    val clock = appClockPattern()
+    val described = if (description != null) Modifier.semantics { contentDescription = description } else Modifier
 
     val gesture = if (interactive && timestamps.isNotEmpty()) {
         Modifier
@@ -91,7 +98,7 @@ fun TrendChart(
         Modifier
     }
 
-    Canvas(modifier = modifier.then(gesture)) {
+    Canvas(modifier = modifier.then(described).then(gesture)) {
         val axisHeight = if (showAxes) 18.dp.toPx() else 0f
         val plotTop = if (showAxes) 8.dp.toPx() else 4.dp.toPx()
         val plot = Size(size.width, size.height - axisHeight - plotTop)
@@ -150,7 +157,7 @@ fun TrendChart(
                 drawText(label, topLeft = Offset(2.dp.toPx(), gy - label.size.height - 1.dp.toPx()))
                 g += step
             }
-            drawTimeAxis(measurer, labelStyle, from, to, plot, plotTop, locale)
+            drawTimeAxis(measurer, labelStyle, from, to, plot, plotTop, locale, clock)
         }
 
         val gapMs = max(bucketMs * 3, 90_000L)
@@ -175,7 +182,7 @@ fun TrendChart(
                         parts += prefix + formatValue(v, decimals, locale) + if (unit.isNotEmpty()) " $unit" else ""
                     }
                 }
-                val time = formatTooltipTime(timestamps[idx], to - from, locale)
+                val time = formatTooltipTime(timestamps[idx], to - from, locale, clock)
                 val text = measurer.measure(parts.joinToString("  ·  ") + "\n" + time, tooltipStyle)
                 val pad = 8.dp.toPx()
                 val w = text.size.width + pad * 2
@@ -294,10 +301,11 @@ private fun DrawScope.drawTimeAxis(
     plot: Size,
     plotTop: Float,
     locale: Locale,
+    clock: String,
 ) {
     val span = to - from
     val pattern = when {
-        span <= 26 * 3_600_000L -> "HH:mm"
+        span <= DAY_CHART_MS -> clock
         span <= 8 * 86_400_000L -> "EEE"
         else -> "d MMM"
     }
@@ -347,7 +355,60 @@ private fun formatAxis(value: Float, step: Float): String =
 fun formatValue(value: Float, decimals: Int, locale: Locale): String =
     if (decimals == 0) String.format(locale, "%,.0f", value) else String.format(locale, "%.${decimals}f", value)
 
-private fun formatTooltipTime(t: Long, span: Long, locale: Locale): String {
-    val pattern = if (span <= 26 * 3_600_000L) "HH:mm" else "EEE d MMM, HH:mm"
+private fun formatTooltipTime(t: Long, span: Long, locale: Locale, clock: String): String {
+    val pattern = if (span <= DAY_CHART_MS) clock else "EEE d MMM, $clock"
     return SimpleDateFormat(pattern, locale).format(Date(t))
+}
+
+/** Charts up to this long name a time of day alone; longer ones add the day. */
+private const val DAY_CHART_MS = 26 * 3_600_000L
+
+/**
+ * When a reading was taken, as a phrase for [chartDescription]: "at 21:40", or with the day spelled
+ * out on charts longer than a day, since screen readers stumble over "Tue 22 Dec".
+ */
+internal fun chartMoment(t: Long, span: Long, locale: Locale, clock: String, zone: TimeZone = TimeZone.getDefault()): String {
+    val time = SimpleDateFormat(clock, locale).apply { timeZone = zone }.format(Date(t))
+    if (span <= DAY_CHART_MS) return "at $time"
+    val day = SimpleDateFormat("EEEE d MMMM", locale).apply { timeZone = zone }.format(Date(t))
+    return "on $day at $time"
+}
+
+/**
+ * What a chart shows, in words: what it charts and over which period, then where each line peaked
+ * and where it was lowest. The statistics under the chart already give the numbers; the times are
+ * what only the drawing showed. With several lines only the peaks are named, to keep it short to
+ * listen to.
+ */
+internal fun chartDescription(
+    title: String,
+    period: String,
+    timestamps: LongArray,
+    lines: List<Pair<String, FloatArray>>,
+    unit: String,
+    decimals: Int,
+    locale: Locale,
+    moment: (Long) -> String,
+): String {
+    val several = lines.size > 1
+    val parts = lines.mapNotNull { (label, values) ->
+        var lo = -1
+        var hi = -1
+        for (i in 0 until min(timestamps.size, values.size)) {
+            val v = values[i]
+            if (v.isNaN()) continue
+            if (lo < 0 || v < values[lo]) lo = i
+            if (hi < 0 || v > values[hi]) hi = i
+        }
+        if (hi < 0) return@mapNotNull null
+        fun amount(i: Int) = formatValue(values[i], decimals, locale) + if (unit.isNotEmpty()) " $unit" else ""
+        val text = when {
+            // Compared as shown: 420.2 and 420.4 are the same reading on a chart without decimals.
+            amount(hi) == amount(lo) -> "steady at ${amount(hi)}"
+            several -> "highest ${amount(hi)} ${moment(timestamps[hi])}"
+            else -> "highest ${amount(hi)} ${moment(timestamps[hi])}, lowest ${amount(lo)} ${moment(timestamps[lo])}"
+        }
+        if (several) "$label: $text" else text.replaceFirstChar { it.uppercase(locale) }
+    }
+    return "$title chart, $period. " + if (parts.isEmpty()) "No data." else parts.joinToString(". ") + "."
 }

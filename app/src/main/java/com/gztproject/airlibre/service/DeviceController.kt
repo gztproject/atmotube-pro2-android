@@ -70,6 +70,7 @@ import com.gztproject.airlibre.core.pmIsLive
 import com.gztproject.airlibre.core.pmModeArgs
 import com.gztproject.airlibre.core.pmValues
 import com.gztproject.airlibre.core.pollutantSnapshots
+import com.gztproject.airlibre.core.readingIsCurrent
 import com.gztproject.airlibre.core.readingValues
 import com.gztproject.airlibre.core.recoveredAlerts
 import com.gztproject.airlibre.core.widgetLines
@@ -201,6 +202,14 @@ class DeviceController(
     private val _live = MutableStateFlow(LiveSnapshot())
     val live: StateFlow<LiveSnapshot> = _live.asStateFlow()
 
+    /** Whether the newest reading still stands for the air right now, see [readingIsCurrent]. */
+    fun readingsCurrent(now: Long = System.currentTimeMillis()): Boolean = readingIsCurrent(
+        connected = _status.value == LinkStatus.CONNECTED,
+        listening = _status.value == LinkStatus.LISTENING,
+        updatedAt = _live.value.updatedAt,
+        now = now,
+    )
+
     private val _hourlyPm = MutableStateFlow<HourlyPm?>(null)
     val hourlyPm: StateFlow<HourlyPm?> = _hourlyPm.asStateFlow()
 
@@ -257,6 +266,8 @@ class DeviceController(
     private var previousAlertEnabled: Map<Pollutant, Boolean> = emptyMap()
     private var lastWidgetEncoded: String? = null
     private var lastWidgetAt = 0L
+    /** What the widget's status line says now: live or not. Null until it is first drawn. */
+    private var widgetCurrent: Boolean? = null
     private val recorder = Recorder()
     private var historyJob: Job? = null
     private var lastPruneAt = 0L
@@ -327,10 +338,13 @@ class DeviceController(
                 }
                 refreshHourlyPm()
                 watchdog()
+                refreshWidgetFreshness()
                 // The service keeps this process alive for weeks, so prune here, not only at start.
                 if (System.currentTimeMillis() - lastPruneAt > DAY_MS) pruneOldSamples()
             }
         }
+        // A lost link is no longer live on the widget, without waiting for the next reading.
+        scope.launch { _status.collect { refreshWidgetFreshness() } }
         // Shortening the retention applies right away.
         scope.launch { settings.retentionDays.drop(1).collect { pruneOldSamples() } }
         // A new listening period starts with the next look.
@@ -1078,8 +1092,23 @@ class DeviceController(
         if (force || (changed && now - lastWidgetAt > WIDGET_MIN_INTERVAL_MS) || now - lastWidgetAt > WIDGET_REFRESH_MS) {
             lastWidgetEncoded = encoded
             lastWidgetAt = now
-            AirWidgetProvider.publish(context, lines, now)
+            val current = readingsCurrent(now)
+            widgetCurrent = current
+            // The time shown is the reading's own: a settings change draws old readings again too.
+            AirWidgetProvider.publish(context, lines, snapshot.updatedAt.takeIf { it > 0L } ?: now, current)
         }
+    }
+
+    /**
+     * Draws the widget again when its status line stops or starts being true. The widget is
+     * otherwise drawn only when a reading arrives, so without this it would keep saying "Live"
+     * after the link drops or the device goes quiet.
+     */
+    private fun refreshWidgetFreshness() {
+        val current = readingsCurrent()
+        if (current == widgetCurrent) return
+        widgetCurrent = current
+        AirWidgetProvider.refresh(context, current)
     }
 
     private suspend fun refreshHourlyPm() {

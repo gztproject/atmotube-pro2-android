@@ -44,7 +44,9 @@ import com.gztproject.airlibre.core.defaultNote
 import com.gztproject.airlibre.core.levelLabel
 import com.gztproject.airlibre.core.metricCaption
 import com.gztproject.airlibre.core.metricLevel
+import com.gztproject.airlibre.core.readingIsCurrent
 import com.gztproject.airlibre.core.sensorState
+import com.gztproject.airlibre.service.LinkStatus
 import com.gztproject.airlibre.ui.AppViewModel
 import com.gztproject.airlibre.ui.components.appLocale
 import com.gztproject.airlibre.ui.components.LevelChip
@@ -58,9 +60,10 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MetricDetailScreen(vm: AppViewModel, metric: Metric, onBack: () -> Unit) {
-    val range by vm.detailRange.collectAsStateWithLifecycle()
-    val detail by vm.detail.collectAsStateWithLifecycle()
+    val range by vm.range.collectAsStateWithLifecycle()
+    val detail by vm.trend.collectAsStateWithLifecycle()
     val live by vm.controller.live.collectAsStateWithLifecycle()
+    val status by vm.controller.status.collectAsStateWithLifecycle()
     val profile by vm.settings.profile.collectAsStateWithLifecycle()
     val locale = appLocale()
     val isCount = metric in Metric.particleCounts
@@ -92,7 +95,14 @@ fun MetricDetailScreen(vm: AppViewModel, metric: Metric, onBack: () -> Unit) {
             val value = live.values()[metric]
             val state = sensorState(metric, live)
             val level = metricLevel(metric, value, profile.cuts)
-            val color = metricColor(metric, level)
+            // A reading left over from before the link dropped is a past one: no level color, no "Now".
+            val stale = live.updatedAt > 0 && !readingIsCurrent(
+                connected = status == LinkStatus.CONNECTED,
+                listening = status == LinkStatus.LISTENING,
+                updatedAt = live.updatedAt,
+                now = System.currentTimeMillis(),
+            )
+            val color = if (stale) MaterialTheme.colorScheme.outline else metricColor(metric, level)
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
                 Box(
                     Modifier
@@ -126,19 +136,23 @@ fun MetricDetailScreen(vm: AppViewModel, metric: Metric, onBack: () -> Unit) {
                         }
                     }
                     Text(
-                        if (live.updatedAt > 0) "Now · updated ${relativeTime(live.updatedAt)}" else "No live reading",
+                        when {
+                            live.updatedAt <= 0 -> "No live reading"
+                            stale -> "Last reading · ${relativeTime(live.updatedAt)}"
+                            else -> "Now · updated ${relativeTime(live.updatedAt)}"
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 if (state == SensorState.VALUE && value != null) {
                     val caption = metricCaption(metric, value, profile.cuts)
-                    if (caption.isNotEmpty()) LevelChip(level, caption)
+                    if (caption.isNotEmpty()) LevelChip(if (stale) AirLevel.UNKNOWN else level, caption)
                 }
             }
 
             Spacer(Modifier.height(8.dp))
-            RangeSelector(range, vm::setDetailRange)
+            RangeSelector(range, vm::setRange)
             Spacer(Modifier.height(12.dp))
 
             val data = detail

@@ -3,7 +3,6 @@ package com.gztproject.airlibre.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -20,7 +19,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -29,7 +27,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -39,6 +36,7 @@ import com.gztproject.airlibre.core.HomeAssistant
 import com.gztproject.airlibre.data.MqttConfig
 import com.gztproject.airlibre.ui.AppViewModel
 import com.gztproject.airlibre.ui.components.SectionHeader
+import com.gztproject.airlibre.ui.components.ToggleRow
 import com.gztproject.airlibre.ui.components.relativeTime
 
 /** Where to send readings for Home Assistant, and whether that is working. */
@@ -82,14 +80,13 @@ fun BridgeScreen(vm: AppViewModel, onBack: () -> Unit) {
         ) {
             SettingsCard {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Send readings", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                        Switch(
-                            checked = saved.enabled,
-                            onCheckedChange = { on -> vm.settings.setMqtt(edited.copy(enabled = on)) },
-                            enabled = valid || saved.enabled,
-                        )
-                    }
+                    ToggleRow(
+                        "Send readings",
+                        checked = saved.enabled,
+                        onChange = { on -> vm.settings.setMqtt(edited.copy(enabled = on)) },
+                        enabled = valid || saved.enabled,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
                     Note(
                         "The phone publishes each reading to your MQTT broker about every half minute while the app has the " +
                             "device. With the MQTT integration set up, Home Assistant adds the Atmotube and its sensors by itself.",
@@ -126,18 +123,16 @@ fun BridgeScreen(vm: AppViewModel, onBack: () -> Unit) {
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Encrypted connection (TLS)", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                        Switch(
-                            checked = tls,
-                            onCheckedChange = { on ->
-                                tls = on
-                                // Follow the usual port unless another one was typed.
-                                if (on && port == "1883") port = "8883"
-                                if (!on && port == "8883") port = "1883"
-                            },
-                        )
-                    }
+                    ToggleRow(
+                        "Encrypted connection (TLS)",
+                        checked = tls,
+                        onChange = { on ->
+                            tls = on
+                            // Follow the usual port unless another one was typed.
+                            if (on && port == "1883") port = "8883"
+                            if (!on && port == "8883") port = "1883"
+                        },
+                    )
                     if (!tls) {
                         Note("Without TLS the user name, password and readings cross the network unprotected. That is usual on a home network; avoid it anywhere else.")
                     } else {

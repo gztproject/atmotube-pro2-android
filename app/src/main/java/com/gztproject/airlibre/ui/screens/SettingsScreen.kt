@@ -3,6 +3,7 @@ package com.gztproject.airlibre.ui.screens
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -41,8 +42,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,9 +57,15 @@ import com.gztproject.airlibre.core.defaultNote
 import com.gztproject.airlibre.core.formatCut
 import com.gztproject.airlibre.core.levelLabel
 import com.gztproject.airlibre.core.parseCut
+import com.gztproject.airlibre.core.shorterRetentionDeletes
 import com.gztproject.airlibre.data.ThemeMode
 import com.gztproject.airlibre.ui.AppViewModel
 import com.gztproject.airlibre.ui.components.SectionHeader
+import com.gztproject.airlibre.ui.components.ScrollToTopOnReselect
+import com.gztproject.airlibre.ui.components.ToggleRow
+import com.gztproject.airlibre.ui.components.appLocale
+import java.text.DateFormat
+import java.util.Date
 
 private val retentionChoices = listOf(30, 90, 180, 365)
 
@@ -66,6 +73,7 @@ private val retentionChoices = listOf(30, 90, 180, 365)
 fun SettingsScreen(
     vm: AppViewModel,
     contentPadding: PaddingValues,
+    reselected: Int,
     notificationsAllowed: Boolean,
     onRequestNotifications: () -> Unit,
     onOpenBridge: () -> Unit,
@@ -80,13 +88,19 @@ fun SettingsScreen(
     val widgetPollutants by settings.widgetPollutants.collectAsStateWithLifecycle()
     val retention by settings.retentionDays.collectAsStateWithLifecycle()
     var confirmClear by remember { mutableStateOf(false) }
+    // The shorter period waiting for a yes, because it would delete readings.
+    var confirmRetention by remember { mutableStateOf<Int?>(null) }
+    val stored by vm.storeSummary.collectAsStateWithLifecycle()
     val mqtt by settings.mqtt.collectAsStateWithLifecycle()
     val bridge by vm.bridge.state.collectAsStateWithLifecycle()
+
+    val scroll = rememberScrollState()
+    ScrollToTopOnReselect(reselected) { scroll.animateScrollTo(0) }
 
     Column(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(horizontal = 16.dp)
             .padding(top = contentPadding.calculateTopPadding() + 8.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
     ) {
@@ -247,10 +261,19 @@ fun SettingsScreen(
                     retentionChoices.forEachIndexed { index, days ->
                         SegmentedButton(
                             selected = retention == days,
-                            onClick = { settings.setRetentionDays(days) },
+                            onClick = {
+                                val deletes = shorterRetentionDeletes(
+                                    newDays = days,
+                                    currentDays = retention,
+                                    oldestMs = stored?.oldest,
+                                    storeKnown = stored != null,
+                                    nowMs = System.currentTimeMillis(),
+                                )
+                                if (deletes) confirmRetention = days else settings.setRetentionDays(days)
+                            },
                             shape = SegmentedButtonDefaults.itemShape(index, retentionChoices.size),
                             icon = {},
-                            label = { Text(if (days >= 365) "1 year" else "$days days") },
+                            label = { Text(retentionLabel(days)) },
                         )
                     }
                 }
@@ -279,26 +302,54 @@ fun SettingsScreen(
             dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } },
         )
     }
+
+    confirmRetention?.let { days ->
+        val locale = appLocale()
+        val oldest = stored?.oldest?.let { DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(it)) }
+        AlertDialog(
+            onDismissRequest = { confirmRetention = null },
+            title = { Text("Delete readings older than ${retentionLabel(days)}?") },
+            text = {
+                Text(
+                    "They are deleted from this phone now. This cannot be undone." +
+                        (oldest?.let { " Your oldest reading is from $it." } ?: "") +
+                        " To keep a copy, export first: Device, Export all as CSV.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmRetention = null
+                    settings.setRetentionDays(days)
+                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmRetention = null }) { Text("Cancel") } },
+        )
+    }
 }
+
+private fun retentionLabel(days: Int): String = if (days >= 365) "1 year" else "$days days"
 
 @Composable
 private fun SwitchRow(title: String, text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     ListItem(
         headlineContent = { Text(title) },
         supportingContent = { Text(text) },
-        trailingContent = { Switch(checked = checked, onCheckedChange = onChange) },
+        // The row is the switch: one item for a screen reader, and the switch takes no taps of its own.
+        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier = Modifier.clickable { onChange(!checked) },
+        modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
     )
 }
 
 @Composable
 private fun AlertRow(pollutant: Pollutant, alert: PollutantAlert, onChange: (PollutantAlert) -> Unit) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(pollutant.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            Switch(checked = alert.enabled, onCheckedChange = { onChange(alert.copy(enabled = it)) })
-        }
+        ToggleRow(
+            pollutant.label,
+            checked = alert.enabled,
+            onChange = { onChange(alert.copy(enabled = it)) },
+            style = MaterialTheme.typography.bodyLarge,
+        )
         AnimatedVisibility(alert.enabled) {
             Column {
                 Text(

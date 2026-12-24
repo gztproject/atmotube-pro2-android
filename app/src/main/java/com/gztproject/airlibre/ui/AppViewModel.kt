@@ -44,13 +44,18 @@ import no.nordicsemi.android.support.v18.scanner.ScanResult
 import no.nordicsemi.android.support.v18.scanner.ScanSettings
 import java.io.File
 
-enum class TimeRange(val label: String, val durationMs: Long, val bucketMs: Long) {
-    H1("1H", HOUR, 30_000L),
-    H6("6H", 6 * HOUR, 2 * MINUTE),
-    H24("24H", 24 * HOUR, 5 * MINUTE),
-    D7("7D", 7 * DAY, 30 * MINUTE),
-    D30("30D", 30 * DAY, 2 * HOUR),
+/** [period] names the range in a sentence: "No readings in the last 24 hours". */
+enum class TimeRange(val label: String, val period: String, val durationMs: Long, val bucketMs: Long) {
+    H1("1H", "last hour", HOUR, 30_000L),
+    H6("6H", "last 6 hours", 6 * HOUR, 2 * MINUTE),
+    H24("24H", "last 24 hours", 24 * HOUR, 5 * MINUTE),
+    D7("7D", "last 7 days", 7 * DAY, 30 * MINUTE),
+    D30("30D", "last 30 days", 30 * DAY, 2 * HOUR),
 }
+
+/** The shortest range that reaches back to a reading taken at [newestMs], or null when none does. */
+fun shortestRangeReaching(newestMs: Long?, nowMs: Long): TimeRange? =
+    newestMs?.let { newest -> TimeRange.entries.firstOrNull { nowMs - it.durationMs <= newest } }
 
 private const val MINUTE = 60_000L
 private const val HOUR = 60 * MINUTE
@@ -100,6 +105,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- Trends ----------------------------------------------------------------------------
 
+    // One range for the Trends tab and the metric detail screen: a chart opened from Trends shows
+    // the period it was tapped in, and a period picked on either screen holds on the other.
     private val _range = MutableStateFlow(TimeRange.H24)
     val range: StateFlow<TimeRange> = _range.asStateFlow()
 
@@ -115,14 +122,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val now = System.currentTimeMillis()
             store.series(now - HOUR, now + MINUTE, MINUTE)
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
-    private val _detailRange = MutableStateFlow(TimeRange.H24)
-    val detailRange: StateFlow<TimeRange> = _detailRange.asStateFlow()
-
-    val detail: StateFlow<TrendData?> = combine(_detailRange, store.version) { r, _ -> r }
-        .debounce(200)
-        .mapLatest { r -> query(r) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     // ---- Insights --------------------------------------------------------------------------
@@ -163,10 +162,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setRange(range: TimeRange) {
         _range.value = range
-    }
-
-    fun setDetailRange(range: TimeRange) {
-        _detailRange.value = range
     }
 
     private suspend fun query(range: TimeRange): TrendData {

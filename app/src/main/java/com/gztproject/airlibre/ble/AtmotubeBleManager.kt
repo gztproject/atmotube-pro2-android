@@ -9,7 +9,6 @@ import com.gztproject.airlibre.R
 import com.gztproject.airlibre.core.AtmotubeGpsReading
 import com.gztproject.airlibre.core.AtmotubePmReading
 import com.gztproject.airlibre.core.AtmotubeReading
-import com.gztproject.airlibre.core.checkFwNew
 import com.gztproject.airlibre.core.parseFirmwareVersion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -70,10 +69,8 @@ class AtmotubeBleManager(
     private val scope: CoroutineScope,
 ) : BleManager(context) {
 
-    private var dataCharacteristic: BluetoothGattCharacteristic? = null
-    private var pmCharacteristic: BluetoothGattCharacteristic? = null
-    private var gpsCharacteristic: BluetoothGattCharacteristic? = null
-    private var historyCharacteristic: BluetoothGattCharacteristic? = null
+    /** The notifying characteristics the connected device offers, by UUID. */
+    private var characteristics: Map<UUID, BluetoothGattCharacteristic> = emptyMap()
 
     private val _link = MutableStateFlow<LinkEvent>(LinkEvent.Idle)
     val link: StateFlow<LinkEvent> = _link.asStateFlow()
@@ -93,10 +90,6 @@ class AtmotubeBleManager(
 
     private val _firmwareVersion = MutableStateFlow<String?>(null)
     val firmwareVersion: StateFlow<String?> = _firmwareVersion.asStateFlow()
-
-    /** Null until the firmware version is known. Shown for information; PM decoding no longer needs it. */
-    private val _isNewPmFormat = MutableStateFlow<Boolean?>(null)
-    val isNewPmFormat: StateFlow<Boolean?> = _isNewPmFormat.asStateFlow()
 
     private val _log = MutableStateFlow<List<LogLine>>(emptyList())
     val log: StateFlow<List<LogLine>> = _log.asStateFlow()
@@ -143,42 +136,19 @@ class AtmotubeBleManager(
 
     override fun isRequiredServiceSupported(gatt: BluetoothGatt): Boolean {
         val service = gatt.getService(DATA_SERVICE_UUID) ?: return false
-        dataCharacteristic = service.getCharacteristic(DATA_CHAR_UUID)
-        pmCharacteristic = service.getCharacteristic(PM_CHAR_UUID)
-        gpsCharacteristic = service.getCharacteristic(GPS_CHAR_UUID)
-        historyCharacteristic = service.getCharacteristic(HISTORY_CHAR_UUID)
-        return dataCharacteristic != null
+        characteristics = NOTIFYING_UUIDS.mapNotNull { uuid -> service.getCharacteristic(uuid)?.let { uuid to it } }.toMap()
+        // Only the data packet is required. PM, GPS and the history signal are used when present.
+        return DATA_CHAR_UUID in characteristics
     }
 
     override fun initialize() {
         requestMtu(PREFERRED_MTU).enqueue()
 
-        setNotificationCallback(dataCharacteristic).with { device, data ->
-            val reading = data.value?.let { AtmotubeReading.parse(it, device.address) } ?: return@with
-            _data.tryEmit(reading)
-        }
-        enableNotifications(dataCharacteristic).enqueue()
-
-        pmCharacteristic?.let { characteristic ->
-            setNotificationCallback(characteristic).with { _, data ->
-                val pm = data.value?.let { AtmotubeReading.parsePm(it) } ?: return@with
-                _pm.tryEmit(pm)
-            }
-            enableNotifications(characteristic).enqueue()
-        }
-
-        gpsCharacteristic?.let { characteristic ->
-            setNotificationCallback(characteristic).with { _, data ->
-                val gps = data.value?.let { AtmotubeGpsReading.fromBytes(it) } ?: return@with
-                _gps.tryEmit(gps)
-            }
-            enableNotifications(characteristic).enqueue()
-        }
-
-        historyCharacteristic?.let { characteristic ->
-            setNotificationCallback(characteristic).with { _, _ -> _historyReady.tryEmit(Unit) }
-            enableNotifications(characteristic).enqueue()
-        }
+        subscribe(DATA_CHAR_UUID) { device, bytes -> AtmotubeReading.parse(bytes, device.address)?.let(_data::tryEmit) }
+        subscribe(PM_CHAR_UUID) { _, bytes -> AtmotubePmReading.parse(bytes)?.let(_pm::tryEmit) }
+        subscribe(GPS_CHAR_UUID) { _, bytes -> AtmotubeGpsReading.parse(bytes)?.let(_gps::tryEmit) }
+        // The history packet only says that a record was saved; its content is not needed.
+        subscribe(HISTORY_CHAR_UUID) { _, _ -> _historyReady.tryEmit(Unit) }
 
         // The sensors notify every few seconds, so a long connection interval saves battery on
         // both ends. History downloads raise it again with [setFastLink].
@@ -191,11 +161,15 @@ class AtmotubeBleManager(
     }
 
     override fun onServicesInvalidated() {
-        dataCharacteristic = null
-        pmCharacteristic = null
-        gpsCharacteristic = null
-        historyCharacteristic = null
+        characteristics = emptyMap()
         releaseTransport()
+    }
+
+    /** Hands every notification of [uuid] to [onPacket], if the device has that characteristic. */
+    private fun subscribe(uuid: UUID, onPacket: (BluetoothDevice, ByteArray) -> Unit) {
+        val characteristic = characteristics[uuid] ?: return
+        setNotificationCallback(characteristic).with { device, data -> onPacket(device, data.value ?: EMPTY_PACKET) }
+        enableNotifications(characteristic).enqueue()
     }
 
     /**
@@ -290,7 +264,6 @@ class AtmotubeBleManager(
                 val fw = if (result.ok) parseFirmwareVersion(result.output) else null
                 if (fw != null) {
                     _firmwareVersion.value = fw
-                    _isNewPmFormat.value = checkFwNew(PM_NEW_FORMAT_FW.first, PM_NEW_FORMAT_FW.second, PM_NEW_FORMAT_FW.third, fw)
                     addLog(context.getString(R.string.ble_log_firmware, fw))
                     return@launch
                 }
@@ -304,12 +277,10 @@ class AtmotubeBleManager(
     fun noteFirmware(fw: String) {
         if (_firmwareVersion.value == fw) return
         _firmwareVersion.value = fw
-        _isNewPmFormat.value = checkFwNew(PM_NEW_FORMAT_FW.first, PM_NEW_FORMAT_FW.second, PM_NEW_FORMAT_FW.third, fw)
     }
 
     private fun resetSessionState() {
         _firmwareVersion.value = null
-        _isNewPmFormat.value = null
     }
 
     private fun releaseTransport() {
@@ -331,12 +302,13 @@ class AtmotubeBleManager(
         val PM_CHAR_UUID: UUID = UUID.fromString("BDA3C093-E5E0-4DAC-8170-7FCEF187A1D0")
         val GPS_CHAR_UUID: UUID = UUID.fromString("BDA3C094-E5E0-4DAC-8170-7FCEF187A1D0")
         val HISTORY_CHAR_UUID: UUID = UUID.fromString("BDA3C095-E5E0-4DAC-8170-7FCEF187A1D0")
+        private val NOTIFYING_UUIDS = listOf(DATA_CHAR_UUID, PM_CHAR_UUID, GPS_CHAR_UUID, HISTORY_CHAR_UUID)
+        private val EMPTY_PACKET = ByteArray(0)
 
         // Both this connection and the McuMgr shell/history transport negotiate their own MTU on
         // one physical link, so they ask for the same value. 498 is two full Data Length
         // Extension packets of payload.
         private const val PREFERRED_MTU = 498
-        private val PM_NEW_FORMAT_FW = Triple(3, 0, 17)
 
         /** About a minute in all: the shell can be slow to answer right after the device restarts. */
         private const val FIRMWARE_READ_TRIES = 10

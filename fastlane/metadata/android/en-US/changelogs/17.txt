@@ -1,0 +1,7 @@
+Seventh beta.
+
+* Trends and the metric detail screen share one range, so a chart opens in the period you tapped it in
+* The range selector stays at the top while you scroll, and shows when new charts are loading
+* A period without readings shows one message and a button to the nearest period that has some
+* Times follow the phone's 12- or 24-hour setting, also on the widget
+* Screen readers describe each chart: its period, and when it peaked

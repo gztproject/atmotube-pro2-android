@@ -22,8 +22,8 @@ android {
         minSdk = 29
         targetSdk = 37
         // Plain literals: F-Droid reads them from this file. Raise versionCode for every release.
-        versionCode = 15
-        versionName = "2.0.0-beta.5"
+        versionCode = 18
+        versionName = "2.0.0-beta.8"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

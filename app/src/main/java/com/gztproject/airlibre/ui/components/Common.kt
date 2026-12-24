@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -42,10 +44,15 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +63,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -64,6 +74,7 @@ import androidx.compose.ui.unit.sp
 import com.gztproject.airlibre.core.AirLevel
 import com.gztproject.airlibre.core.BandCuts
 import com.gztproject.airlibre.core.Metric
+import com.gztproject.airlibre.core.clockPattern
 import com.gztproject.airlibre.core.levelRank
 import com.gztproject.airlibre.core.maxChartGapMs
 import com.gztproject.airlibre.service.LinkStatus
@@ -190,7 +201,10 @@ fun StatusPill(status: LinkStatus, modifier: Modifier = Modifier, trailing: Stri
     }
 }
 
-/** Tile for one metric: value, band, and the last hour as a sparkline. */
+/**
+ * Tile for one metric: value, band, and the last hour as a sparkline. A [stale] tile shows a past
+ * reading: it keeps the value and drops the level colors, which stand for the air right now.
+ */
 @Composable
 fun MetricTile(
     metric: Metric,
@@ -201,16 +215,21 @@ fun MetricTile(
     modifier: Modifier = Modifier,
     footnote: String? = null,
     spark: Triple<LongArray, FloatArray, LongRange>? = null,
+    stale: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
-    val tone = metricColor(metric, level)
+    val tone = if (stale) MaterialTheme.colorScheme.outline else metricColor(metric, level)
     val container by animateColorAsState(
-        if (metric.pollutant != null) level.container() else MaterialTheme.colorScheme.surfaceContainerLow,
+        if (metric.pollutant != null && !stale) level.container() else MaterialTheme.colorScheme.surfaceContainerLow,
         label = "tileContainer",
     )
+    val shape = MaterialTheme.shapes.large
     Card(
-        modifier = modifier.then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-        shape = MaterialTheme.shapes.large,
+        // Clipped first, so the ripple follows the rounded corners.
+        modifier = modifier.then(
+            if (onClick != null) Modifier.clip(shape).clickable(onClickLabel = "Show chart", onClick = onClick) else Modifier,
+        ),
+        shape = shape,
         colors = CardDefaults.cardColors(containerColor = container),
     ) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp)) {
@@ -238,7 +257,7 @@ fun MetricTile(
                 Text(
                     value,
                     style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = if (stale) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                 )
                 if (unit.isNotEmpty()) {
@@ -253,7 +272,7 @@ fun MetricTile(
                 }
             }
             Spacer(Modifier.height(4.dp))
-            if (caption.isNotEmpty()) LevelChip(level, caption)
+            if (caption.isNotEmpty()) LevelChip(if (stale) AirLevel.UNKNOWN else level, caption)
             if (footnote != null) {
                 Text(
                     footnote,
@@ -284,12 +303,19 @@ fun MetricTile(
     }
 }
 
-/** Ring gauge for the overall air level. */
+/** Ring gauge for the overall air level. A [stale] gauge keeps its position and loses its color. */
 @Composable
-fun AirGauge(level: AirLevel, modifier: Modifier = Modifier, size: Dp = 132.dp, stroke: Dp = 14.dp, content: @Composable () -> Unit) {
+fun AirGauge(
+    level: AirLevel,
+    modifier: Modifier = Modifier,
+    size: Dp = 132.dp,
+    stroke: Dp = 14.dp,
+    stale: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     val target = if (level == AirLevel.UNKNOWN) 0f else levelRank(level) / 6f
     val sweep by animateFloatAsState(target, tween(900), label = "gaugeSweep")
-    val color by animateColorAsState(level.swatch(), tween(600), label = "gaugeColor")
+    val color by animateColorAsState((if (stale) AirLevel.UNKNOWN else level).swatch(), tween(600), label = "gaugeColor")
     val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {
@@ -359,9 +385,54 @@ fun BrandMark(modifier: Modifier = Modifier, size: Dp = 56.dp) {
 
 @Composable
 fun StatText(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier) {
+    // Read as one item ("Min, 420") instead of two a screen reader has to step through.
+    Column(modifier.semantics(mergeDescendants = true) {}) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp), color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/**
+ * A label with a switch. A tap anywhere on the row flips it, and a screen reader meets one item
+ * ("Show all devices, switch, off") instead of a text and a separate switch.
+ */
+@Composable
+fun ToggleRow(
+    text: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    style: TextStyle = MaterialTheme.typography.bodyMedium,
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            // The height a switch takes when it handles taps itself.
+            .heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, style = style, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(12.dp))
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+    }
+}
+
+/**
+ * Runs [toTop] when the tab the screen belongs to is tapped while it is already showing. [signal]
+ * counts those taps. The count a screen first appears with is not a tap on it, so coming back to a
+ * tab keeps the place it was left at.
+ */
+@Composable
+fun ScrollToTopOnReselect(signal: Int, toTop: suspend () -> Unit) {
+    var seen by remember { mutableIntStateOf(signal) }
+    LaunchedEffect(signal) {
+        if (signal != seen) {
+            seen = signal
+            toTop()
+        }
     }
 }
 
@@ -379,6 +450,19 @@ fun relativeTime(then: Long, now: Long = System.currentTimeMillis()): String {
         diff < 86_400_000 -> "${diff / 3_600_000} h ago"
         else -> "${diff / 86_400_000} d ago"
     }
+}
+
+/** Time-of-day pattern in the phone's 12- or 24-hour setting. */
+@Composable
+@ReadOnlyComposable
+fun appClockPattern(): String =
+    clockPattern(android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current))
+
+/** A date with a time of day, such as "24 Dec 2026, 14:05". [clock] comes from [appClockPattern]. */
+fun formatDateTime(millis: Long, locale: java.util.Locale, clock: String): String {
+    val date = java.util.Date(millis)
+    return java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, locale).format(date) + ", " +
+        java.text.SimpleDateFormat(clock, locale).format(date)
 }
 
 /** The app's current locale, read so composables update when the user changes language. */

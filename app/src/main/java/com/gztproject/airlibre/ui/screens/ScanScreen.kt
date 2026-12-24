@@ -32,7 +32,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -54,6 +53,7 @@ import com.gztproject.airlibre.ui.AppViewModel
 import com.gztproject.airlibre.ui.FoundDevice
 import com.gztproject.airlibre.ui.components.BrandMark
 import com.gztproject.airlibre.ui.components.NoticeCard
+import com.gztproject.airlibre.ui.components.ToggleRow
 
 /**
  * Finds and picks an Atmotube. Shown as the first screen while no device is saved, and from the
@@ -192,13 +192,12 @@ fun ScanScreen(
                         }
                     }
                     item {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
+                        ToggleRow(
+                            "Show all devices",
+                            checked = showAll,
+                            onChange = { showAll = it },
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-                        ) {
-                            Text("Show all devices", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                            Switch(checked = showAll, onCheckedChange = { showAll = it })
-                        }
+                        )
                     }
                 }
             }
