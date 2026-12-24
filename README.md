@@ -91,6 +91,12 @@ Run it on a physical phone; emulators have no Bluetooth LE.
 On Android 12 and newer the app asks only for *Nearby devices* (no location) and, on Android 13+,
 for notifications. Android 10 and 11 need location permission for Bluetooth scanning.
 
+## Translating
+
+The app is in English and Slovenian and follows the phone's language.
+[docs/TRANSLATING.md](docs/TRANSLATING.md) says where the text is, how to correct a translation
+and how to add a language.
+
 ## Layout
 
 | Package | What it holds |
