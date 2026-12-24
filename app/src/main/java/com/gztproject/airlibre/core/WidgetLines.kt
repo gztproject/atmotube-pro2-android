@@ -77,12 +77,14 @@ fun widgetFreshness(
     current: Boolean,
     locale: Locale = Locale.getDefault(),
     zone: TimeZone = TimeZone.getDefault(),
+    use24Hour: Boolean = true,
 ): String {
     if (updatedAtMillis == null) return "Connect to show live readings"
     if (current) return "Live"
     val day = SimpleDateFormat("yyyyMMdd", Locale.ROOT).apply { timeZone = zone }
     val sameDay = day.format(Date(updatedAtMillis)) == day.format(Date(nowMillis))
-    val format = SimpleDateFormat(if (sameDay) "HH:mm" else "d MMM, HH:mm", locale)
+    val clock = clockPattern(use24Hour)
+    val format = SimpleDateFormat(if (sameDay) clock else "d MMM, $clock", locale)
     format.timeZone = zone
     return "Updated ${format.format(Date(updatedAtMillis))}"
 }

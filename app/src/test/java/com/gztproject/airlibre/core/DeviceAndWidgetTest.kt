@@ -156,6 +156,17 @@ class DeviceAndWidgetTest {
     }
 
     @Test
+    fun theWidgetFollowsThePhonesClockSetting() {
+        val utc = TimeZone.getTimeZone("UTC")
+        val read = 1_700_000_000_000L // 14 November 2023, 22:13:20 UTC
+        assertEquals("HH:mm", clockPattern(use24Hour = true))
+        assertEquals("h:mm a", clockPattern(use24Hour = false))
+        assertEquals("Updated 10:13 PM", widgetFreshness(read, read + 10_000L, current = false, Locale.US, utc, use24Hour = false))
+        assertEquals("Updated 14 Nov, 10:13 PM", widgetFreshness(read, read + 2 * 3_600_000L, current = false, Locale.US, utc, use24Hour = false))
+        assertEquals("Updated 22:13", widgetFreshness(read, read + 10_000L, current = false, Locale.US, utc, use24Hour = true))
+    }
+
+    @Test
     fun aReadingIsCurrentOnlyWhileLinkedAndRecent() {
         val now = 1_700_000_000_000L
         val minute = 60_000L

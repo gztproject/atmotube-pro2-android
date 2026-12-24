@@ -27,9 +27,9 @@ import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.net.toUri
 import com.gztproject.airlibre.core.installSourceLabel
 import com.gztproject.airlibre.core.preReleaseLabel
+import com.gztproject.airlibre.ui.components.appClockPattern
 import com.gztproject.airlibre.ui.components.appLocale
-import java.text.DateFormat
-import java.util.Date
+import com.gztproject.airlibre.ui.components.formatDateTime
 
 // The repository kept its name when the app was renamed to Air Libre.
 private const val REPO_URL = "https://github.com/gztproject/atmotube-pro2-android"
@@ -78,7 +78,7 @@ fun AboutCard() {
                 InfoRow("Build", "${build.versionCode} · ${if (build.debug) "debug" else "release"}")
                 InfoRow(
                     "Installed",
-                    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale).format(Date(build.updatedAt)),
+                    formatDateTime(build.updatedAt, locale, appClockPattern()),
                 )
                 InfoRow("Installed from", build.source)
             }

@@ -59,6 +59,7 @@ import com.gztproject.airlibre.ui.ExposureWindow
 import com.gztproject.airlibre.ui.InsightsData
 import com.gztproject.airlibre.ui.components.LevelChip
 import com.gztproject.airlibre.ui.components.SectionHeader
+import com.gztproject.airlibre.ui.components.appClockPattern
 import com.gztproject.airlibre.ui.components.appLocale
 import com.gztproject.airlibre.ui.theme.swatch
 import com.gztproject.airlibre.ui.theme.tone
@@ -451,8 +452,9 @@ private fun VentilationCard(decays: List<DecayEvent>, latest: Co2Sample?, now: L
             } else {
                 Text("Measured in the last 2 days", style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(4.dp))
-                val time = SimpleDateFormat("EEE HH:mm", locale)
-                val endTime = SimpleDateFormat("HH:mm", locale)
+                val clock = appClockPattern()
+                val time = SimpleDateFormat("EEE $clock", locale)
+                val endTime = SimpleDateFormat(clock, locale)
                 decays.take(6).forEachIndexed { index, event ->
                     if (index > 0) HorizontalDivider(Modifier.padding(vertical = 8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {

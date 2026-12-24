@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.sp
 import com.gztproject.airlibre.core.AirLevel
 import com.gztproject.airlibre.core.BandCuts
 import com.gztproject.airlibre.core.Metric
+import com.gztproject.airlibre.core.clockPattern
 import com.gztproject.airlibre.core.levelRank
 import com.gztproject.airlibre.core.maxChartGapMs
 import com.gztproject.airlibre.service.LinkStatus
@@ -390,6 +391,19 @@ fun relativeTime(then: Long, now: Long = System.currentTimeMillis()): String {
         diff < 86_400_000 -> "${diff / 3_600_000} h ago"
         else -> "${diff / 86_400_000} d ago"
     }
+}
+
+/** Time-of-day pattern in the phone's 12- or 24-hour setting. */
+@Composable
+@ReadOnlyComposable
+fun appClockPattern(): String =
+    clockPattern(android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current))
+
+/** A date with a time of day, such as "24 Dec 2026, 14:05". [clock] comes from [appClockPattern]. */
+fun formatDateTime(millis: Long, locale: java.util.Locale, clock: String): String {
+    val date = java.util.Date(millis)
+    return java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, locale).format(date) + ", " +
+        java.text.SimpleDateFormat(clock, locale).format(date)
 }
 
 /** The app's current locale, read so composables update when the user changes language. */

@@ -74,6 +74,7 @@ fun TrendChart(
     val tooltipStyle = TextStyle(color = colors.inverseOnSurface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     var selectedX by remember(timestamps) { mutableStateOf<Float?>(null) }
     val locale = appLocale()
+    val clock = appClockPattern()
 
     val gesture = if (interactive && timestamps.isNotEmpty()) {
         Modifier
@@ -150,7 +151,7 @@ fun TrendChart(
                 drawText(label, topLeft = Offset(2.dp.toPx(), gy - label.size.height - 1.dp.toPx()))
                 g += step
             }
-            drawTimeAxis(measurer, labelStyle, from, to, plot, plotTop, locale)
+            drawTimeAxis(measurer, labelStyle, from, to, plot, plotTop, locale, clock)
         }
 
         val gapMs = max(bucketMs * 3, 90_000L)
@@ -175,7 +176,7 @@ fun TrendChart(
                         parts += prefix + formatValue(v, decimals, locale) + if (unit.isNotEmpty()) " $unit" else ""
                     }
                 }
-                val time = formatTooltipTime(timestamps[idx], to - from, locale)
+                val time = formatTooltipTime(timestamps[idx], to - from, locale, clock)
                 val text = measurer.measure(parts.joinToString("  ·  ") + "\n" + time, tooltipStyle)
                 val pad = 8.dp.toPx()
                 val w = text.size.width + pad * 2
@@ -294,10 +295,11 @@ private fun DrawScope.drawTimeAxis(
     plot: Size,
     plotTop: Float,
     locale: Locale,
+    clock: String,
 ) {
     val span = to - from
     val pattern = when {
-        span <= 26 * 3_600_000L -> "HH:mm"
+        span <= DAY_CHART_MS -> clock
         span <= 8 * 86_400_000L -> "EEE"
         else -> "d MMM"
     }
@@ -347,7 +349,10 @@ private fun formatAxis(value: Float, step: Float): String =
 fun formatValue(value: Float, decimals: Int, locale: Locale): String =
     if (decimals == 0) String.format(locale, "%,.0f", value) else String.format(locale, "%.${decimals}f", value)
 
-private fun formatTooltipTime(t: Long, span: Long, locale: Locale): String {
-    val pattern = if (span <= 26 * 3_600_000L) "HH:mm" else "EEE d MMM, HH:mm"
+private fun formatTooltipTime(t: Long, span: Long, locale: Locale, clock: String): String {
+    val pattern = if (span <= DAY_CHART_MS) clock else "EEE d MMM, $clock"
     return SimpleDateFormat(pattern, locale).format(Date(t))
 }
+
+/** Charts up to this long name a time of day alone; longer ones add the day. */
+private const val DAY_CHART_MS = 26 * 3_600_000L

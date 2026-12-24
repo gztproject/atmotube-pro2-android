@@ -12,6 +12,7 @@ import com.gztproject.airlibre.core.widgetFreshness
 import com.gztproject.airlibre.data.AppSettings
 
 import android.app.PendingIntent
+import android.text.format.DateFormat
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
@@ -68,7 +69,13 @@ internal fun renderWidget(context: Context, lines: List<WidgetLine>, updatedAtMi
     val views = RemoteViews(context.packageName, R.layout.air_widget)
     views.setTextViewText(
         R.id.widget_status,
-        widgetFreshness(updatedAtMillis, System.currentTimeMillis(), current, Locale.getDefault()),
+        widgetFreshness(
+            updatedAtMillis,
+            System.currentTimeMillis(),
+            current,
+            Locale.getDefault(),
+            use24Hour = DateFormat.is24HourFormat(context),
+        ),
     )
     val shown = lines.ifEmpty {
         listOf(WidgetLine("Atmotube", "—", "Connect to show readings", AirLevel.UNKNOWN))

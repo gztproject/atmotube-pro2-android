@@ -77,10 +77,12 @@ import com.gztproject.airlibre.ui.AppViewModel
 import com.gztproject.airlibre.ui.components.NoticeCard
 import com.gztproject.airlibre.ui.components.SectionHeader
 import com.gztproject.airlibre.ui.components.StatusPill
+import com.gztproject.airlibre.ui.components.appClockPattern
 import com.gztproject.airlibre.ui.components.appLocale
+import com.gztproject.airlibre.ui.components.formatDateTime
 import com.gztproject.airlibre.ui.components.relativeTime
 import kotlinx.coroutines.launch
-import java.text.DateFormat
+import java.text.SimpleDateFormat
 import java.util.Date
 
 @Composable
@@ -112,6 +114,7 @@ fun DeviceScreen(
     val passivePeriod by vm.settings.passivePeriodS.collectAsStateWithLifecycle()
     val lastHeard by controller.lastHeardAt.collectAsStateWithLifecycle()
     val locale = appLocale()
+    val clock = appClockPattern()
 
     LaunchedEffect(connected) {
         if (connected && config.pm == null && !config.busy) controller.refreshDeviceConfig()
@@ -175,7 +178,7 @@ fun DeviceScreen(
                 )
                 InfoRow(
                     "Connected",
-                    connectedSince?.takeIf { connected }?.let { "since " + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it)) } ?: "—",
+                    connectedSince?.takeIf { connected }?.let { "since " + SimpleDateFormat(clock, locale).format(Date(it)) } ?: "—",
                 )
                 InfoRow("Last reading", if (live.updatedAt > 0) relativeTime(live.updatedAt) else "—")
                 Spacer(Modifier.height(16.dp))
@@ -302,7 +305,7 @@ fun DeviceScreen(
                 InfoRow("From device memory", s?.fromDevice?.let { String.format(locale, "%,d", it) } ?: "—")
                 InfoRow(
                     "Oldest",
-                    s?.oldest?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it)) } ?: "—",
+                    s?.oldest?.let { formatDateTime(it, locale, clock) } ?: "—",
                 )
                 Spacer(Modifier.height(12.dp))
                 OutlinedButton(onClick = {
