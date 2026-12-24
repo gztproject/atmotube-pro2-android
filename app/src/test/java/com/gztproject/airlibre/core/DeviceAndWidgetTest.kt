@@ -36,20 +36,18 @@ class DeviceAndWidgetTest {
     @Test
     fun pmDecodingDoesNotDependOnTheFirmwareVersion() {
         // Bit 15 set: whole µg/m³. Clear: tenths. Same result before the firmware version is known.
-        assertEquals(25.0, AtmotubeReading.decodePmValue(0x8000 or 25, isNewPmFormat = false), 0.0)
-        assertEquals(25.0, AtmotubeReading.decodePmValue(0x8000 or 25, isNewPmFormat = true), 0.0)
-        assertEquals(12.3, AtmotubeReading.decodePmValue(123, isNewPmFormat = false), 0.0001)
-        assertEquals(12.3, AtmotubeReading.decodePmValue(123, isNewPmFormat = true), 0.0001)
+        assertEquals(25.0, AtmotubePmReading.decodeMass(0x8000 or 25), 0.0)
+        assertEquals(12.3, AtmotubePmReading.decodeMass(123), 0.0001)
         // Sentinels still map to "off" and "heating" values.
-        assertTrue(AtmotubeReading.decodePmValue(0xFFFF) in AtmotubeReading.offValues)
-        assertTrue(AtmotubeReading.decodePmValue(0xFFFE) in AtmotubeReading.heatingValues)
+        assertTrue(AtmotubePmReading.decodeMass(0xFFFF) in AtmotubeReading.offValues)
+        assertTrue(AtmotubePmReading.decodeMass(0xFFFE) in AtmotubeReading.heatingValues)
     }
 
     @Test
     fun shortPacketsAreRejectedInsteadOfCrashingOrReadingAsZero() {
         assertNull(AtmotubeReading.parse(ByteArray(10), "AA:BB:CC:DD:EE:FF"))
-        assertNull(AtmotubeReading.parsePm(ByteArray(8)))
-        assertNull(AtmotubeGpsReading.fromBytes(ByteArray(5)))
+        assertNull(AtmotubePmReading.parse(ByteArray(8)))
+        assertNull(AtmotubeGpsReading.parse(ByteArray(5)))
     }
 
     @Test

@@ -219,9 +219,9 @@ fun climateReadout(
     val charging = flags and FLAG_CHARGING != 0
     val recentlyCharged = flags and FLAG_RECENTLY_CHARGED != 0
     return ClimateReadout(
-        temperature = formatMeasurement(temperature, "temp", locale) { formatFixed(it, 2, locale) + "°C" },
-        humidity = formatMeasurement(humidity.toDouble(), "hum", locale) { formatFixed(it, 0, locale) + "%" },
-        pressure = formatMeasurement(pressure, "press", locale) { formatFixed(it, 1, locale) },
+        temperature = formatMeasurement(temperature, locale) { formatFixed(it, 2, locale) + "°C" },
+        humidity = formatMeasurement(humidity.takeIf { it != AtmotubeReading.NO_HUMIDITY }?.toDouble(), locale) { formatFixed(it, 0, locale) + "%" },
+        pressure = formatMeasurement(pressure.takeIf { it != AtmotubeReading.NO_PRESSURE }, locale) { formatFixed(it, 1, locale) },
         note = when {
             charging -> "Temperature and humidity are unreliable while charging."
             recentlyCharged -> "Temperature and humidity can run high just after charging."
@@ -308,7 +308,7 @@ fun formatPm(micrograms: Double?, locale: Locale = Locale.getDefault()): String 
 }
 
 fun formatTemperature(celsius: Double?, locale: Locale = Locale.getDefault()): String =
-    formatMeasurement(celsius, "temp", locale) { formatFixed(it, 1, locale) + "°C" }
+    formatMeasurement(celsius, locale) { formatFixed(it, 1, locale) + "°C" }
 
 fun gpsHasFix(reading: AtmotubeGpsReading): Boolean =
     reading.satellitesFixed > 0 && (reading.latitude != 0.0 || reading.longitude != 0.0)
@@ -375,12 +375,10 @@ private fun optionalGrouped(value: Int, locale: Locale): String? {
 
 private fun formatMeasurement(
     value: Double?,
-    type: String,
     locale: Locale,
     render: (Double) -> String,
 ): String {
-    if (value == null) return "—"
-    if (AtmotubeReading.formatSensorValue(value, type) == "Off") return "—"
+    if (value == null || value in AtmotubeReading.offValues) return "—"
     if (value in AtmotubeReading.heatingValues) return "Heating"
     return render(value)
 }

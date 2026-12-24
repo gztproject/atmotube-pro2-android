@@ -5,7 +5,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.ByteArrayInputStream
 import java.util.Locale
 
 class AirQualityTest {
@@ -23,7 +22,7 @@ class AirQualityTest {
             byteArrayOf(80) +
             le16(0xE000)
 
-        val reading = AtmotubeReading.fromBytes(packet, "AA:BB:CC:DD:EE:FF")
+        val reading = AtmotubeReading.parse(packet, "AA:BB:CC:DD:EE:FF")!!
 
         assertEquals(1100, reading.co2Ppm)
         assertEquals(99, reading.vocIndex)
@@ -242,16 +241,16 @@ class AirQualityTest {
             0x48, 0x03,
         )
         val packet = body + crc8(body).toByte()
-        val parsed = HistoryParser.parseStream(ByteArrayInputStream(packet), false)
+        val parsed = parseHistory(packet)
         assertEquals(1, parsed.size)
         assertEquals(840, parsed[0].co2Ppm)
-        assertFalse(parsed[0].flags.contains("CRC mismatch"))
+        assertTrue(parsed[0].crcValid)
 
         val withoutCo2 = body.copyOf()
         withoutCo2[1] = 0x00
         val trimmed = withoutCo2.copyOf(withoutCo2.size - 2)
         val bare = trimmed + crc8(trimmed).toByte()
-        val parsedBare = HistoryParser.parseStream(ByteArrayInputStream(bare), false)
+        val parsedBare = parseHistory(bare)
         assertNull(parsedBare.single().co2Ppm)
     }
 
@@ -260,8 +259,6 @@ class AirQualityTest {
         assertEquals("3.1.0", parseFirmwareVersion("\nversion app 3.1.0\n"))
         assertEquals("3.0.17", parseFirmwareVersion("version app 3.0.17"))
         assertNull(parseFirmwareVersion("version app"))
-        assertTrue(checkFwNew(3, 0, 17, parseFirmwareVersion("version app 3.1.0")))
-        assertFalse(checkFwNew(3, 0, 17, parseFirmwareVersion("version app 3.0.16")))
     }
 
     @Test

@@ -15,7 +15,7 @@ data class LiveSnapshot(
 ) {
     val flags: Int get() = reading?.errorFlags ?: 0
     val charging: Boolean get() = flags and FLAG_CHARGING != 0
-    val climateUnreliable: Boolean get() = flags and (FLAG_CHARGING or FLAG_RECENTLY_CHARGED) != 0
+    val climateUnreliable: Boolean get() = chargingSkewsClimate(flags)
     val hasData: Boolean get() = reading != null || pm != null
 
     fun values(): Map<Metric, Double?> = readingValues(reading, keepClimateWhileCharging = true) + pmValues(pm)
@@ -42,6 +42,9 @@ fun readingIsCurrent(connected: Boolean, listening: Boolean, updatedAt: Long, no
     }
 }
 
+/** Temperature and humidity read high while the device charges and for a while after. */
+fun chargingSkewsClimate(flags: Int): Boolean = flags and (FLAG_CHARGING or FLAG_RECENTLY_CHARGED) != 0
+
 /** Usable numbers from a data packet. Off, heating and "not ready" sentinels become null. */
 fun readingValues(reading: AtmotubeReading?, keepClimateWhileCharging: Boolean): Map<Metric, Double?> {
     if (reading == null) {
@@ -50,17 +53,16 @@ fun readingValues(reading: AtmotubeReading?, keepClimateWhileCharging: Boolean):
             Metric.TEMPERATURE to null, Metric.HUMIDITY to null, Metric.PRESSURE to null, Metric.BATTERY to null,
         )
     }
-    val charging = reading.errorFlags and (FLAG_CHARGING or FLAG_RECENTLY_CHARGED) != 0
-    val climateOk = keepClimateWhileCharging || !charging
+    val climateOk = keepClimateWhileCharging || !chargingSkewsClimate(reading.errorFlags)
     return mapOf(
         Metric.CO2 to usableIndex(reading.co2Ppm),
         Metric.VOC to usableIndex(reading.vocIndex),
         Metric.TVOC to usableCount(reading.vocPpb)?.toDouble(),
         Metric.NOX to usableIndex(reading.noxIndex),
         Metric.TEMPERATURE to reading.temperature
-            ?.takeIf { climateOk && it !in AtmotubeReading.tInvalidValues && it in -40.0..85.0 },
+            ?.takeIf { climateOk && it in -40.0..85.0 },
         Metric.HUMIDITY to reading.humidity.toDouble().takeIf { climateOk && it in 0.0..100.0 },
-        Metric.PRESSURE to reading.pressure.takeIf { it !in AtmotubeReading.pInvalidValues && it in 300.0..1200.0 },
+        Metric.PRESSURE to reading.pressure.takeIf { it in 300.0..1200.0 },
         Metric.BATTERY to reading.batteryLevel.toDouble().takeIf { it in 0.0..100.0 },
     )
 }

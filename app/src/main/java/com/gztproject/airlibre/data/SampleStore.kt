@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import com.gztproject.airlibre.core.HistoryMeasurement
 import com.gztproject.airlibre.core.Metric
 import com.gztproject.airlibre.core.TrackPoint
+import com.gztproject.airlibre.core.chargingSkewsClimate
 import com.gztproject.airlibre.core.pmValues
 import com.gztproject.airlibre.core.AtmotubePmReading
 import com.gztproject.airlibre.core.Co2Sample
@@ -313,7 +314,7 @@ class SampleStore(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, D
 
 data class StoreSummary(val rows: Int, val oldest: Long?, val newest: Long?, val fromDevice: Int)
 
-/** A history record as a stored row. Temperature and humidity are already null while charging. */
+/** A history record as a stored row. As with live data, temperature and humidity are left out while charging. */
 fun HistoryMeasurement.toRow(): SampleRow {
     val pm = if (pm25 != null || pm05Particles != null) {
         AtmotubePmReading(
@@ -330,13 +331,14 @@ fun HistoryMeasurement.toRow(): SampleRow {
         null
     }
     fun gas(v: Int?): Double? = v?.takeIf { it in 1..0x7FFD }?.toDouble()
+    val climateOk = !chargingSkewsClimate(statusFlags)
     val values = buildMap<Metric, Double?> {
         put(Metric.CO2, gas(co2Ppm))
         put(Metric.VOC, gas(vocIndex))
         put(Metric.TVOC, vocPpb?.takeIf { it in 0..0x7FFD }?.toDouble())
         put(Metric.NOX, gas(noxIndex))
-        put(Metric.TEMPERATURE, temperature?.takeIf { it in -40.0..85.0 })
-        put(Metric.HUMIDITY, humidity?.toDouble()?.takeIf { it in 0.0..100.0 })
+        put(Metric.TEMPERATURE, temperature?.takeIf { climateOk && it in -40.0..85.0 })
+        put(Metric.HUMIDITY, humidity?.toDouble()?.takeIf { climateOk && it in 0.0..100.0 })
         put(Metric.PRESSURE, pressure?.takeIf { it in 300.0..1200.0 })
         put(Metric.BATTERY, batteryLevel?.toDouble()?.takeIf { it in 0.0..100.0 })
         putAll(pmValues(pm))

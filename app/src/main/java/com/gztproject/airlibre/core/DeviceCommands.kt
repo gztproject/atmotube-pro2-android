@@ -59,6 +59,10 @@ val gnssModeChoices: List<GnssMode> = listOf(
     GnssMode.ALWAYS_OFF,
 )
 
+/** Pulls `3.1.0` out of a shell reply such as `"version app 3.1.0"` or a reply with a leading newline. */
+fun parseFirmwareVersion(output: String): String? =
+    Regex("""(\d+\.\d+\.\d+)""").find(output)?.groupValues?.get(1)
+
 fun parsePmStatus(raw: String): PmStatus? {
     val numbers = raw.trim().split(Regex("\\s+")).mapNotNull { it.toIntOrNull() }
     if (numbers.size < 4) return null
