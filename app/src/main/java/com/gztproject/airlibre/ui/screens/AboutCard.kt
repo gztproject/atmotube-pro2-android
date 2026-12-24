@@ -31,7 +31,8 @@ import com.gztproject.airlibre.ui.components.appLocale
 import java.text.DateFormat
 import java.util.Date
 
-private const val REPO_URL = "https://github.com/gztproject/airlibre-pro2-android"
+// The repository kept its name when the app was renamed to Air Libre.
+private const val REPO_URL = "https://github.com/gztproject/atmotube-pro2-android"
 
 private data class InstalledBuild(
     val versionName: String,
@@ -80,12 +81,6 @@ fun AboutCard() {
                     DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale).format(Date(build.updatedAt)),
                 )
                 InfoRow("Installed from", build.source)
-                Text(
-                    "Unofficial app for the Atmotube PRO 2. Not affiliated with Atmotube.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
             }
             ListItem(
                 headlineContent = { Text("Releases") },
