@@ -59,6 +59,7 @@ import com.gztproject.airlibre.ui.ExposureWindow
 import com.gztproject.airlibre.ui.InsightsData
 import com.gztproject.airlibre.ui.components.LevelChip
 import com.gztproject.airlibre.ui.components.SectionHeader
+import com.gztproject.airlibre.ui.components.ScrollToTopOnReselect
 import com.gztproject.airlibre.ui.components.appClockPattern
 import com.gztproject.airlibre.ui.components.appLocale
 import com.gztproject.airlibre.ui.theme.swatch
@@ -71,18 +72,20 @@ import kotlin.math.roundToInt
 
 /** Exposure over time and how well rooms ventilate, worked out from the stored readings. */
 @Composable
-fun InsightsScreen(vm: AppViewModel, contentPadding: PaddingValues) {
+fun InsightsScreen(vm: AppViewModel, contentPadding: PaddingValues, reselected: Int) {
     val window by vm.exposureWindow.collectAsStateWithLifecycle()
     val data by vm.insights.collectAsStateWithLifecycle()
     val profile by vm.settings.profile.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val locale = appLocale()
+    val scroll = rememberScrollState()
+    ScrollToTopOnReselect(reselected) { scroll.animateScrollTo(0) }
 
     Column(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(
                 start = 16.dp,
                 end = 16.dp,
@@ -103,7 +106,9 @@ fun InsightsScreen(vm: AppViewModel, contentPadding: PaddingValues) {
                     selected = option == window,
                     onClick = { vm.setExposureWindow(option) },
                     shape = SegmentedButtonDefaults.itemShape(index, ExposureWindow.entries.size),
-                ) { Text(option.label) }
+                    icon = {},
+                    label = { Text(option.label) },
+                )
             }
         }
 

@@ -119,6 +119,9 @@ val Metric.maxChartGapMs: Long
         else -> 0L
     }
 
+/** The metric that charts this pollutant. */
+fun Pollutant.metric(): Metric = Metric.entries.first { it.pollutant == this }
+
 /**
  * Level for a metric's value: the editable bands for pollutants, a comfort reading for
  * temperature and humidity, and [AirLevel.UNKNOWN] for the rest.

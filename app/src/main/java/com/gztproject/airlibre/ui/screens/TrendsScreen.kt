@@ -17,10 +17,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ShowChart
-import androidx.compose.material.icons.outlined.IosShare
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -62,6 +63,7 @@ import com.gztproject.airlibre.ui.components.chartDescription
 import com.gztproject.airlibre.ui.components.chartMoment
 import com.gztproject.airlibre.ui.components.formatDateTime
 import com.gztproject.airlibre.ui.shortestRangeReaching
+import com.gztproject.airlibre.ui.components.ScrollToTopOnReselect
 import com.gztproject.airlibre.ui.components.SectionHeader
 import com.gztproject.airlibre.ui.components.StatText
 import com.gztproject.airlibre.ui.components.TrendChart
@@ -80,7 +82,7 @@ private val chartedMetrics = listOf(
 )
 
 @Composable
-fun TrendsScreen(vm: AppViewModel, contentPadding: PaddingValues, onOpenMetric: (Metric) -> Unit) {
+fun TrendsScreen(vm: AppViewModel, contentPadding: PaddingValues, reselected: Int, onOpenMetric: (Metric) -> Unit) {
     val range by vm.range.collectAsStateWithLifecycle()
     val trend by vm.trend.collectAsStateWithLifecycle()
     val stored by vm.storeSummary.collectAsStateWithLifecycle()
@@ -90,8 +92,11 @@ fun TrendsScreen(vm: AppViewModel, contentPadding: PaddingValues, onOpenMetric: 
     val data = trend
     // Until the picked range has loaded, the charts on screen still belong to the one before.
     val loading = data == null || data.range != range
+    val listState = rememberLazyListState()
+    ScrollToTopOnReselect(reselected) { listState.animateScrollToItem(0) }
 
     LazyColumn(
+        state = listState,
         // The list starts below the status bar, so that the range selector sticks there and not
         // under the clock. A sticky header ignores the list's own top padding.
         modifier = Modifier
@@ -115,7 +120,7 @@ fun TrendsScreen(vm: AppViewModel, contentPadding: PaddingValues, onOpenMetric: 
                             shareCsv(context, result.first)
                         }
                     }
-                }) { Icon(Icons.Outlined.IosShare, contentDescription = "Export CSV") }
+                }) { Icon(Icons.Outlined.Share, contentDescription = "Export CSV") }
             }
         }
 

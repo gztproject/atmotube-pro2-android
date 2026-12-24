@@ -4,6 +4,8 @@ import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BluetoothDisabled
@@ -27,8 +30,6 @@ import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -64,6 +65,7 @@ import com.gztproject.airlibre.core.gpsHasFix
 import com.gztproject.airlibre.core.metricCaption
 import com.gztproject.airlibre.core.metricLevel
 import com.gztproject.airlibre.core.pmCardFootnote
+import com.gztproject.airlibre.core.metric
 import com.gztproject.airlibre.core.pollutantValues
 import com.gztproject.airlibre.core.readingIsCurrent
 import com.gztproject.airlibre.core.sensorState
@@ -78,6 +80,7 @@ import com.gztproject.airlibre.ui.components.AirGauge
 import com.gztproject.airlibre.ui.components.LevelChip
 import com.gztproject.airlibre.ui.components.MetricTile
 import com.gztproject.airlibre.ui.components.NoticeCard
+import com.gztproject.airlibre.ui.components.ScrollToTopOnReselect
 import com.gztproject.airlibre.ui.components.SectionHeader
 import com.gztproject.airlibre.ui.components.StatusPill
 import com.gztproject.airlibre.ui.components.relativeTime
@@ -91,6 +94,7 @@ import java.util.Locale
 fun NowScreen(
     vm: AppViewModel,
     contentPadding: PaddingValues,
+    reselected: Int,
     onOpenMetric: (Metric) -> Unit,
     onRequestPermissions: () -> Unit,
     onEnableBluetooth: () -> Unit,
@@ -124,8 +128,11 @@ fun NowScreen(
     val summary = summarize(pollutantValues(live.reading, live.pm), locale, cuts)
     // Readings left on screen after the link dropped or the device went quiet are shown as past ones.
     val stale = live.hasData && !readingIsCurrent(connected, listening, live.updatedAt, now)
+    val listState = rememberLazyListState()
+    ScrollToTopOnReselect(reselected) { listState.animateScrollToItem(0) }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = 16.dp,
@@ -204,7 +211,20 @@ fun NowScreen(
         }
 
         item {
-            HeroCard(summary.level, summary.title, summary.detail, live, now, connected || listening, freshMs, stale, Modifier.padding(top = 12.dp))
+            HeroCard(
+                level = summary.level,
+                title = summary.title,
+                detail = summary.detail,
+                live = live,
+                now = now,
+                connected = connected || listening,
+                freshMs = freshMs,
+                stale = stale,
+                // A tap opens the pollutant that sets the level.
+                worst = summary.worst?.metric(),
+                onOpenMetric = onOpenMetric,
+                modifier = Modifier.padding(top = 12.dp),
+            )
         }
 
         item { SectionHeader("Air quality") }
@@ -317,14 +337,27 @@ private fun HeroCard(
     connected: Boolean,
     freshMs: Long,
     stale: Boolean,
+    worst: Metric?,
+    onOpenMetric: (Metric) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // A past reading keeps its level in words and loses the level color.
     val past = stale && level != AirLevel.UNKNOWN
     val container by animateColorAsState((if (past) AirLevel.UNKNOWN else level).container(), label = "hero")
+    val shape = MaterialTheme.shapes.extraLarge
     Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (worst != null) {
+                    Modifier
+                        .clip(shape)
+                        .clickable(onClickLabel = "Show ${worst.label}") { onOpenMetric(worst) }
+                } else {
+                    Modifier
+                },
+            ),
+        shape = shape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Box(
@@ -479,24 +512,30 @@ private fun LocationCard(lat: Double, lon: Double, altitude: Int, fixed: Int, in
     }
 }
 
+/** Device states as labels. They do nothing when tapped, so they are not drawn as chips, which are buttons. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StatusChips(labels: List<String>, errors: List<String>) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        labels.forEach { label ->
-            AssistChip(onClick = {}, label = { Text(label) })
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        labels.forEach { StatusLabel(it, error = false) }
+        errors.forEach { StatusLabel(it, error = true) }
+    }
+}
+
+@Composable
+private fun StatusLabel(text: String, error: Boolean) {
+    val color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        Modifier
+            .border(1.dp, if (error) color.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (error) {
+            Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
         }
-        errors.forEach { label ->
-            AssistChip(
-                onClick = {},
-                label = { Text(label) },
-                leadingIcon = { Icon(Icons.Outlined.ErrorOutline, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                colors = AssistChipDefaults.assistChipColors(
-                    labelColor = MaterialTheme.colorScheme.error,
-                    leadingIconContentColor = MaterialTheme.colorScheme.error,
-                ),
-            )
-        }
+        Text(text, style = MaterialTheme.typography.labelLarge, color = color)
     }
 }
 

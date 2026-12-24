@@ -26,7 +26,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Air
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.IosShare
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Remove
@@ -48,7 +48,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -77,6 +76,8 @@ import com.gztproject.airlibre.ui.AppViewModel
 import com.gztproject.airlibre.ui.components.NoticeCard
 import com.gztproject.airlibre.ui.components.SectionHeader
 import com.gztproject.airlibre.ui.components.StatusPill
+import com.gztproject.airlibre.ui.components.ScrollToTopOnReselect
+import com.gztproject.airlibre.ui.components.ToggleRow
 import com.gztproject.airlibre.ui.components.appClockPattern
 import com.gztproject.airlibre.ui.components.appLocale
 import com.gztproject.airlibre.ui.components.formatDateTime
@@ -89,6 +90,9 @@ import java.util.Date
 fun DeviceScreen(
     vm: AppViewModel,
     contentPadding: PaddingValues,
+    reselected: Int,
+    onRequestPermissions: () -> Unit,
+    onEnableBluetooth: () -> Unit,
     onFindDevice: () -> Unit,
     onOpenConsole: () -> Unit,
     onOpenCalibration: () -> Unit,
@@ -120,10 +124,13 @@ fun DeviceScreen(
         if (connected && config.pm == null && !config.busy) controller.refreshDeviceConfig()
     }
 
+    val scroll = rememberScrollState()
+    ScrollToTopOnReselect(reselected) { scroll.animateScrollTo(0) }
+
     Column(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(horizontal = 16.dp)
             .padding(top = contentPadding.calculateTopPadding() + 8.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
     ) {
@@ -182,12 +189,15 @@ fun DeviceScreen(
                 )
                 InfoRow("Last reading", if (live.updatedAt > 0) relativeTime(live.updatedAt) else "—")
                 Spacer(Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Wraps: "Stop listening", "Switch" and "Forget" do not fit one line on a narrow phone.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     when {
                         device == null -> Button(onClick = onFindDevice) { Text("Find device") }
                         status == LinkStatus.UPDATING -> Button(onClick = onOpenFirmware) { Text("Show update") }
-                        status == LinkStatus.DISCONNECTED || status == LinkStatus.NO_PERMISSION || status == LinkStatus.BLUETOOTH_OFF ->
-                            Button(onClick = controller::reconnect, enabled = status == LinkStatus.DISCONNECTED) { Text("Connect") }
+                        // Nothing can connect without Bluetooth or the permission, so the button fixes that first.
+                        status == LinkStatus.BLUETOOTH_OFF -> Button(onClick = onEnableBluetooth) { Text("Turn on Bluetooth") }
+                        status == LinkStatus.NO_PERMISSION -> Button(onClick = onRequestPermissions) { Text("Allow Bluetooth") }
+                        status == LinkStatus.DISCONNECTED -> Button(onClick = controller::reconnect) { Text("Connect") }
                         else -> FilledTonalButton(onClick = controller::disconnect) {
                             Text(if (status == LinkStatus.LISTENING) "Stop listening" else "Disconnect")
                         }
@@ -318,7 +328,7 @@ fun DeviceScreen(
                         }
                     }
                 }, enabled = (s?.rows ?: 0) > 0) {
-                    Icon(Icons.Outlined.IosShare, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Export all as CSV")
                 }
@@ -435,14 +445,13 @@ private fun SensorSettings(vm: AppViewModel, connected: Boolean) {
                     )
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                Text("Keep running while charging", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                Switch(
-                    checked = pm?.charging == true,
-                    onCheckedChange = { checked -> pm?.let { controller.setPmMode(it.mode, checked) } },
-                    enabled = !config.busy && pm != null,
-                )
-            }
+            ToggleRow(
+                "Keep running while charging",
+                checked = pm?.charging == true,
+                onChange = { checked -> pm?.let { controller.setPmMode(it.mode, checked) } },
+                modifier = Modifier.padding(top = 4.dp),
+                enabled = !config.busy && pm != null,
+            )
             OutlinedButton(onClick = controller::measurePmNow, enabled = !pmMeasuring, modifier = Modifier.padding(top = 4.dp)) {
                 Text(if (pmMeasuring) "Measuring…" else "Measure particles now")
             }

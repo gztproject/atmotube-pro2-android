@@ -279,6 +279,35 @@ class AirQualityTest {
         assertTrue(errorLabels((1 shl 14) or (1 shl 13)).isEmpty())
     }
 
+    @Test
+    fun theSummaryNamesThePollutantThatSetsTheLevel() {
+        // CO2 is Poor, PM2.5 is Good: the overall level is CO2's.
+        val one = summarize(mapOf(Pollutant.CO2 to 1_600.0, Pollutant.PM25 to 3.0), locale)
+        assertEquals(AirLevel.POOR, one.level)
+        assertEquals(Pollutant.CO2, one.worst)
+
+        // Two share the level: the first of them, which the detail line also names first.
+        val shared = summarize(mapOf(Pollutant.PM10 to 20.0, Pollutant.CO2 to 900.0, Pollutant.PM25 to 3.0), locale)
+        assertEquals(AirLevel.FAIR, shared.level)
+        assertEquals(Pollutant.CO2, shared.worst)
+        assertTrue(shared.detail.startsWith("CO2"))
+    }
+
+    @Test
+    fun noPollutantStandsOutWhenAllAreGoodOrNoneIsMeasured() {
+        val good = summarize(mapOf(Pollutant.CO2 to 500.0, Pollutant.PM25 to 3.0), locale)
+        assertEquals(AirLevel.GOOD, good.level)
+        assertEquals(null, good.worst)
+        assertEquals(null, summarize(emptyMap(), locale).worst)
+    }
+
+    @Test
+    fun everyPollutantHasTheMetricThatChartsIt() {
+        Pollutant.entries.forEach { pollutant -> assertEquals(pollutant, pollutant.metric().pollutant) }
+        assertEquals(Metric.CO2, Pollutant.CO2.metric())
+        assertEquals(Metric.PM25, Pollutant.PM25.metric())
+    }
+
     private fun pmSummary(pm25: Double?, pm10: Double?) = summarize(
         mapOf(Pollutant.PM25 to pm25, Pollutant.PM10 to pm10),
         locale,

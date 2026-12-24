@@ -27,10 +27,15 @@ data class MetricReadout(
     val caption: String,
 )
 
+/**
+ * [worst] is the pollutant that sets [level], the first of them when several share it. It is null
+ * when no pollutant has a value, and when every one is Good, since none stands out then.
+ */
 data class AirSummary(
     val title: String,
     val detail: String,
     val level: AirLevel,
+    val worst: Pollutant? = null,
 )
 
 data class ClimateReadout(
@@ -201,7 +206,7 @@ fun summarize(
             "${pollutant.label} ${formatPollutantNumber(pollutant, reading.number!!, locale)} ${pollutant.unit}"
         } + "."
     }
-    return AirSummary(levelLabel(level), detail, level)
+    return AirSummary(levelLabel(level), detail, level, worst = worst.first().first.takeIf { level != AirLevel.GOOD })
 }
 
 fun climateReadout(

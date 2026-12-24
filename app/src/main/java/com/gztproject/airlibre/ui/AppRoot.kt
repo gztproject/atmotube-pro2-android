@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -80,6 +81,8 @@ fun AppRoot(
 ) {
     val device by vm.settings.device.collectAsStateWithLifecycle()
     var tabIndex by rememberSaveable { mutableIntStateOf(0) }
+    // Counts taps on the tab that is already showing; its screen answers by scrolling to the top.
+    var reselected by remember { mutableIntStateOf(0) }
     var overlay by rememberSaveable { mutableStateOf<String?>(null) }
     val tab = Tab.entries[tabIndex]
     val tabStates = rememberSaveableStateHolder()
@@ -114,7 +117,7 @@ fun AppRoot(
                         val selected = item == tab
                         NavigationBarItem(
                             selected = selected,
-                            onClick = { tabIndex = item.ordinal },
+                            onClick = { if (selected) reselected++ else tabIndex = item.ordinal },
                             icon = { Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null) },
                             label = { Text(item.label) },
                         )
@@ -132,15 +135,19 @@ fun AppRoot(
                         Tab.NOW -> NowScreen(
                             vm = vm,
                             contentPadding = padding,
+                            reselected = reselected,
                             onOpenMetric = openMetric,
                             onRequestPermissions = onRequestPermissions,
                             onEnableBluetooth = onEnableBluetooth,
                         )
-                        Tab.TRENDS -> TrendsScreen(vm = vm, contentPadding = padding, onOpenMetric = openMetric)
-                        Tab.INSIGHTS -> InsightsScreen(vm = vm, contentPadding = padding)
+                        Tab.TRENDS -> TrendsScreen(vm = vm, contentPadding = padding, reselected = reselected, onOpenMetric = openMetric)
+                        Tab.INSIGHTS -> InsightsScreen(vm = vm, contentPadding = padding, reselected = reselected)
                         Tab.DEVICE -> DeviceScreen(
                             vm = vm,
                             contentPadding = padding,
+                            reselected = reselected,
+                            onRequestPermissions = onRequestPermissions,
+                            onEnableBluetooth = onEnableBluetooth,
                             onFindDevice = { overlay = Overlay.SCAN },
                             onOpenConsole = { overlay = Overlay.CONSOLE },
                             onOpenCalibration = { overlay = Overlay.CALIBRATION },
@@ -150,6 +157,7 @@ fun AppRoot(
                         Tab.SETTINGS -> SettingsScreen(
                             vm = vm,
                             contentPadding = padding,
+                            reselected = reselected,
                             notificationsAllowed = notificationsAllowed,
                             onRequestNotifications = onRequestNotifications,
                             onOpenBridge = { overlay = Overlay.BRIDGE },

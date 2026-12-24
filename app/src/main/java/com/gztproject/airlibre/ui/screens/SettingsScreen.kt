@@ -3,6 +3,7 @@ package com.gztproject.airlibre.ui.screens
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -41,8 +42,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,6 +61,8 @@ import com.gztproject.airlibre.core.shorterRetentionDeletes
 import com.gztproject.airlibre.data.ThemeMode
 import com.gztproject.airlibre.ui.AppViewModel
 import com.gztproject.airlibre.ui.components.SectionHeader
+import com.gztproject.airlibre.ui.components.ScrollToTopOnReselect
+import com.gztproject.airlibre.ui.components.ToggleRow
 import com.gztproject.airlibre.ui.components.appLocale
 import java.text.DateFormat
 import java.util.Date
@@ -70,6 +73,7 @@ private val retentionChoices = listOf(30, 90, 180, 365)
 fun SettingsScreen(
     vm: AppViewModel,
     contentPadding: PaddingValues,
+    reselected: Int,
     notificationsAllowed: Boolean,
     onRequestNotifications: () -> Unit,
     onOpenBridge: () -> Unit,
@@ -90,10 +94,13 @@ fun SettingsScreen(
     val mqtt by settings.mqtt.collectAsStateWithLifecycle()
     val bridge by vm.bridge.state.collectAsStateWithLifecycle()
 
+    val scroll = rememberScrollState()
+    ScrollToTopOnReselect(reselected) { scroll.animateScrollTo(0) }
+
     Column(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(horizontal = 16.dp)
             .padding(top = contentPadding.calculateTopPadding() + 8.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
     ) {
@@ -327,19 +334,22 @@ private fun SwitchRow(title: String, text: String, checked: Boolean, onChange: (
     ListItem(
         headlineContent = { Text(title) },
         supportingContent = { Text(text) },
-        trailingContent = { Switch(checked = checked, onCheckedChange = onChange) },
+        // The row is the switch: one item for a screen reader, and the switch takes no taps of its own.
+        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier = Modifier.clickable { onChange(!checked) },
+        modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
     )
 }
 
 @Composable
 private fun AlertRow(pollutant: Pollutant, alert: PollutantAlert, onChange: (PollutantAlert) -> Unit) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(pollutant.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            Switch(checked = alert.enabled, onCheckedChange = { onChange(alert.copy(enabled = it)) })
-        }
+        ToggleRow(
+            pollutant.label,
+            checked = alert.enabled,
+            onChange = { onChange(alert.copy(enabled = it)) },
+            style = MaterialTheme.typography.bodyLarge,
+        )
         AnimatedVisibility(alert.enabled) {
             Column {
                 Text(
