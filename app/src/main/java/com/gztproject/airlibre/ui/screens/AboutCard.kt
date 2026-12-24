@@ -81,6 +81,7 @@ fun AboutCard() {
                     formatDateTime(build.updatedAt, locale, appClockPattern()),
                 )
                 InfoRow("Installed from", build.source)
+                InfoRow("License", "GPL-3.0-or-later")
             }
             ListItem(
                 headlineContent = { Text("Releases") },
