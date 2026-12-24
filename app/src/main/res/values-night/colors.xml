@@ -1,3 +1,14 @@
 <resources>
     <color name="window_background">#FF0E1413</color>
+
+    <!-- The widget in dark mode: the app's dark surface, text and level tones. -->
+    <color name="widget_background">#FF1B2120</color>
+    <color name="widget_text">#FFDEE4E2</color>
+    <color name="widget_text_secondary">#FFBEC9C6</color>
+    <color name="widget_level_good">#FF5FE8DC</color>
+    <color name="widget_level_fair">#FF6BD9B6</color>
+    <color name="widget_level_moderate">#FFF2E25C</color>
+    <color name="widget_level_poor">#FFFF8A80</color>
+    <color name="widget_level_very_poor">#FFFF8FA6</color>
+    <color name="widget_level_extremely_poor">#FFE59BEA</color>
 </resources>

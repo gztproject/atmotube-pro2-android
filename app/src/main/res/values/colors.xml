@@ -1,3 +1,14 @@
 <resources>
     <color name="window_background">#FFF5F8F7</color>
+
+    <!-- The home screen widget. values-night holds the dark set; the launcher picks between them. -->
+    <color name="widget_background">#FFF4F1EC</color>
+    <color name="widget_text">#FF1C1B19</color>
+    <color name="widget_text_secondary">#FF5E594F</color>
+    <color name="widget_level_good">#FF0B6E66</color>
+    <color name="widget_level_fair">#FF0E6B52</color>
+    <color name="widget_level_moderate">#FF896900</color>
+    <color name="widget_level_poor">#FFC4382D</color>
+    <color name="widget_level_very_poor">#FF960032</color>
+    <color name="widget_level_extremely_poor">#FF7D2181</color>
 </resources>
