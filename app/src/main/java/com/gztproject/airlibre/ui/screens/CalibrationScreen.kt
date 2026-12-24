@@ -121,7 +121,7 @@ fun CalibrationScreen(vm: AppViewModel, onBack: () -> Unit) {
         ) {
             if (!connected) {
                 NoticeCard(
-                    title = stringResource(R.string.calibration_not_connected_title),
+                    title = stringResource(R.string.not_connected_title),
                     text = stringResource(R.string.calibration_not_connected_text),
                     icon = Icons.Outlined.WarningAmber,
                     tone = MaterialTheme.colorScheme.error,

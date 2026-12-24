@@ -14,7 +14,7 @@
 
     <!-- Calibration screen. -->
     <string name="calibration_title">Calibration</string>
-    <string name="calibration_not_connected_title">Device not connected</string>
+    <string name="not_connected_title">Device not connected</string>
     <string name="calibration_not_connected_text">Calibration commands go to the device over Bluetooth. Connect it first.</string>
     <string name="calibration_how">How to do it</string>
 
@@ -242,4 +242,588 @@
     <string name="bridge_tls_failed">The secure connection failed (%1$s)</string>
     <string name="bridge_server_closed">The server closed the connection</string>
     <string name="bridge_dropped">The connection to the broker dropped</string>
+
+    <!-- State of the connection, in the pill at the top of a screen. Keep these short. -->
+    <string name="link_connected">Connected</string>
+    <string name="link_listening">Listening</string>
+    <string name="link_updating">Updating firmware</string>
+    <string name="link_connecting">Connecting</string>
+    <string name="link_waiting">Waiting for device</string>
+    <string name="link_reconnecting">Reconnecting</string>
+    <string name="link_bluetooth_off">Bluetooth off</string>
+    <string name="link_no_permission">Permission needed</string>
+    <string name="link_disconnected">Disconnected</string>
+    <string name="link_no_device">No device</string>
+
+    <!-- How long ago, inside a sentence or after a dot: "Last reading · 5 min ago". s, min, h and d are the units' symbols. -->
+    <string name="time_just_now">just now</string>
+    <string name="time_seconds_ago" tools:ignore="PluralsCandidate">%1$d s ago</string>
+    <string name="time_minutes_ago" tools:ignore="PluralsCandidate">%1$d min ago</string>
+    <string name="time_hours_ago" tools:ignore="PluralsCandidate">%1$d h ago</string>
+    <string name="time_days_ago" tools:ignore="PluralsCandidate">%1$d d ago</string>
+
+    <!-- Date patterns, with the letters of java.text.SimpleDateFormat: d day, MMM short month, MMMM month, EEE short weekday, EEEE weekday. Change their order and punctuation, not the letters. -->
+    <!-- On a chart's time axis and in the widget: "24 Dec". -->
+    <string name="date_day_month">d MMM</string>
+    <!-- In a chart's tooltip, before the time: "Thu 24 Dec". -->
+    <string name="date_weekday_day_month">EEE d MMM</string>
+    <!-- Read out by screen readers: "Thursday 24 December". -->
+    <string name="date_weekday_day_month_long">EEEE d MMMM</string>
+
+    <!-- Charts. -->
+    <string name="chart_no_data_period">No data for this period</string>
+    <!-- What a tap on a tile does, for screen readers. -->
+    <string name="tile_show_chart">Show chart</string>
+
+    <!-- What a chart shows, read out by screen readers: "CO₂ chart, last 24 hours. Highest 850 ppm at 21:40, lowest 420 ppm at 04:10." The app writes the first letter of a sentence in upper case itself. -->
+    <!-- 1: what is charted, 2: the period, one of range_period_…, 3: the sentences about its lines, or chart_no_data. -->
+    <string name="chart_description">%1$s chart, %2$s. %3$s</string>
+    <string name="chart_no_data">No data.</string>
+    <!-- 1: value with its unit. -->
+    <string name="chart_steady">steady at %1$s</string>
+    <!-- 1: value with its unit, 2: when, chart_moment_time or chart_moment_day_time. -->
+    <string name="chart_highest">highest %1$s %2$s</string>
+    <string name="chart_highest_lowest">highest %1$s %2$s, lowest %3$s %4$s</string>
+    <!-- 1: time of day. -->
+    <string name="chart_moment_time">at %1$s</string>
+    <!-- 1: the day, written with date_weekday_day_month_long, 2: time of day. -->
+    <string name="chart_moment_day_time">on %1$s at %2$s</string>
+
+    <!-- Periods of the charts. The first five are the buttons above the charts: keep them to a few characters. -->
+    <string name="range_1h">1H</string>
+    <string name="range_6h">6H</string>
+    <string name="range_24h">24H</string>
+    <string name="range_7d">7D</string>
+    <string name="range_30d">30D</string>
+
+    <!-- The period as chart_description names it. -->
+    <string name="range_period_1h">last hour</string>
+    <string name="range_period_6h">last 6 hours</string>
+    <string name="range_period_24h">last 24 hours</string>
+    <string name="range_period_7d">last 7 days</string>
+    <string name="range_period_30d">last 30 days</string>
+
+    <!-- Trends screen. -->
+    <string name="trends_title">Trends</string>
+    <string name="trends_export">Export CSV</string>
+    <!-- Title of the system's share sheet. -->
+    <string name="trends_export_title">Export readings</string>
+    <string name="trends_export_empty">No readings in this period</string>
+    <!-- Title of the chart with the four particle counts. -->
+    <string name="particle_counts">Particle counts</string>
+
+    <!-- Under a chart. Four of these share one row. -->
+    <string name="stat_min">Min</string>
+    <string name="stat_average">Average</string>
+    <string name="stat_max">Max</string>
+    <string name="stat_samples">Samples</string>
+
+    <!-- When the chosen period has no readings. -->
+    <string name="trends_empty_1h">No readings in the last hour</string>
+    <string name="trends_empty_6h">No readings in the last 6 hours</string>
+    <string name="trends_empty_24h">No readings in the last 24 hours</string>
+    <string name="trends_empty_7d">No readings in the last 7 days</string>
+    <string name="trends_empty_30d">No readings in the last 30 days</string>
+    <string name="trends_empty_hint">Readings from your Atmotube are saved as they arrive, and show up here.</string>
+    <!-- 1: date and time. -->
+    <string name="trends_newest">The newest stored reading is from %1$s.</string>
+
+    <!-- Button that switches to the shortest period that has readings. -->
+    <string name="trends_show_1h">Show the last hour</string>
+    <string name="trends_show_6h">Show the last 6 hours</string>
+    <string name="trends_show_24h">Show the last 24 hours</string>
+    <string name="trends_show_7d">Show the last 7 days</string>
+    <string name="trends_show_30d">Show the last 30 days</string>
+
+    <!-- Full-screen view of one metric. -->
+    <string name="detail_no_live">No live reading</string>
+    <!-- 1: how long ago, one of time_…. -->
+    <string name="detail_last_reading">Last reading · %1$s</string>
+    <string name="detail_now_updated">Now · updated %1$s</string>
+    <!-- Heading above the description of the metric. -->
+    <string name="detail_about">About</string>
+    <string name="detail_levels">Levels</string>
+    <!-- The lowest and the highest band in the list of levels. 1: value. -->
+    <string name="band_below">below %1$s</string>
+    <string name="band_and_above">%1$s and above</string>
+
+    <!-- About card, in Settings. -->
+    <!-- Keep the statement that the app is not affiliated. -->
+    <string name="about_tagline">The open, unofficial companion app for the Atmotube PRO 2. Not affiliated with Atmotube.</string>
+    <string name="about_version">Version</string>
+    <string name="about_build">Build</string>
+    <!-- Label of the date the app was installed or last updated. -->
+    <string name="about_installed">Installed</string>
+    <string name="about_installed_from">Installed from</string>
+    <string name="about_license">License</string>
+    <string name="about_releases">Releases</string>
+    <string name="about_releases_text">What changed in each version</string>
+    <string name="about_source">Source code</string>
+
+    <!-- Looking for devices. -->
+    <string name="scan_unnamed_device">Unnamed device</string>
+    <string name="scan_failed">Scan failed (error %1$d). Turn Bluetooth off and on, then try again.</string>
+
+    <!-- Used on several screens. -->
+    <string name="action_allow">Allow</string>
+    <string name="action_connect">Connect</string>
+
+    <!-- Now screen: notices about the connection. -->
+    <string name="bluetooth_off_title">Bluetooth is off</string>
+    <string name="now_bluetooth_off_text">Turn it on and the app reconnects by itself.</string>
+    <string name="action_turn_on_bluetooth">Turn on Bluetooth</string>
+    <string name="now_permission_title">Bluetooth permission needed</string>
+    <string name="now_permission_text">The app needs permission to connect to nearby devices.</string>
+    <string name="now_connection_lost">Connection lost</string>
+    <string name="now_looking">Looking for your Atmotube</string>
+    <string name="now_reconnects_text">The phone reconnects by itself as soon as the device is in range. This uses almost no battery.</string>
+    <string name="now_try_now">Try now</string>
+    <string name="now_disconnected_title">Disconnected</string>
+    <string name="now_disconnected_text">Readings below are the last ones received.</string>
+    <!-- Listening for the device's broadcasts, and none has arrived. -->
+    <string name="now_nothing_heard">Nothing heard yet</string>
+    <string name="now_gone_quiet">The device has gone quiet</string>
+    <string name="now_listen_text">Listen-only mode reads what the Atmotube broadcasts. It needs firmware 3.1.0 or newer, and the device may stop broadcasting while another phone or app is connected to it.</string>
+    <string name="now_connect_instead">Connect instead</string>
+    <string name="now_syncing">Syncing history from the device</string>
+    <!-- 1: number of the file being read, 2: how many there are. -->
+    <string name="now_syncing_file">Syncing history from the device · file %1$d of %2$d</string>
+
+    <!-- Now screen: the card at the top. The level's name stands in the ring with hero_air under it: "Good" over "air". -->
+    <string name="hero_air">air</string>
+    <!-- One sentence for each level of the European Air Quality Index; use its wording, as in phrases.xml. -->
+    <string name="hero_is_good">Air quality is good</string>
+    <string name="hero_is_fair">Air quality is fair</string>
+    <string name="hero_is_moderate">Air quality is moderate</string>
+    <string name="hero_is_poor">Air quality is poor</string>
+    <string name="hero_is_very_poor">Air quality is very poor</string>
+    <string name="hero_is_extremely_poor">Air quality is extremely poor</string>
+
+    <!-- The same for a reading that is no longer current. -->
+    <string name="hero_was_good">Air quality was good</string>
+    <string name="hero_was_fair">Air quality was fair</string>
+    <string name="hero_was_moderate">Air quality was moderate</string>
+    <string name="hero_was_poor">Air quality was poor</string>
+    <string name="hero_was_very_poor">Air quality was very poor</string>
+    <string name="hero_was_extremely_poor">Air quality was extremely poor</string>
+    <!-- What a tap on the card does, for screen readers. 1: name of the pollutant. -->
+    <string name="hero_show_metric">Show %1$s</string>
+    <string name="now_waiting_first">Waiting for the first reading</string>
+    <string name="now_no_readings">No readings yet</string>
+    <string name="now_live">Live</string>
+    <!-- 1: how long ago, one of time_…. -->
+    <string name="now_updated">Updated %1$s</string>
+
+    <!-- Now screen: tiles and cards. -->
+    <!-- In place of a value while the sensor heats up. Keep it short. -->
+    <string name="now_value_warming">Warming</string>
+    <!-- Under "Off" on a tile. -->
+    <string name="now_sensor_resting">Sensor resting</string>
+    <string name="now_unreliable_charging">Unreliable while charging</string>
+    <string name="now_high_after_charging">May read high after charging</string>
+    <string name="now_measuring">Measuring</string>
+    <string name="now_measure">Measure now</string>
+    <string name="now_counts_next">Counts arrive with the next PM reading.</string>
+    <string name="now_no_counts">No particle counts yet. The PM sensor may be off between interval reads.</string>
+    <string name="now_particles_per_cm3">particles per cm³</string>
+    <!-- 1: size with its unit, or a dash. -->
+    <string name="now_typical_size">Typical size %1$s</string>
+    <string name="now_pm_held">Showing the average of the last PM reading. The sensor is resting between interval reads.</string>
+    <string name="now_location">Location</string>
+    <!-- 1: metres, 2: satellites used, 3: satellites in view, 4: accuracy as the device gives it. -->
+    <string name="now_location_detail" tools:ignore="PluralsCandidate">Altitude %1$d m · %2$d of %3$d satellites · accuracy %4$d</string>
+    <string name="now_map">Map</string>
+    <string name="now_device_status">Device status</string>
+
+    <!-- Used on several screens. -->
+    <string name="action_dismiss">Dismiss</string>
+    <string name="action_disconnect">Disconnect</string>
+    <string name="action_apply">Apply</string>
+
+    <!-- Device screen: the device and its connection. -->
+    <string name="device_title">Device</string>
+    <string name="device_problem_title">Connection</string>
+    <string name="device_none">No device</string>
+    <string name="device_pick">Pick your Atmotube to start</string>
+    <string name="device_firmware">Firmware</string>
+    <!-- In place of the firmware version while it is being read from the device. -->
+    <string name="device_reading">Reading…</string>
+    <string name="device_last_broadcast">Last broadcast</string>
+    <string name="device_nothing_heard">Nothing heard yet</string>
+    <!-- Label of a row; its value is device_connected_since. -->
+    <string name="device_connected">Connected</string>
+    <!-- 1: time of day. -->
+    <string name="device_connected_since">since %1$s</string>
+    <string name="device_last_reading">Last reading</string>
+    <string name="device_find">Find device</string>
+    <string name="device_show_update">Show update</string>
+    <string name="device_allow_bluetooth">Allow Bluetooth</string>
+    <string name="device_stop_listening">Stop listening</string>
+    <string name="device_switch">Switch</string>
+    <string name="device_forget">Forget</string>
+    <!-- 1: name of the device. -->
+    <string name="device_forget_title">Forget %1$s?</string>
+    <string name="device_forget_title_unnamed">Forget device?</string>
+    <string name="device_forget_text">The app disconnects and stops reconnecting. Readings already stored on this phone stay.</string>
+
+    <!-- How the phone gets readings. device_mode_connected and device_mode_listen are the two choices; the texts under them name the first one. -->
+    <string name="device_link_header">How the phone gets readings</string>
+    <string name="device_mode_connected">Connected</string>
+    <string name="device_mode_listen">Listen only</string>
+    <string name="device_mode_connected_text">A Bluetooth connection is held. Readings arrive every second, with particle counts and GPS, and device settings, memory sync and calibration work.</string>
+    <string name="device_mode_listen_text">No connection is held. The phone picks up the readings the Atmotube broadcasts. Needs firmware 3.1.0 or newer. No particle counts, no GPS, and device settings, memory sync and calibration need Connected.</string>
+    <!-- Heading above the choices of how often to listen. -->
+    <string name="device_listen">Listen</string>
+    <string name="device_listen_text">Listening less often uses less of the phone\'s battery. Every 5 minutes is too coarse for the ventilation meter. While the phone sleeps deeply, looks can come later than set.</string>
+
+    <!-- Device screen: the device's memory and the readings stored on the phone. -->
+    <string name="device_memory_header">Device memory</string>
+    <string name="device_memory_text">The Atmotube keeps recording while the phone is away. Syncing copies those readings into the charts.</string>
+    <string name="device_last_sync">Last sync</string>
+    <string name="device_never">Never</string>
+    <string name="device_sync_result_label">Result</string>
+    <!-- Follows device_sync_result when some readings were damaged. 1: how many. -->
+    <string name="device_sync_damaged" tools:ignore="PluralsCandidate">(%1$d damaged skipped)</string>
+    <string name="device_sync_damaged_kept" tools:ignore="PluralsCandidate">(%1$d damaged skipped, raw data kept)</string>
+    <string name="device_sync_nothing">Nothing new on the device</string>
+    <!-- 1: the reason. -->
+    <string name="device_sync_failed">Failed: %1$s</string>
+    <string name="device_sync_file">File %1$d of %2$d</string>
+    <string name="device_syncing">Syncing…</string>
+    <string name="device_sync_now">Sync now</string>
+    <string name="device_stored_header">Stored on this phone</string>
+    <string name="device_stored_readings">Readings</string>
+    <string name="device_stored_from_device">From device memory</string>
+    <string name="device_stored_oldest">Oldest</string>
+    <string name="device_nothing_stored">Nothing stored yet</string>
+    <string name="device_export_all">Export all as CSV</string>
+
+    <!-- Device screen: sensors and tools. -->
+    <string name="device_sensors_header">Sensors</string>
+    <string name="device_read_settings">Read settings from the device</string>
+    <string name="device_sensors_need_connection">Sensor settings need a connection. Switch to Connected above to change them.</string>
+    <string name="device_sensors_connect">Connect to the device to change how often its sensors run.</string>
+    <string name="device_pm_header">Particle sensor</string>
+    <string name="device_pm_text">Running it less often saves the device\'s battery. PM values hold between measurements.</string>
+    <string name="device_pm_while_charging">Keep running while charging</string>
+    <string name="device_measuring">Measuring…</string>
+    <string name="device_measure_particles">Measure particles now</string>
+    <string name="device_gnss_header">Location (GNSS)</string>
+    <!-- "Always on" is the choice gnss_mode_always_on. -->
+    <string name="device_gnss_text">Tags readings with a position. Always on drains the device battery quickly.</string>
+    <!-- Followed by a number of minutes, "5 min". -->
+    <string name="device_gnss_fix_every">Fix every</string>
+    <string name="device_more_often">More often</string>
+    <string name="device_less_often">Less often</string>
+    <string name="device_tools_header">Tools</string>
+    <string name="device_tool_calibration_text">Recalibrate CO₂ in fresh air, set temperature and humidity offsets</string>
+    <string name="device_tool_advanced">Advanced settings</string>
+    <string name="device_tool_advanced_text">Reading interval, button, VOC sensor, memory detail, battery health, fan cleaning</string>
+    <string name="device_tool_firmware_text">Check for a newer firmware or install one from a file</string>
+    <string name="device_tool_console">Shell console</string>
+    <string name="device_tool_console_text">Send commands to the device and read the link log</string>
+
+    <!-- Result of a sync. 1: readings stored, 2: files read. The form follows the number of files. -->
+    <plurals name="device_sync_result">
+        <item quantity="one">%1$d readings from %2$d file</item>
+        <item quantity="other">%1$d readings from %2$d files</item>
+    </plurals>
+
+    <!-- Used on several screens. -->
+    <string name="action_delete">Delete</string>
+    <string name="action_reset">Reset</string>
+
+    <!-- Settings screen. -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_connection">Connection</string>
+    <string name="settings_reconnect">Reconnect automatically</string>
+    <string name="settings_reconnect_text">Android\'s Bluetooth chip waits for the device in the background and reconnects when it is back in range. Uses very little battery.</string>
+    <string name="settings_boot">Start after phone restart</string>
+    <string name="settings_boot_text">Resume the connection when the phone boots.</string>
+    <string name="settings_sync">Sync device memory</string>
+    <string name="settings_sync_text">After each reconnect, copy readings the device recorded while you were away.</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <!-- Three buttons share one row: keep them short. -->
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_wallpaper">Wallpaper colors</string>
+    <string name="settings_wallpaper_text">Tint the app with colors from your wallpaper.</string>
+    <string name="settings_smart_home">Smart home</string>
+    <string name="settings_bridge_off">Send readings to an MQTT broker. Off.</string>
+    <!-- 1: address of the broker. -->
+    <string name="settings_bridge_sending">Sending readings to %1$s</string>
+    <string name="settings_bridge_connecting">Connecting to %1$s</string>
+    <string name="settings_alerts">Alerts</string>
+    <string name="settings_notifications_off">Notifications are off</string>
+    <string name="settings_notifications_text">Allow notifications so the app can warn you about bad air.</string>
+    <!-- Above the choice of the level an alert starts at. -->
+    <string name="settings_notify_from">Notify from</string>
+    <string name="settings_levels">Air quality levels</string>
+    <string name="settings_levels_text">Where each level starts. Charts, colors, alerts and the widget all use these.</string>
+
+    <!-- Label of the field with the value a level starts at. Use the level names of phrases.xml. -->
+    <string name="settings_from_fair">Fair from</string>
+    <string name="settings_from_moderate">Moderate from</string>
+    <string name="settings_from_poor">Poor from</string>
+    <string name="settings_from_very_poor">Very poor from</string>
+    <string name="settings_from_extremely_poor">Extremely poor from</string>
+    <string name="settings_band_invalid">Each value must be a positive number larger than the one above.</string>
+    <string name="settings_widget">Home screen widget</string>
+    <string name="settings_widget_values">Values shown on the widget</string>
+    <string name="settings_data">Data</string>
+    <string name="settings_keep">Keep readings for</string>
+    <!-- The choices share one row: keep them short. -->
+    <string name="settings_retention_year">1 year</string>
+    <string name="settings_delete_older_year">Delete readings older than 1 year?</string>
+    <string name="settings_delete_older_text">They are deleted from this phone now. This cannot be undone.</string>
+    <!-- 1: a date. -->
+    <string name="settings_delete_older_oldest">Your oldest reading is from %1$s.</string>
+    <!-- Names the Device screen and its button device_export_all. -->
+    <string name="settings_delete_older_export">To keep a copy, export first: Device, Export all as CSV.</string>
+    <string name="settings_delete_all">Delete all stored readings</string>
+    <string name="settings_delete_all_title">Delete all readings?</string>
+    <string name="settings_delete_all_text">Every reading stored on this phone is deleted. This cannot be undone. Readings still in the device\'s memory are not affected.</string>
+    <string name="settings_about">About</string>
+
+    <!-- How long readings are kept, and the question before a shorter time deletes some. -->
+    <plurals name="settings_retention_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="settings_delete_older_days">
+        <item quantity="one">Delete readings older than %d day?</item>
+        <item quantity="other">Delete readings older than %d days?</item>
+    </plurals>
+
+    <!-- Insights screen. The three periods are buttons in one row: keep them short. -->
+    <string name="insights_title">Insights</string>
+    <string name="insights_intro">What you were exposed to while carrying the device, and how well rooms air out.</string>
+    <string name="window_24h">24 hours</string>
+    <string name="window_7d">7 days</string>
+    <string name="window_30d">30 days</string>
+
+    <!-- The period inside a sentence: "No CO₂ readings in the last 24 hours." It never starts a sentence. -->
+    <string name="window_in_last_24h">in the last 24 hours</string>
+    <string name="window_in_last_7d">in the last 7 days</string>
+    <string name="window_in_last_30d">in the last 30 days</string>
+    <string name="insights_stale_air">Stale air</string>
+    <string name="insights_ventilation">Ventilation</string>
+    <string name="insights_where">Where you were</string>
+    <string name="insights_method">How this is worked out</string>
+
+    <!-- Insights: particles. -->
+    <!-- 1: one of window_in_last_…. -->
+    <string name="insights_no_particles">No particle readings %1$s. Keep the particle sensor on (Device, Sensors) and the device with you.</string>
+    <string name="insights_avg_pm25">Average PM2.5</string>
+    <string name="insights_who_24h">WHO 24-hour guideline</string>
+    <string name="insights_who_annual">WHO annual guideline</string>
+    <string name="insights_percent_of_guideline">%1$.0f %% of guideline</string>
+    <string name="insights_times_guideline">%1$.1f× guideline</string>
+    <!-- 1: insights_who_24h or insights_who_annual, 2: its value. -->
+    <string name="insights_guideline_line">%1$s: %2$.0f µg/m³ (middle of the bar)</string>
+    <string name="insights_highest_15">Highest 15 minutes</string>
+    <string name="insights_avg_pm10">Average PM10</string>
+    <string name="insights_value_with_guideline">%1$.1f µg/m³ (guideline %2$.0f)</string>
+    <string name="insights_inhaled">Inhaled PM2.5, estimate</string>
+    <string name="insights_per_24h">Per 24 hours measured</string>
+    <string name="insights_dose_vs_who">≈ %1$.0f µg (at the WHO level: %2$.0f)</string>
+    <!-- 1: a length of time such as "3 h 15 min", 2: one of window_in_last_…. -->
+    <string name="insights_coverage">From %1$s of readings %2$s.</string>
+    <!-- Follows insights_coverage. -->
+    <string name="insights_coverage_small">That is a small part of the time, so read these as a sample.</string>
+    <string name="insights_daily_title" tools:ignore="PluralsCandidate">PM2.5 by day, last %1$d days</string>
+    <string name="insights_today">Today</string>
+    <string name="insights_daily_none">No day has 6 hours of particle readings yet. Faded bars are days with less.</string>
+    <string name="insights_daily_zero" tools:ignore="PluralsCandidate">None of the %1$d measured days was above the WHO 24-hour guideline of 15 µg/m³.</string>
+
+    <!-- Insights: stale air and ventilation. -->
+    <!-- 1: one of window_in_last_…. -->
+    <string name="insights_no_co2">No CO₂ readings %1$s.</string>
+    <string name="insights_time_above_1000">Time above 1,000 ppm CO₂</string>
+    <string name="insights_percent_of_time">%1$.0f %% of the time</string>
+    <string name="insights_above_2000">Above 2,000 ppm</string>
+    <!-- 1: a length of time. -->
+    <string name="insights_co2_note">From %1$s of readings. Above 1,000 ppm a room needs airing; above 2,000 ppm the air is unacceptable for staying in.</string>
+    <string name="insights_airing_now">Airing out now</string>
+    <!-- After a number: "2.4 air changes per hour". -->
+    <string name="insights_ach_unit">air changes per hour</string>
+    <string name="insights_co2_already">CO₂ is at %1$d ppm, already below %2$d ppm.</string>
+    <!-- 3: a length of time such as "45 min". -->
+    <string name="insights_co2_reaches">At this rate %1$d ppm reaches %2$d ppm in about %3$s.</string>
+    <string name="insights_no_measurement">No measurement yet</string>
+    <string name="insights_how_to_measure">To measure a room, leave the device in it when everyone leaves, or open the windows. Once CO₂ has fallen steadily for 10 minutes, the room\'s air change rate shows up here.</string>
+    <string name="insights_measured_2d">Measured in the last 2 days</string>
+    <!-- 1: weekday and time a measurement began, 2: time it ended. -->
+    <string name="insights_from_to">%1$s to %2$s</string>
+    <!-- 3: a length of time such as "12 min". -->
+    <string name="insights_decay_detail">%1$,.0f → %2$,.0f ppm · halves every %3$s</string>
+    <string name="insights_ach_note">Air changes per hour say how often the room\'s air is replaced. The figure holds for an empty room; with people still in it, the real rate is higher than shown.</string>
+
+    <!-- Insights: the path the device's GPS recorded. -->
+    <!-- 1: one of window_in_last_…. -->
+    <string name="insights_no_positions">No positions %1$s. The device needs its location sensor on (Device, Sensors, Location) and a view of the sky; positions are stored while it is connected, and with memory sync.</string>
+    <!-- 1 and 2: distances with their unit. -->
+    <string name="insights_track_summary">%1$s travelled · the picture spans about %2$s · north is up</string>
+    <string name="insights_track_legend" tools:ignore="PluralsCandidate">Coloured by PM2.5 with your level bands; grey where there was no particle reading. Ring: start. Dot: end. A gap means the device reported no position for over %1$d minutes.</string>
+    <string name="insights_share_gpx">Share as GPX for a map app</string>
+    <!-- Title of the system's share sheet. -->
+    <string name="insights_share_path">Share the path</string>
+
+    <!-- Insights: how the figures are worked out. The headings of the first, third and fourth paragraph are group_particles, insights_stale_air and insights_ventilation. -->
+    <string name="method_particles_text">The average is over the time the device measured, in 15-minute steps, and is compared with the WHO 2021 air quality guidelines: 15 µg/m³ over 24 hours and 5 µg/m³ over a year for PM2.5, 45 and 15 for PM10.</string>
+    <string name="method_inhaled">Inhaled amount</string>
+    <string name="method_inhaled_text">Concentration × breathing rate × time. Breathing is taken as 0.5 m³ per hour at rest and 1.5 m³ per hour while the device reports motion, rounded from the US EPA Exposure Factors Handbook. It is an estimate for comparing days and places, not a medical figure.</string>
+    <string name="method_stale_text">CO₂ at indoor levels is a sign of ventilation, not a pollutant, so it is counted as time above 1,000 and 2,000 ppm, the guide values of the German Environment Agency.</string>
+    <string name="method_ventilation_text">When a room empties, the CO₂ above outdoor air (420 ppm) falls exponentially. The rate of that fall is the air change rate: the tracer-gas decay method of ASTM E741.</string>
+    <string name="method_voc_nox">VOC and NOx</string>
+    <string name="method_voc_nox_text">These indexes are relative to the sensor\'s own recent baseline and have no unit, so no cumulative figure is shown for them.</string>
+
+    <!-- Under the bars of PM2.5 by day. 1: days above the guideline, 2: days measured. The form follows 1. -->
+    <plurals name="insights_daily_over">
+        <item quantity="one">%1$d of the %2$d measured days was above the WHO 24-hour guideline of 15 µg/m³ (dashed line). WHO allows for 3 to 4 such days a year.</item>
+        <item quantity="other">%1$d of the %2$d measured days were above the WHO 24-hour guideline of 15 µg/m³ (dashed line). WHO allows for 3 to 4 such days a year.</item>
+    </plurals>
+
+    <!-- Advanced settings of the device. -->
+    <string name="advanced_not_connected_text">These settings are read from and stored on the device. Connect it first; listen-only mode is not enough.</string>
+    <string name="advanced_about">About this device</string>
+    <string name="advanced_serial">Serial number</string>
+    <string name="advanced_hardware">Hardware</string>
+    <string name="advanced_battery_health">Battery health</string>
+    <string name="advanced_charge_cycles">Charge cycles</string>
+    <string name="advanced_readings">Readings</string>
+    <string name="advanced_interval_text">How often the device reports a value, and how the measurements taken in between are combined into it.</string>
+    <!-- Heading above the choices of advanced_seconds. -->
+    <string name="advanced_every">Every</string>
+    <!-- Heading above the choices interval_mode_…: average, median, lowest, highest. -->
+    <string name="advanced_report_the">Report the</string>
+    <string name="advanced_button">Button</string>
+    <string name="advanced_button_text">What the light shows when you press the button on the device.</string>
+    <string name="advanced_button_pm">A press also runs the particle sensor</string>
+    <string name="advanced_voc">VOC sensor</string>
+    <string name="advanced_voc_text">The gas sensor behind the VOC index, TVOC and NOx. Switching it off saves the device\'s battery; those three readings stop until it is on again.</string>
+    <string name="advanced_voc_on">VOC sensor on</string>
+    <string name="advanced_voc_off_title">Switch the VOC sensor off?</string>
+    <string name="advanced_voc_off_text">VOC index, TVOC and NOx stop until you switch it back on, and VOC alerts stop with them. The sensor may need a while to settle after it is switched back on.</string>
+    <string name="advanced_switch_off">Switch off</string>
+    <string name="advanced_memory_text">What each record in the device\'s memory holds. Particle counts add the number of particles per size and their typical size; GPS details add altitude, satellites and accuracy.</string>
+    <string name="advanced_maintenance">Maintenance</string>
+    <string name="advanced_clean_text">Runs the particle sensor\'s fan cleaning cycle.</string>
+    <string name="advanced_clean">Clean particle sensor</string>
+    <string name="advanced_clean_title">Clean the particle sensor?</string>
+    <string name="advanced_clean_confirm_text">The fan runs its cleaning cycle now. Keep the device\'s air openings clear.</string>
+    <string name="advanced_clean_action">Clean</string>
+    <string name="advanced_note">These commands come from Atmotube\'s own command-line tool. They have not been checked against every firmware version; if one misbehaves, the shell console shows the device\'s raw replies.</string>
+    <string name="advanced_unavailable">This firmware did not answer the command for this setting.</string>
+    <!-- 1: what the device answered. -->
+    <string name="advanced_bad_answer">The app could not read the device\'s answer: \"%1$s\"</string>
+
+    <!-- Home Assistant screen. -->
+    <string name="bridge_send">Send readings</string>
+    <string name="bridge_intro">The phone publishes each reading to your MQTT broker about every half minute while the app has the device. With the MQTT integration set up, Home Assistant adds the Atmotube and its sensors by itself.</string>
+    <string name="bridge_status">Status</string>
+    <string name="bridge_status_off">Off</string>
+    <string name="bridge_status_no_device">No device picked yet</string>
+    <!-- 1: how long ago, one of time_…. -->
+    <string name="bridge_status_sent">Connected, last reading sent %1$s</string>
+    <string name="bridge_status_waiting">Connected, waiting for the next reading</string>
+    <string name="bridge_status_connecting">Connecting</string>
+    <string name="bridge_broker">Broker</string>
+    <string name="bridge_address">Address</string>
+    <string name="bridge_address_hint">192.168.1.10 or homeassistant.local</string>
+    <string name="bridge_port">Port</string>
+    <string name="bridge_tls">Encrypted connection (TLS)</string>
+    <string name="bridge_tls_off_note">Without TLS the user name, password and readings cross the network unprotected. That is usual on a home network; avoid it anywhere else.</string>
+    <string name="bridge_tls_on_note">The broker needs a certificate the phone trusts. A self-signed one is refused.</string>
+    <string name="bridge_user">User name (optional)</string>
+    <string name="bridge_password">Password (optional)</string>
+    <string name="bridge_prefix">Topic prefix</string>
+    <!-- 1: the topic prefix, 2: the device's id. Together they are an MQTT topic. -->
+    <string name="bridge_topics_note">Readings go to %1$s/%2$s/co2 and so on.</string>
+    <string name="bridge_note">The password is kept in the app\'s private storage on this phone. Readings are sent only while the app is connected to, or listening to, the Atmotube.</string>
+
+    <!-- Choosing a device, also the first screen of a new install. -->
+    <string name="scan_title">Choose device</string>
+    <string name="scan_welcome">The open, unofficial companion app for the Atmotube PRO 2. Connect yours to see the air around you, keep a history and get alerts.</string>
+    <string name="scan_allow_title">Allow nearby devices</string>
+    <!-- "Nearby devices" is the name Android gives the permission; use Android's wording in the language. -->
+    <string name="scan_allow_text">The app needs the Nearby devices permission to find and connect to your Atmotube. It does not use your location.</string>
+    <string name="scan_bluetooth_off_text">Turn on Bluetooth to look for your Atmotube.</string>
+    <string name="scan_turn_on">Turn on</string>
+    <string name="scan_looking">Looking for devices…</string>
+    <string name="scan_nearby">Nearby devices</string>
+    <string name="scan_hint">Keep the Atmotube close. Press its button if it does not show up.</string>
+    <string name="scan_scan">Scan</string>
+    <string name="scan_problem">Scan problem</string>
+    <string name="scan_none">No devices found.</string>
+    <string name="scan_no_atmotube">No Atmotube found. Turn on “Show all devices” if yours has another name.</string>
+    <string name="scan_show_all">Show all devices</string>
+
+    <!-- How often the device reports a value: the choices under advanced_every. -->
+    <plurals name="advanced_seconds">
+        <item quantity="one">%d second</item>
+        <item quantity="other">%d seconds</item>
+    </plurals>
+
+    <!-- What the app tells the user after a command to the device. Where there is a %1$s it is the device's own answer or a technical reason. -->
+    <string name="controller_pm_settings_unread">Could not read PM settings</string>
+    <string name="controller_gps_settings_unread">Could not read GPS settings</string>
+    <string name="controller_pm_start_failed">Could not start a PM reading</string>
+    <string name="controller_offsets_unread">Could not read the offsets (device said \"%1$s\")</string>
+    <string name="controller_offsets_saved">Offsets saved</string>
+    <string name="controller_offsets_refused">The device refused the offsets (%1$s)</string>
+    <string name="controller_co2_calibrated">CO₂ sensor calibrated to %1$d ppm</string>
+    <string name="controller_calibration_refused">The device refused the calibration (%1$s)</string>
+    <string name="controller_no_answer">No answer from the device (%1$s)</string>
+    <string name="controller_interval_saved">Interval saved</string>
+    <string name="controller_button_saved">Button setting saved</string>
+    <string name="controller_voc_on">VOC sensor on</string>
+    <string name="controller_voc_off">VOC sensor off</string>
+    <string name="controller_memory_saved">Memory setting saved</string>
+    <string name="controller_cleaning_started">Fan cleaning started</string>
+    <string name="controller_change_refused">The device refused the change (%1$s)</string>
+    <string name="controller_not_atmotube">This device is not an Atmotube PRO 2</string>
+    <string name="controller_unreachable">Could not reach the device</string>
+
+    <!-- Lines the app writes to the console. -->
+    <string name="controller_log_listening">Listening for broadcasts, no connection</string>
+    <string name="controller_log_listen_scan_failed">Listening scan failed (error %1$d)</string>
+    <string name="controller_log_listen_start_failed">Could not start listening: %1$s</string>
+    <string name="controller_log_seen_nearby">Device seen nearby, connecting directly</string>
+    <!-- 1: controller_log_clock_drift or controller_log_clock_unreadable. -->
+    <string name="controller_log_clock_set">Device clock set from the phone (was %1$s)</string>
+    <!-- 1: seconds the device's clock was ahead (+) or behind (-). -->
+    <string name="controller_log_clock_drift" tools:ignore="PluralsCandidate">%1$d s off</string>
+    <string name="controller_log_clock_unreadable">unreadable</string>
+    <string name="controller_log_clock_failed">Could not set the device clock: %1$s</string>
+
+    <!-- The five tabs at the bottom. They share the width of the screen: one short word each. -->
+    <string name="tab_now">Now</string>
+    <string name="tab_trends">Trends</string>
+    <string name="tab_insights">Insights</string>
+    <string name="tab_device">Device</string>
+    <string name="tab_settings">Settings</string>
+
+    <!-- Alerts about a pollutant. 1 in the titles is the pollutant's symbol; the level is named with the wording of phrases.xml. -->
+    <string name="channel_alerts_name">Air quality alerts</string>
+    <string name="channel_alerts_description">Alerts when a selected pollutant reaches the level you chose.</string>
+    <string name="alert_title_good">%1$s is Good</string>
+    <string name="alert_title_fair">%1$s is Fair</string>
+    <string name="alert_title_moderate">%1$s is Moderate</string>
+    <string name="alert_title_poor">%1$s is Poor</string>
+    <string name="alert_title_very_poor">%1$s is Very poor</string>
+    <string name="alert_title_extremely_poor">%1$s is Extremely poor</string>
+    <string name="alert_title_unknown">%1$s is Unavailable</string>
+
+    <!-- Shell console. -->
+    <string name="console_clear">Clear log</string>
+    <string name="console_empty">The link log and command replies appear here.</string>
+    <string name="console_command">Command</string>
+    <string name="console_connect_first">Connect the device first</string>
+    <string name="console_send">Send</string>
+
+    <!-- Home-screen widget, before any reading has arrived. -->
+    <string name="widget_connect_readings">Connect to show readings</string>
 </resources>
