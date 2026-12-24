@@ -1,6 +1,7 @@
 package com.gztproject.airlibre.ble
 
 import android.content.Context
+import com.gztproject.airlibre.R
 import com.gztproject.airlibre.core.HistoryParser
 import com.gztproject.airlibre.core.keptHistoryFileName
 import com.gztproject.airlibre.core.parseHistoryFileList
@@ -44,9 +45,9 @@ class HistorySync(
     private val store: SampleStore,
 ) {
     suspend fun sync(onProgress: (HistoryProgress) -> Unit = {}): HistoryResult {
-        val transport = ble.transport() ?: return HistoryResult.Failed("Not connected")
+        val transport = ble.transport() ?: return HistoryResult.Failed(context.getString(R.string.ble_not_connected))
         val listing = ble.execShell("history", arrayOf("get"), quiet = true)
-        if (!listing.ok) return HistoryResult.Failed("Could not list history: ${listing.output}")
+        if (!listing.ok) return HistoryResult.Failed(context.getString(R.string.history_error_list, listing.output))
         val files = parseHistoryFileList(listing.output)
         if (files.isEmpty()) return HistoryResult.NothingNew
 
@@ -79,21 +80,21 @@ class HistorySync(
                             val saved = keepRaw(local, name)
                             if (saved) {
                                 kept++
-                                ble.addLog("$name: $fileRejected of ${records.size} records rejected, raw file kept on the phone")
+                                ble.addLog(context.getString(R.string.history_log_rejected_kept, name, fileRejected, records.size))
                             } else {
-                                ble.addLog("$name: $fileRejected records rejected and the raw file could not be kept, not confirming", LogLine.Kind.ERROR)
+                                ble.addLog(context.getString(R.string.history_log_rejected_lost, name, fileRejected), LogLine.Kind.ERROR)
                             }
                             saved
                         }
                         if (safeToConfirm) {
                             val ack = ble.execShell("history", arrayOf("sync", name), quiet = true)
-                            if (!ack.ok) ble.addLog("Could not confirm $name: ${ack.output}", LogLine.Kind.ERROR)
+                            if (!ack.ok) ble.addLog(context.getString(R.string.history_log_confirm_failed, name, ack.output), LogLine.Kind.ERROR)
                         }
                     }
                 } catch (e: Exception) {
                     if (e is kotlinx.coroutines.CancellationException) throw e
                     lastError = e.message ?: e.javaClass.simpleName
-                    ble.addLog("History $name failed: $lastError", LogLine.Kind.ERROR)
+                    ble.addLog(context.getString(R.string.history_log_failed, name, lastError), LogLine.Kind.ERROR)
                 } finally {
                     local.delete()
                 }
@@ -102,7 +103,13 @@ class HistorySync(
             ble.setFastLink(false)
         }
         if (done == 0 && lastError != null) return HistoryResult.Failed(lastError)
-        ble.addLog("History: $stored records from $done files" + if (rejected > 0) ", $rejected rejected" else "")
+        ble.addLog(
+            if (rejected > 0) {
+                context.getString(R.string.history_log_done_rejected, stored, done, rejected)
+            } else {
+                context.getString(R.string.history_log_done, stored, done)
+            },
+        )
         return HistoryResult.Done(done, stored, rejected, kept)
     }
 
@@ -142,7 +149,7 @@ class HistorySync(
 
             override fun onDownloadCanceled() {
                 closeQuietly()
-                if (cont.isActive) cont.resumeWithException(java.io.IOException("Download canceled"))
+                if (cont.isActive) cont.resumeWithException(java.io.IOException(context.getString(R.string.history_error_canceled)))
             }
 
             override fun onDownloadCompleted() {

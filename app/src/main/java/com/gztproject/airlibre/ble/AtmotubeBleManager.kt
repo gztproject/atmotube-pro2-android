@@ -5,6 +5,7 @@ import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCharacteristic
 import android.content.Context
 import android.util.Log
+import com.gztproject.airlibre.R
 import com.gztproject.airlibre.core.AtmotubeGpsReading
 import com.gztproject.airlibre.core.AtmotubePmReading
 import com.gztproject.airlibre.core.AtmotubeReading
@@ -248,7 +249,7 @@ class AtmotubeBleManager(
 
     /** Runs one shell command. Commands run one at a time; a blocked call can be cancelled. */
     suspend fun execShell(command: String, args: Array<String> = emptyArray(), quiet: Boolean = false): ShellResult {
-        val current = transport ?: return ShellResult(false, "Not connected")
+        val current = transport ?: return ShellResult(false, context.getString(R.string.ble_not_connected))
         return shellLock.withLock {
             val shown = (listOf(command) + args).joinToString(" ")
             if (!quiet) addLog(shown, LogLine.Kind.COMMAND)
@@ -257,16 +258,16 @@ class AtmotubeBleManager(
                     ShellManager(current).exec(command, args, SHELL_TIMEOUT_MS)
                 }
                 if (response.ret == 0) {
-                    if (!quiet) addLog(response.o?.trim().orEmpty().ifEmpty { "OK" }, LogLine.Kind.RESPONSE)
+                    if (!quiet) addLog(response.o?.trim().orEmpty().ifEmpty { context.getString(R.string.ble_log_ok) }, LogLine.Kind.RESPONSE)
                     ShellResult(true, response.o.orEmpty())
                 } else {
-                    addLog("$shown: error ${response.ret}", LogLine.Kind.ERROR)
-                    ShellResult(false, "Error ${response.ret}", answered = true)
+                    addLog(context.getString(R.string.ble_log_error, shown, response.ret), LogLine.Kind.ERROR)
+                    ShellResult(false, context.getString(R.string.ble_error_code, response.ret), answered = true)
                 }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 addLog("$shown: ${e.message ?: e.javaClass.simpleName}", LogLine.Kind.ERROR)
-                ShellResult(false, e.message ?: "Command failed", answered = e is McuMgrErrorException)
+                ShellResult(false, e.message ?: context.getString(R.string.ble_command_failed), answered = e is McuMgrErrorException)
             }
         }
     }
@@ -290,12 +291,12 @@ class AtmotubeBleManager(
                 if (fw != null) {
                     _firmwareVersion.value = fw
                     _isNewPmFormat.value = checkFwNew(PM_NEW_FORMAT_FW.first, PM_NEW_FORMAT_FW.second, PM_NEW_FORMAT_FW.third, fw)
-                    addLog("Firmware $fw")
+                    addLog(context.getString(R.string.ble_log_firmware, fw))
                     return@launch
                 }
                 delay((2_000L * (attempt + 1)).coerceAtMost(8_000L))
             }
-            addLog("Could not read the firmware version", LogLine.Kind.ERROR)
+            addLog(context.getString(R.string.ble_log_no_firmware_version), LogLine.Kind.ERROR)
         }
     }
 
