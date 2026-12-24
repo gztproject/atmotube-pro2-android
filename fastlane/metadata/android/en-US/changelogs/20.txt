@@ -1,0 +1,5 @@
+Tenth beta.
+
+* The app is now also in Slovenian. It follows the phone's language; on Android 13 and later you can also pick a language for this app alone in the system settings
+* All text now comes from translatable resources, so more languages can be added; docs/TRANSLATING.md says how
+* Files other programs read (CSV, GPX, Home Assistant names) stay in English
