@@ -27,6 +27,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -75,6 +76,8 @@ fun AppRoot(
     vm: AppViewModel,
     hasPermissions: Boolean,
     notificationsAllowed: Boolean,
+    openMetric: Metric?,
+    onMetricOpened: () -> Unit,
     onRequestPermissions: () -> Unit,
     onRequestNotifications: () -> Unit,
     onEnableBluetooth: () -> Unit,
@@ -86,6 +89,14 @@ fun AppRoot(
     var overlay by rememberSaveable { mutableStateOf<String?>(null) }
     val tab = Tab.entries[tabIndex]
     val tabStates = rememberSaveableStateHolder()
+
+    // An alert notification was tapped: show that metric's detail screen, once.
+    LaunchedEffect(openMetric) {
+        if (openMetric != null) {
+            overlay = Overlay.DETAIL_PREFIX + openMetric.name
+            onMetricOpened()
+        }
+    }
 
     if (device == null && overlay != Overlay.SCAN) {
         ScanScreen(

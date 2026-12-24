@@ -3,6 +3,7 @@ package com.gztproject.airlibre.ui.screens
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -65,6 +66,7 @@ import com.gztproject.airlibre.ui.components.appLocale
 import com.gztproject.airlibre.ui.theme.swatch
 import com.gztproject.airlibre.ui.theme.tone
 import kotlinx.coroutines.launch
+import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -132,8 +134,18 @@ fun InsightsScreen(vm: AppViewModel, contentPadding: PaddingValues, reselected: 
         SectionHeader("Where you were")
         TrackCard(insights.track, insights.window, profile.cuts, locale) {
             scope.launch {
-                val uri = vm.exportGpx(insights.window)
-                if (uri != null) shareGpx(context, uri)
+                val uri = try {
+                    vm.exportGpx(insights.window)
+                } catch (_: IOException) {
+                    Toast.makeText(context, "Could not write the GPX file", Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+                if (uri == null) {
+                    // The card is drawn from positions read earlier; by now the period may hold none.
+                    Toast.makeText(context, "No positions in this period", Toast.LENGTH_SHORT).show()
+                } else {
+                    shareGpx(context, uri)
+                }
             }
         }
 

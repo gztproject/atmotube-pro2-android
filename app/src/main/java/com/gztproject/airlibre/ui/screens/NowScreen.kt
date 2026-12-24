@@ -229,7 +229,8 @@ fun NowScreen(
 
         item { SectionHeader("Air quality") }
         tileRows(
-            listOf(Metric.CO2, Metric.PM25, Metric.PM10, Metric.PM1, Metric.VOC, Metric.NOX),
+            // TVOC is the VOC sensor's other reading, so it sits beside it and not under Climate.
+            listOf(Metric.CO2, Metric.PM25, Metric.PM10, Metric.PM1, Metric.VOC, Metric.TVOC, Metric.NOX),
         ) { metric, modifier ->
             val value = values[metric]
             val state = sensorState(metric, live)
@@ -249,7 +250,6 @@ fun NowScreen(
                     }
                     pmCardFootnote(raw, hour, locale, live.pmHeld, canMeasure = false)
                 }
-                metric == Metric.VOC -> values[Metric.TVOC]?.let { "TVOC ${Metric.TVOC.formatWithUnit(it, locale)}" }
                 else -> null
             }
             MetricTile(
@@ -269,7 +269,7 @@ fun NowScreen(
         item {
             SectionHeader("Climate")
         }
-        tileRows(listOf(Metric.TEMPERATURE, Metric.HUMIDITY, Metric.PRESSURE, Metric.TVOC)) { metric, modifier ->
+        tileRows(listOf(Metric.TEMPERATURE, Metric.HUMIDITY, Metric.PRESSURE)) { metric, modifier ->
             val value = values[metric]
             val level = metricLevel(metric, value, cuts)
             MetricTile(
@@ -499,7 +499,7 @@ private fun LocationCard(lat: Double, lon: Double, altitude: Int, fixed: Int, in
             Column(Modifier.weight(1f)) {
                 Text(String.format(Locale.US, "%.5f, %.5f", lat, lon), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "Altitude $altitude m · $fixed of $inView satellites · accuracy $accuracy",
+                    "Altitude $altitude m · $fixed of $inView satellites · accurate to $accuracy m",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -539,7 +539,7 @@ private fun StatusLabel(text: String, error: Boolean) {
     }
 }
 
-/** Lays out tiles two per row inside a LazyColumn. */
+/** Lays out tiles two per row inside a LazyColumn. A tile left over at the end takes the whole row. */
 private fun androidx.compose.foundation.lazy.LazyListScope.tileRows(
     metrics: List<Metric>,
     tile: @Composable (Metric, Modifier) -> Unit,
@@ -553,7 +553,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.tileRows(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 pair.forEach { metric -> tile(metric, Modifier.weight(1f)) }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }

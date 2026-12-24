@@ -7,7 +7,6 @@ import com.gztproject.airlibre.core.AirLevel
 import com.gztproject.airlibre.core.WidgetLine
 import com.gztproject.airlibre.core.decodeWidgetLines
 import com.gztproject.airlibre.core.encodeWidgetLines
-import com.gztproject.airlibre.core.widgetColor
 import com.gztproject.airlibre.core.widgetFreshness
 import com.gztproject.airlibre.data.AppSettings
 
@@ -18,8 +17,11 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
+import androidx.annotation.ColorRes
+import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import java.util.Locale
 
@@ -59,6 +61,29 @@ class AirWidgetProvider : AppWidgetProvider() {
     }
 }
 
+/** The color of a level's line as a resource, so that dark mode gets the lighter set in values-night. */
+@ColorRes
+private fun AirLevel.widgetColorRes(): Int = when (this) {
+    AirLevel.GOOD -> R.color.widget_level_good
+    AirLevel.FAIR -> R.color.widget_level_fair
+    AirLevel.MODERATE -> R.color.widget_level_moderate
+    AirLevel.POOR -> R.color.widget_level_poor
+    AirLevel.VERY_POOR -> R.color.widget_level_very_poor
+    AirLevel.EXTREMELY_POOR -> R.color.widget_level_extremely_poor
+    AirLevel.UNKNOWN -> R.color.widget_text_secondary
+}
+
+private fun RemoteViews.setTextColorResource(context: Context, viewId: Int, @ColorRes color: Int) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        // The launcher resolves the resource each time it draws, so a switch to dark mode shows at once.
+        setColor(viewId, "setTextColor", color)
+    } else {
+        // Android 10 and 11 take a number only: right for the theme of this moment. The app draws
+        // the widget again when the system theme changes, see AirApp.
+        setTextColor(viewId, ContextCompat.getColor(context, color))
+    }
+}
+
 internal fun renderStoredWidget(context: Context, current: Boolean): RemoteViews {
     val prefs = context.getSharedPreferences(AppSettings.PREFS, Context.MODE_PRIVATE)
     val updated = prefs.getLong(AppSettings.KEY_WIDGET_UPDATED, 0L).takeIf { it > 0L }
@@ -93,7 +118,7 @@ internal fun renderWidget(context: Context, lines: List<WidgetLine>, updatedAtMi
             views.setTextViewText(labels[index], line.label)
             views.setTextViewText(values[index], line.value)
             views.setTextViewText(details[index], line.detail)
-            views.setTextColor(details[index], line.level.widgetColor())
+            views.setTextColorResource(context, details[index], line.level.widgetColorRes())
         }
     }
     val open = PendingIntent.getActivity(

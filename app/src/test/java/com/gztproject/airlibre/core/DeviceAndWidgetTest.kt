@@ -212,6 +212,42 @@ class DeviceAndWidgetTest {
         assertTrue("the activity must not close the link", !activity.contains("disconnect"))
     }
 
+    @Test
+    fun theWidgetHasAReadableColorForLightAndForDark() {
+        fun colors(folder: String): Map<String, String> =
+            Regex("<color name=\"(widget_\\w+)\">#FF([0-9A-Fa-f]{6})</color>")
+                .findAll(sourceFile("src/main/res/$folder/colors.xml").readText())
+                .associate { it.groupValues[1] to it.groupValues[2] }
+
+        fun luminance(hex: String): Double {
+            val (r, g, b) = listOf(0, 2, 4).map { hex.substring(it, it + 2).toInt(16) / 255.0 }
+                .map { if (it <= 0.03928) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b
+        }
+
+        fun contrast(a: String, b: String): Double {
+            val (low, high) = listOf(luminance(a), luminance(b)).sorted()
+            return (high + 0.05) / (low + 0.05)
+        }
+
+        val light = colors("values")
+        val dark = colors("values-night")
+        // A color with no dark value would fall back to the light one: dark text on a dark widget.
+        assertEquals(light.keys, dark.keys)
+        assertEquals(9, light.size)
+        for ((mode, set) in listOf("light" to light, "dark" to dark)) {
+            val background = set.getValue("widget_background")
+            for ((name, color) in set - "widget_background") {
+                // 4.5:1 is the WCAG AA minimum for small text; the widget's lines are 11 to 14 sp.
+                assertTrue("$name in $mode: ${contrast(color, background)}", contrast(color, background) >= 4.5)
+            }
+        }
+        // Nothing in the widget may bring a fixed color of its own.
+        listOf("src/main/res/layout/air_widget.xml", "src/main/res/drawable/widget_background.xml").forEach { path ->
+            assertTrue(path, Regex("=\"#[0-9A-Fa-f]{3,8}\"").find(sourceFile(path).readText()) == null)
+        }
+    }
+
     private fun sourceFile(relative: String): File =
         listOf(File(relative), File("app/$relative")).first { it.exists() }
 

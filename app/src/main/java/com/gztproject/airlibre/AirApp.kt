@@ -1,11 +1,14 @@
 package com.gztproject.airlibre
 
 import android.app.Application
+import android.content.res.Configuration
+import android.os.Build
 import com.gztproject.airlibre.data.AppSettings
 import com.gztproject.airlibre.data.SampleStore
 import com.gztproject.airlibre.ha.MqttBridge
 import com.gztproject.airlibre.service.ConnectionService
 import com.gztproject.airlibre.service.DeviceController
+import com.gztproject.airlibre.widget.AirWidgetProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,6 +26,17 @@ class AirApp : Application() {
         ConnectionService.ensureChannel(this)
         controller.start()
         bridge.start()
+    }
+
+    /**
+     * On Android 10 and 11 the widget's level colors are fixed when it is drawn, so a switch between
+     * light and dark needs a new drawing. Newer versions pick the color themselves.
+     */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            AirWidgetProvider.refresh(this, controller.readingsCurrent())
+        }
     }
 
     /** Called when a screen opens: resumes a wanted connection if the service is not running. */

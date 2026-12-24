@@ -277,6 +277,24 @@ class AirQualityTest {
     }
 
     @Test
+    fun anAlertTitleReadsAsASentence() {
+        // The metric's name, with its subscript, and the level in lower case inside the sentence.
+        assertEquals("CO₂ is poor", alertTitle(Pollutant.CO2, AirLevel.POOR))
+        assertEquals("PM2.5 is very poor", alertTitle(Pollutant.PM25, AirLevel.VERY_POOR))
+        assertEquals("NOx is moderate", alertTitle(Pollutant.NOX, AirLevel.MODERATE))
+    }
+
+    @Test
+    fun anAlertCarriesItsMetricByName() {
+        // The notification's intent holds the name; the activity turns it back into the metric to open.
+        Pollutant.entries.forEach { pollutant ->
+            assertEquals(pollutant.metric(), metricNamed(pollutant.metric().name))
+        }
+        assertNull(metricNamed(null))
+        assertNull(metricNamed("NOT_A_METRIC"))
+    }
+
+    @Test
     fun theSummaryNamesThePollutantThatSetsTheLevel() {
         // CO2 is Poor, PM2.5 is Good: the overall level is CO2's.
         val one = summarize(mapOf(Pollutant.CO2 to 1_600.0, Pollutant.PM25 to 3.0), locale)

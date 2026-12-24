@@ -122,6 +122,13 @@ val Metric.maxChartGapMs: Long
 /** The metric that charts this pollutant. */
 fun Pollutant.metric(): Metric = Metric.entries.first { it.pollutant == this }
 
+/** The metric called [name], as carried in a notification's intent, or null when there is none. */
+fun metricNamed(name: String?): Metric? = Metric.entries.firstOrNull { it.name == name }
+
+/** Title of an alert notification: "CO₂ is poor". The level is part of a sentence, so it is not capitalized. */
+fun alertTitle(pollutant: Pollutant, level: AirLevel): String =
+    "${pollutant.metric().label} is ${levelLabel(level).lowercase()}"
+
 /**
  * Level for a metric's value: the editable bands for pollutants, a comfort reading for
  * temperature and humidity, and [AirLevel.UNKNOWN] for the rest.
