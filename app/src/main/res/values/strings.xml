@@ -185,4 +185,54 @@
     <string name="firmware_log_last_step_failed">Firmware update: the last step failed (%1$s), trying it again</string>
     <!-- 1: number of the try. -->
     <string name="firmware_log_not_reachable">Firmware update: device not reachable yet (try %1$d)</string>
+
+    <!-- Notification of the background connection. -->
+    <string name="channel_connection_name">Live connection</string>
+    <string name="channel_connection_description">Shows the current air while the Atmotube is connected in the background.</string>
+    <string name="notification_disconnect">Disconnect</string>
+    <!-- Title. 1: air-quality level, 2: name of the device, for example "Good air · Desk". -->
+    <string name="notification_level_title">%1$s air · %2$s</string>
+    <!-- Title. 1: name of the device. -->
+    <string name="notification_connected_title">%1$s connected</string>
+    <string name="notification_first_reading">Waiting for the first reading…</string>
+    <string name="notification_listening">Listening for the device\'s broadcasts…</string>
+    <string name="notification_updating">Updating firmware. Keep the phone next to the device.</string>
+    <string name="notification_connecting">Connecting…</string>
+    <string name="notification_waiting">Waiting for the device to come in range</string>
+    <string name="notification_reconnecting">Connection lost. Reconnecting when the device is in range…</string>
+    <string name="notification_bluetooth_off">Bluetooth is off</string>
+    <string name="notification_no_permission">Bluetooth permission needed. Open the app.</string>
+    <string name="notification_disconnected">Disconnected</string>
+
+    <!-- Results of commands sent to the device, and lines in the console. -->
+    <string name="ble_not_connected">Not connected</string>
+    <!-- 1: the error number the device gave. -->
+    <string name="ble_error_code">Error %1$d</string>
+    <string name="ble_command_failed">Command failed</string>
+    <!-- 1: the command, 2: the error number. -->
+    <string name="ble_log_error">%1$s: error %2$d</string>
+    <!-- 1: version. -->
+    <string name="ble_log_firmware">Firmware %1$s</string>
+    <string name="ble_log_no_firmware_version">Could not read the firmware version</string>
+
+    <!-- Download of the readings stored on the device. 1 in the log lines is the name of the file. -->
+    <string name="history_error_list">Could not list history: %1$s</string>
+    <string name="history_error_canceled">Download canceled</string>
+    <string name="history_log_rejected_kept">%1$s: %2$d of %3$d records rejected, raw file kept on the phone</string>
+    <string name="history_log_rejected_lost">%1$s: %2$d records rejected and the raw file could not be kept, not confirming</string>
+    <string name="history_log_confirm_failed">Could not confirm %1$s: %2$s</string>
+    <string name="history_log_failed">History %1$s failed: %2$s</string>
+    <!-- 1: records stored, 2: files read, 3: records rejected. -->
+    <string name="history_log_done">History: %1$d records from %2$d files</string>
+    <string name="history_log_done_rejected">History: %1$d records from %2$d files, %3$d rejected</string>
+
+    <!-- Why the Home Assistant bridge is not connected. -->
+    <string name="bridge_ended">The connection to the broker ended</string>
+    <string name="bridge_unknown_host">The broker\'s address was not found</string>
+    <string name="bridge_timeout">The broker did not answer in time</string>
+    <string name="bridge_cannot_connect">Could not connect to the broker. Check the address, the port and that the phone is on the same network</string>
+    <!-- 1: the technical reason. -->
+    <string name="bridge_tls_failed">The secure connection failed (%1$s)</string>
+    <string name="bridge_server_closed">The server closed the connection</string>
+    <string name="bridge_dropped">The connection to the broker dropped</string>
 </resources>

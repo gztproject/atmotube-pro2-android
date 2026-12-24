@@ -150,4 +150,43 @@
     <string name="firmware_log_step">Posodobitev programske opreme: %1$s</string>
     <string name="firmware_log_last_step_failed">Posodobitev programske opreme: zadnji korak ni uspel (%1$s), poskušam znova</string>
     <string name="firmware_log_not_reachable">Posodobitev programske opreme: naprava še ni dosegljiva (poskus %1$d)</string>
+
+    <string name="channel_connection_name">Povezava v živo</string>
+    <string name="channel_connection_description">Prikazuje trenutno stanje zraka, ko je Atmotube povezan v ozadju.</string>
+    <string name="notification_disconnect">Prekini povezavo</string>
+    <string name="notification_level_title">%1$s kakovost zraka · %2$s</string>
+    <string name="notification_connected_title">%1$s: povezano</string>
+    <string name="notification_first_reading">Čakanje na prvo meritev …</string>
+    <string name="notification_listening">Poslušanje oddajanja naprave …</string>
+    <string name="notification_updating">Posodabljanje programske opreme. Telefon naj bo ob napravi.</string>
+    <string name="notification_connecting">Povezovanje …</string>
+    <string name="notification_waiting">Čakanje, da bo naprava v dosegu</string>
+    <string name="notification_reconnecting">Povezava je prekinjena. Znova se bo vzpostavila, ko bo naprava v dosegu …</string>
+    <string name="notification_bluetooth_off">Bluetooth je izklopljen</string>
+    <string name="notification_no_permission">Potrebno je dovoljenje za Bluetooth. Odprite aplikacijo.</string>
+    <string name="notification_disconnected">Ni povezano</string>
+
+    <string name="ble_not_connected">Ni povezano</string>
+    <string name="ble_error_code">Napaka %1$d</string>
+    <string name="ble_command_failed">Ukaz ni uspel</string>
+    <string name="ble_log_error">%1$s: napaka %2$d</string>
+    <string name="ble_log_firmware">Programska oprema %1$s</string>
+    <string name="ble_log_no_firmware_version">Različice programske opreme ni bilo mogoče prebrati</string>
+
+    <string name="history_error_list">Seznama zgodovine ni bilo mogoče prebrati: %1$s</string>
+    <string name="history_error_canceled">Prenos je preklican</string>
+    <string name="history_log_rejected_kept">%1$s: zavrnjenih zapisov: %2$d od %3$d, neobdelana datoteka je shranjena v telefonu</string>
+    <string name="history_log_rejected_lost">%1$s: zavrnjenih zapisov: %2$d, neobdelane datoteke ni bilo mogoče shraniti, zato prenos ni potrjen</string>
+    <string name="history_log_confirm_failed">Prenosa %1$s ni bilo mogoče potrditi: %2$s</string>
+    <string name="history_log_failed">Zgodovina %1$s ni uspela: %2$s</string>
+    <string name="history_log_done">Zgodovina: zapisov: %1$d, datotek: %2$d</string>
+    <string name="history_log_done_rejected">Zgodovina: zapisov: %1$d, datotek: %2$d, zavrnjenih: %3$d</string>
+
+    <string name="bridge_ended">Povezava s posrednikom se je končala</string>
+    <string name="bridge_unknown_host">Naslova posrednika ni bilo mogoče najti</string>
+    <string name="bridge_timeout">Posrednik ni pravočasno odgovoril</string>
+    <string name="bridge_cannot_connect">S posrednikom se ni bilo mogoče povezati. Preverite naslov, vrata in ali je telefon v istem omrežju</string>
+    <string name="bridge_tls_failed">Varna povezava ni uspela (%1$s)</string>
+    <string name="bridge_server_closed">Strežnik je zaprl povezavo</string>
+    <string name="bridge_dropped">Povezava s posrednikom je bila prekinjena</string>
 </resources>
