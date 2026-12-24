@@ -3,7 +3,7 @@
 Categories:
   - Connectivity
   - Sports & Health
-License: TODO
+License: GPL-3.0-or-later
 AuthorName: gztproject
 SourceCode: https://github.com/gztproject/atmotube-pro2-android
 Changelog: https://github.com/gztproject/atmotube-pro2-android/releases
@@ -13,6 +13,7 @@ AutoName: Air Libre
 RepoType: git
 Repo: https://github.com/gztproject/atmotube-pro2-android.git
 
+# Placeholder: the first build must be a version tagged after LICENSE was added (after 2.0.0-beta.6).
 Builds:
   - versionName: 2.0.0-beta.1
     versionCode: 11

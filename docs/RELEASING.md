@@ -33,28 +33,27 @@ becomes a pre-release. Obtainium picks it up at its next check.
 
 ## F-Droid
 
-Ready: store texts and icon in `fastlane/`, a [draft build recipe](fdroid/com.gztproject.airlibre.yml),
-only open-source dependencies, no internet permission, no Google services, an unsigned release
-build without keys.
+Ready: a free license (GPL-3.0-or-later, in `LICENSE`), store texts and icon in `fastlane/`, a
+[draft build recipe](fdroid/com.gztproject.airlibre.yml), only open-source dependencies, no
+Google services, an unsigned release build without keys.
 
 Missing:
 
-1. **A license.** F-Droid only accepts apps where all the code has a free license. This repository
-   has none, and it is forked from `atmotube/atmotube-pro2-android`, which has none either. Most of
-   `core/DataParser.kt` and parts of `ble/AtmotubeBleManager.kt` are still Atmotube's code, so only
-   they can license those parts. Either:
-   * ask Atmotube to add one (their older `atmotube-android-ble` sample is Apache-2.0), or
-   * replace those parts with new code written from their public API documentation.
-
-   Then add a `LICENSE` file and fill in `License:` in the draft recipe.
-2. **Screenshots** from a phone, as PNG files in
+1. **A track record.** F-Droid asks for six months of public development, or proof that the app
+   has users. Work on this app started in November 2026.
+2. **A stable release.** Only betas are tagged so far, and the recipe would offer a beta to
+   everyone.
+3. **Screenshots** from a phone, as PNG files in
    `fastlane/metadata/android/en-US/images/phoneScreenshots/` (optional, but the listing is bare
    without them).
-3. A published tag, and issues turned on in the repository settings (forks have them off).
-4. A merge request to [fdroiddata](https://gitlab.com/fdroid/fdroiddata) with the recipe.
+4. Issues turned on in the repository settings (forks have them off).
+5. A merge request to [fdroiddata](https://gitlab.com/fdroid/fdroiddata) with the recipe, its
+   version filled in. Say in it what the app uses the internet for, both only when asked: looking
+   for and downloading a firmware update from Atmotube's server, and reaching an MQTT broker the
+   user sets up. F-Droid may put a warning label on the firmware download.
 
 F-Droid signs with its own key, so people cannot switch between the F-Droid and GitHub versions
 without reinstalling.
 
-The name contains the Atmotube trademark. The texts say the app is unofficial, but it is worth
-mentioning when asking Atmotube about the license.
+[IzzyOnDroid](https://apt.izzysoft.de/fdroid/) asks for the license but not for the track record,
+and takes the signed APKs from the GitHub releases, so it can come first.

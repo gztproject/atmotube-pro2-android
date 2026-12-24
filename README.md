@@ -10,7 +10,8 @@ Atmotube Air, with the app id `com.gztproject.atmotube`; it is now `com.gztproje
 Android treats that as a different app: export your readings from the old one (Device → Export
 all as CSV), install Air Libre, then uninstall the old one.
 
-It started as a fork of the vendor's BLE sample and a proof of concept.
+It started as a fork of the vendor's BLE sample and a proof of concept. The protocol code has
+since been rewritten from Atmotube's public API specification.
 
 **Supported hardware:** the Atmotube PRO 2 only, the one device it has been developed and
 tested with. The plan is for Air Libre to become a companion for Atmotube devices in general;
@@ -103,5 +104,18 @@ for notifications. Android 10 and 11 need location permission for Bluetooth scan
 | `widget` | Home-screen widget |
 
 API reference: [Atmotube PRO 2 API](https://support.atmotube.com/en/articles/12714501-atmotube-pro-2-api-documentation).
+
+## License
+
+Copyright (C) 2026 gztproject
+
+Air Libre is free software: you can redistribute it and/or modify it under the terms of the GNU
+General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version. It comes without any warranty. The full text is
+in [LICENSE](LICENSE).
+
+The libraries it uses keep their own licenses: AndroidX, Jetpack Compose and Kotlin (Apache-2.0),
+and Nordic Semiconductor's Android BLE Library, Scanner Compat Library and nRF Connect Device
+Manager (BSD-3-Clause).
 
 Unofficial app, not affiliated with or endorsed by Atmotube.
