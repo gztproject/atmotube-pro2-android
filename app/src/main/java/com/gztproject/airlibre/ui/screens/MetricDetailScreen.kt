@@ -60,8 +60,8 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MetricDetailScreen(vm: AppViewModel, metric: Metric, onBack: () -> Unit) {
-    val range by vm.detailRange.collectAsStateWithLifecycle()
-    val detail by vm.detail.collectAsStateWithLifecycle()
+    val range by vm.range.collectAsStateWithLifecycle()
+    val detail by vm.trend.collectAsStateWithLifecycle()
     val live by vm.controller.live.collectAsStateWithLifecycle()
     val status by vm.controller.status.collectAsStateWithLifecycle()
     val profile by vm.settings.profile.collectAsStateWithLifecycle()
@@ -152,7 +152,7 @@ fun MetricDetailScreen(vm: AppViewModel, metric: Metric, onBack: () -> Unit) {
             }
 
             Spacer(Modifier.height(8.dp))
-            RangeSelector(range, vm::setDetailRange)
+            RangeSelector(range, vm::setRange)
             Spacer(Modifier.height(12.dp))
 
             val data = detail
