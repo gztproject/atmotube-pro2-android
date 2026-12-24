@@ -431,7 +431,7 @@
     <string name="now_pm_held">Showing the average of the last PM reading. The sensor is resting between interval reads.</string>
     <string name="now_location">Location</string>
     <!-- 1: metres, 2: satellites used, 3: satellites in view, 4: accuracy as the device gives it. -->
-    <string name="now_location_detail" tools:ignore="PluralsCandidate">Altitude %1$d m · %2$d of %3$d satellites · accuracy %4$d</string>
+    <string name="now_location_detail" tools:ignore="PluralsCandidate">Altitude %1$d m · %2$d of %3$d satellites · accurate to %4$d m</string>
     <string name="now_map">Map</string>
     <string name="now_device_status">Device status</string>
 
@@ -806,16 +806,9 @@
     <string name="tab_device">Device</string>
     <string name="tab_settings">Settings</string>
 
-    <!-- Alerts about a pollutant. 1 in the titles is the pollutant's symbol; the level is named with the wording of phrases.xml. -->
+    <!-- Alerts about a pollutant. Their titles are alert_title_… in phrases.xml. -->
     <string name="channel_alerts_name">Air quality alerts</string>
     <string name="channel_alerts_description">Alerts when a selected pollutant reaches the level you chose.</string>
-    <string name="alert_title_good">%1$s is Good</string>
-    <string name="alert_title_fair">%1$s is Fair</string>
-    <string name="alert_title_moderate">%1$s is Moderate</string>
-    <string name="alert_title_poor">%1$s is Poor</string>
-    <string name="alert_title_very_poor">%1$s is Very poor</string>
-    <string name="alert_title_extremely_poor">%1$s is Extremely poor</string>
-    <string name="alert_title_unknown">%1$s is Unavailable</string>
 
     <!-- Shell console. -->
     <string name="console_clear">Clear log</string>
@@ -826,4 +819,13 @@
 
     <!-- Home-screen widget, before any reading has arrived. -->
     <string name="widget_connect_readings">Connect to show readings</string>
+
+    <!-- Sharing the console's log and the path: added on main after 2.0.0-beta.8. -->
+    <string name="console_share">Share log</string>
+    <!-- Subject line when the log is shared, by email for example. -->
+    <string name="console_share_subject">Air Libre console log</string>
+    <!-- Title of the system's share sheet. -->
+    <string name="console_share_title">Share the log</string>
+    <string name="insights_gpx_failed">Could not write the GPX file</string>
+    <string name="insights_gpx_empty">No positions in this period</string>
 </resources>

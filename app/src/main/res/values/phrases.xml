@@ -181,4 +181,13 @@
     <string name="mqtt_not_authorised">Not authorised. Check the user name and password</string>
     <!-- 1: the broker's return code. -->
     <string name="mqtt_refused_code">The broker refused the connection (code %1$d)</string>
+
+    <!-- Title of an alert notification: "CO₂ is poor". 1: the name of what was measured. One line per level, because the level's word changes with the sentence in many languages. -->
+    <string name="alert_title_good">%1$s is good</string>
+    <string name="alert_title_fair">%1$s is fair</string>
+    <string name="alert_title_moderate">%1$s is moderate</string>
+    <string name="alert_title_poor">%1$s is poor</string>
+    <string name="alert_title_very_poor">%1$s is very poor</string>
+    <string name="alert_title_extremely_poor">%1$s is extremely poor</string>
+    <string name="alert_title_unknown">%1$s is unavailable</string>
 </resources>

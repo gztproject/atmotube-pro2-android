@@ -153,4 +153,12 @@
     <string name="mqtt_wrong_login">Napačno uporabniško ime ali geslo</string>
     <string name="mqtt_not_authorised">Ni dovoljenja. Preverite uporabniško ime in geslo</string>
     <string name="mqtt_refused_code">Posrednik je zavrnil povezavo (koda %1$d)</string>
+
+    <string name="alert_title_good">%1$s: zelo dobra kakovost zraka</string>
+    <string name="alert_title_fair">%1$s: dobra kakovost zraka</string>
+    <string name="alert_title_moderate">%1$s: sprejemljiva kakovost zraka</string>
+    <string name="alert_title_poor">%1$s: slaba kakovost zraka</string>
+    <string name="alert_title_very_poor">%1$s: zelo slaba kakovost zraka</string>
+    <string name="alert_title_extremely_poor">%1$s: izredno slaba kakovost zraka</string>
+    <string name="alert_title_unknown">%1$s: ni na voljo</string>
 </resources>

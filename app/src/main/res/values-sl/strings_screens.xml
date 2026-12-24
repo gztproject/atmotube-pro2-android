@@ -341,7 +341,7 @@
     <string name="now_typical_size">Značilna velikost %1$s</string>
     <string name="now_pm_held">Prikazano je povprečje zadnje meritve PM. Senzor med intervalnimi meritvami miruje.</string>
     <string name="now_location">Lokacija</string>
-    <string name="now_location_detail">Višina %1$d m · sateliti: %2$d od %3$d · natančnost %4$d</string>
+    <string name="now_location_detail">Višina %1$d m · sateliti: %2$d od %3$d · natančnost %4$d m</string>
     <string name="now_map">Zemljevid</string>
     <string name="now_device_status">Stanje naprave</string>
 
@@ -678,16 +678,9 @@
     <string name="tab_device">Naprava</string>
     <string name="tab_settings">Nastavitve</string>
 
-    <!-- Alerts about a pollutant. 1 in the titles is the pollutant's symbol; the level is named with the wording of phrases.xml. -->
+    <!-- Alerts about a pollutant. Their titles are alert_title_… in phrases.xml. -->
     <string name="channel_alerts_name">Opozorila o kakovosti zraka</string>
     <string name="channel_alerts_description">Opozori, ko izbrano onesnaževalo doseže razred, ki ste ga izbrali.</string>
-    <string name="alert_title_good">%1$s: zelo dobra kakovost zraka</string>
-    <string name="alert_title_fair">%1$s: dobra kakovost zraka</string>
-    <string name="alert_title_moderate">%1$s: sprejemljiva kakovost zraka</string>
-    <string name="alert_title_poor">%1$s: slaba kakovost zraka</string>
-    <string name="alert_title_very_poor">%1$s: zelo slaba kakovost zraka</string>
-    <string name="alert_title_extremely_poor">%1$s: izredno slaba kakovost zraka</string>
-    <string name="alert_title_unknown">%1$s: ni na voljo</string>
 
     <!-- Shell console. -->
     <string name="console_clear">Počisti dnevnik</string>
@@ -698,4 +691,11 @@
 
     <!-- Home-screen widget, before any reading has arrived. -->
     <string name="widget_connect_readings">Povežite se za prikaz meritev</string>
+
+    <!-- Sharing the console's log and the path: added on main after 2.0.0-beta.8. -->
+    <string name="console_share">Deli dnevnik</string>
+    <string name="console_share_subject">Dnevnik konzole Air Libre</string>
+    <string name="console_share_title">Deli dnevnik</string>
+    <string name="insights_gpx_failed">Datoteke GPX ni bilo mogoče zapisati</string>
+    <string name="insights_gpx_empty">V tem obdobju ni lokacij</string>
 </resources>
