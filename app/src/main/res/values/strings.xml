@@ -1,4 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Text of the screens, the notifications and the widget. Text that the app's core composes is in
+  phrases.xml. To add a string: add it here, add its translation to every values-*/strings.xml,
+  and read it with stringResource(R.string.…) or context.getString(R.string.…).
+-->
 <resources>
     <string name="app_name" translatable="false">Air Libre</string>
     <string name="widget_description">Current readings for the pollutants you pick.</string>
+
+    <!-- Used on several screens. -->
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="working">Working…</string>
+
+    <!-- Calibration screen. -->
+    <string name="calibration_title">Calibration</string>
+    <string name="calibration_not_connected_title">Device not connected</string>
+    <string name="calibration_not_connected_text">Calibration commands go to the device over Bluetooth. Connect it first.</string>
+    <string name="calibration_how">How to do it</string>
+
+    <string name="calibration_co2_header">CO₂ sensor</string>
+    <string name="calibration_co2_intro">The CO₂ sensor drifts over months. A forced calibration tells it that the air it is in right now has a known CO₂ level, and it corrects every later reading by the difference.</string>
+    <string name="calibration_co2_step_1">Take the device outdoors into fresh air: a park, a balcony or an open field, away from roads, chimneys, exhausts and crowds. Avoid still, enclosed spots.</string>
+    <string name="calibration_co2_step_2">Unplug it. Charging warms the device and skews the reading.</string>
+    <string name="calibration_co2_step_3">Keep the phone within Bluetooth range and keep the device out of direct sun and wind gusts. Don\'t breathe towards it; stand a couple of metres away.</string>
+    <string name="calibration_co2_step_4">Wait until the reading below has been steady for 5 minutes. A device brought from indoors usually needs 10 to 15 minutes in total.</string>
+    <string name="calibration_co2_step_5">Leave the reference at 420 ppm for outdoor air, or enter the value from a trusted reference meter next to the device. Then tap Calibrate.</string>
+    <string name="calibration_now">Now</string>
+    <string name="calibration_reference">Reference</string>
+    <string name="calibration_lower_reference">Lower reference</string>
+    <string name="calibration_raise_reference">Raise reference</string>
+    <!-- 1: reference in ppm. -->
+    <string name="calibration_calibrate_to">Calibrate to %1$d ppm</string>
+    <string name="calibration_calibrate">Calibrate</string>
+    <string name="calibration_again">Calibrate again</string>
+
+    <string name="calibration_confirm_title">Calibrate to %1$d ppm?</string>
+    <!-- 1: what the sensor reads now, 2: the change with its sign, for example "+35". -->
+    <string name="calibration_confirm_shift">The sensor reads %1$d ppm. Every later reading shifts by about %2$s ppm.</string>
+    <string name="calibration_confirm_far">That is far from %1$d ppm. If the device is indoors or near a CO₂ source, calibrating now makes all later readings wrong. Only continue if you trust the reference.</string>
+    <string name="calibration_confirm_no_undo">You can redo this at any time, but not undo it.</string>
+
+    <!-- 1: ppm, 2: how long ago, for example "5 min ago". -->
+    <string name="calibration_done_title">Calibrated to %1$d ppm %2$s</string>
+    <string name="calibration_done_text">The device accepted the calibration and it is finished. There is nothing more to wait for.</string>
+    <!-- 1: what the sensor read before, 2: the change with its sign. -->
+    <string name="calibration_done_moved">The sensor read %1$d ppm before, so its readings moved by about %2$s ppm.</string>
+    <string name="calibration_done_restart">The reading can be missing for a moment while the sensor restarts.</string>
+
+    <!-- The last attempt. 1: ppm, 2: how long ago. -->
+    <string name="calibration_attempt_accepted">Calibrated to %1$d ppm %2$s.</string>
+    <!-- 1: how long ago, 2: ppm, 3: the device's answer in quotes, or calibration_empty_answer. -->
+    <string name="calibration_attempt_refused">Last attempt, %1$s: the device refused to calibrate to %2$d ppm (it gave %3$s). The CO₂ sensor may restart after an attempt, so wait for a steady reading and try again.</string>
+    <string name="calibration_empty_answer">an empty answer</string>
+    <!-- Quotation marks around the answer the device gave. -->
+    <string name="calibration_quoted">“%1$s”</string>
+    <!-- 1: how long ago, 2: the reason, or calibration_no_reason, 3: ppm. -->
+    <string name="calibration_attempt_unanswered">Last attempt, %1$s: no answer from the device (%2$s). It may have calibrated anyway. If the reading now sits near %3$d ppm it did; if not, try again once the reading is steady.</string>
+    <string name="calibration_no_reason">no reason given</string>
+
+    <string name="calibration_waiting_reading">Waiting for a CO₂ reading. The sensor may still be heating up.</string>
+    <string name="calibration_charging">The device is charging or just was. Unplug it and give it a few minutes to cool.</string>
+    <!-- 1: spread in ppm, 2: the largest spread allowed. -->
+    <string name="calibration_unsteady">Still changing: %1$d ppm spread over the last minutes (needs %2$d or less). Keep waiting and stay clear of the device.</string>
+    <!-- 1: half the spread in ppm, 2: minutes left, 3: seconds left. -->
+    <string name="calibration_settling">Steady so far (±%1$d ppm). You can calibrate in %2$d:%3$02d.</string>
+    <string name="calibration_ready_far">Steady at %1$d ppm, but that is far from the reference. Is the device really in fresh air?</string>
+    <string name="calibration_ready">Steady at %1$d ppm. Ready to calibrate.</string>
+
+    <string name="calibration_climate_header">Temperature and humidity</string>
+    <string name="calibration_read_offsets">Read offsets from the device</string>
+    <string name="calibration_offsets_intro">Offsets are added to what the sensor measures, so the device agrees with a thermometer or hygrometer you trust. They are stored on the device.</string>
+    <string name="calibration_climate_step_1">Put the device next to the reference instrument indoors, out of sun and drafts, away from your hands and body, with the device unplugged.</string>
+    <string name="calibration_climate_step_2">Wait 30 minutes so both settle to the room.</string>
+    <string name="calibration_climate_step_3">Change the offsets below until the device\'s \"With new offsets\" value matches the reference, then tap Save.</string>
+    <string name="calibration_climate_charging">The device is charging or just was, so it reads warm. Calibrate after it cools down.</string>
+    <string name="calibration_reading_offsets">Reading offsets from the device…</string>
+    <string name="calibration_connect_for_offsets">Connect the device to read its offsets.</string>
+    <string name="calibration_temperature_offset">Temperature offset</string>
+    <string name="calibration_humidity_offset">Humidity offset</string>
+    <!-- 1: the reading now, 2: what it would be with the offset being edited. -->
+    <string name="calibration_temperature_preview">Now %1$.1f °C · with new offsets %2$.1f °C</string>
+    <string name="calibration_humidity_preview">Now %1$.0f %% · with new offsets %2$.0f %%</string>
+    <!-- For screen readers. 1: calibration_temperature_offset or calibration_humidity_offset. -->
+    <string name="calibration_lower">Lower %1$s</string>
+    <string name="calibration_raise">Raise %1$s</string>
+    <string name="calibration_zero">Zero</string>
+    <!-- 1: temperature offset, 2: humidity offset, both with their sign. -->
+    <string name="calibration_stored">Stored on the device: %1$+.1f °C, %2$+d %%</string>
+
+    <!-- Firmware update screen. -->
+    <string name="firmware_title">Firmware update</string>
+    <string name="firmware_installed_label">Installed firmware</string>
+    <!-- 1: battery percent. -->
+    <string name="firmware_battery_charging">%1$d %%, charging</string>
+    <string name="firmware_none_newer_title">No newer firmware</string>
+    <!-- 1: the installed version, or firmware_what_is_installed. -->
+    <string name="firmware_none_newer_text">Atmotube\'s server has nothing newer than %1$s.</string>
+    <string name="firmware_what_is_installed">what is installed</string>
+    <!-- 1: version. Also a line in the console. -->
+    <string name="firmware_done_title">Firmware %1$s installed</string>
+    <string name="firmware_done_text">The device restarted with the new firmware and kept it. The app is reconnecting.</string>
+    <string name="firmware_failed_title">Update not done</string>
+    <string name="firmware_get_header">Get a firmware</string>
+    <string name="firmware_get_text">Ask Atmotube\'s update server for a newer firmware, or pick a firmware file (.bin) you already have. Asking the server needs the device connected.</string>
+    <string name="firmware_check">Check for an update</string>
+    <string name="firmware_from_file">Install from a file</string>
+    <string name="firmware_checking">Asking Atmotube\'s update server</string>
+    <string name="firmware_available_header">Update available</string>
+    <string name="firmware_offered">Offered</string>
+    <string name="firmware_installed">Installed</string>
+    <string name="firmware_download">Download</string>
+    <string name="firmware_not_now">Not now</string>
+    <string name="firmware_downloading">Downloading firmware %1$s</string>
+    <string name="firmware_ready_header">Ready to install</string>
+    <string name="firmware_firmware">Firmware</string>
+    <string name="firmware_size">Size</string>
+    <string name="firmware_source">Source</string>
+    <string name="firmware_cannot_compare">The app could not compare this with the installed version.</string>
+    <string name="firmware_same_version">This is the version that is already installed.</string>
+    <string name="firmware_older_version">This is older than the installed version. The device may refuse it or behave differently afterwards.</string>
+    <string name="firmware_connect_first">Connect the device before installing.</string>
+    <!-- 1: the lowest battery percent an update starts at. -->
+    <string name="firmware_charge_first">Charge the device to %1$d %% or plug it in before installing.</string>
+    <!-- 1: version. -->
+    <string name="firmware_install_version">Install %1$s</string>
+    <string name="firmware_installing_header">Installing %1$s</string>
+    <!-- 1: kilobytes sent, 2: kilobytes in all. -->
+    <string name="firmware_upload_progress">%1$d of %2$d KB</string>
+    <string name="firmware_keep_close">Keep the phone next to the device and leave the app open. After the restart the app waits a minute or two before it checks the device.</string>
+    <string name="firmware_stop">Stop</string>
+    <string name="firmware_how_note">The firmware is installed the way Atmotube\'s own tool does it: the device tries the new firmware once and it is kept only after the device has started with it. Atmotube\'s tool does this over USB; this app does it over Bluetooth.</string>
+    <string name="firmware_ask_online_title">Contact Atmotube\'s server?</string>
+    <!-- 1: host name of the server. -->
+    <string name="firmware_ask_online_text">The app asks %1$s whether there is a newer firmware. The request carries the device\'s MAC address and its firmware version, so Atmotube can see that this device is in use and from which internet address. Nothing else is sent, and the app uses the internet for nothing else.</string>
+    <string name="firmware_ask_server">Ask the server</string>
+    <string name="firmware_ask_install_title">Install firmware %1$s?</string>
+    <string name="firmware_ask_install_text">This takes several minutes. Keep the phone next to the device, leave the app open and do not switch the device off. Sync the device\'s memory first if you want its stored readings: an update may clear them.</string>
+    <string name="firmware_install">Install</string>
+
+    <!-- Steps of an update, in order. -->
+    <string name="firmware_step_connect">Connecting to the device</string>
+    <string name="firmware_step_validate">Checking what the device has</string>
+    <string name="firmware_step_upload">Sending the firmware</string>
+    <string name="firmware_step_test">Marking it to be tried</string>
+    <string name="firmware_step_reset">Restarting the device</string>
+    <string name="firmware_step_confirm">Checking that it started, then keeping it</string>
+
+    <!-- Where a loaded firmware came from. -->
+    <string name="firmware_source_download">Downloaded from Atmotube</string>
+    <string name="firmware_source_file">From a file</string>
+
+    <!-- Why an update did not happen. Where there is a %1$s it is the technical reason. -->
+    <string name="firmware_error_no_address">Could not read the device\'s address and firmware version. Is it connected?</string>
+    <string name="firmware_error_server">Could not reach the update server (%1$s)</string>
+    <string name="firmware_error_download">Download failed (%1$s)</string>
+    <string name="firmware_error_open">The file could not be opened</string>
+    <string name="firmware_error_file">Could not read the file (%1$s)</string>
+    <string name="firmware_error_not_image">This is not a firmware image for the device (no MCUboot header or hash).</string>
+    <string name="firmware_error_no_bluetooth">Bluetooth is not available.</string>
+    <string name="firmware_error_refused">The image was refused before anything was sent (%1$s)</string>
+    <string name="firmware_error_stopped">Stopped. The device keeps the firmware it had.</string>
+    <string name="firmware_error_while_starting">Failed while starting (%1$s). The device keeps the firmware it had.</string>
+    <string name="firmware_error_while_connect">Failed while connecting to the device (%1$s). The device keeps the firmware it had.</string>
+    <string name="firmware_error_while_validate">Failed while checking what the device has (%1$s). The device keeps the firmware it had.</string>
+    <string name="firmware_error_while_upload">Failed while sending the firmware (%1$s). The device keeps the firmware it had.</string>
+    <string name="firmware_error_while_test">Failed while marking it to be tried (%1$s). The device keeps the firmware it had.</string>
+    <string name="firmware_error_while_reset">Failed while restarting the device (%1$s). The device keeps the firmware it had.</string>
+    <string name="firmware_error_while_confirm">Failed while checking that it started, then keeping it (%1$s). The device keeps the firmware it had.</string>
+    <string name="firmware_error_unfinished">The update did not finish (%1$s).</string>
+    <string name="firmware_error_old_kept">The device restarted but is not running the new firmware, so it kept the old one (%1$s).</string>
+    <string name="firmware_error_unreachable">The device could not be reached after its restart (%1$s). If it started the new firmware, it goes back to the old one the next time it restarts, because the new one was not confirmed.</string>
+    <string name="firmware_error_not_secure">Not a secure address</string>
+    <!-- 1: the size limit in kilobytes. -->
+    <string name="firmware_error_too_large">Larger than %1$d KB</string>
+
+    <!-- Lines the update writes to the console. -->
+    <string name="firmware_log_started">Firmware update to %1$s started</string>
+    <string name="firmware_log_failed">Firmware update failed: %1$s</string>
+    <string name="firmware_log_stopped">Firmware update stopped</string>
+    <!-- 1: the step, one of firmware_step_…. -->
+    <string name="firmware_log_step">Firmware update: %1$s</string>
+    <string name="firmware_log_last_step_failed">Firmware update: the last step failed (%1$s), trying it again</string>
+    <!-- 1: number of the try. -->
+    <string name="firmware_log_not_reachable">Firmware update: device not reachable yet (try %1$d)</string>
 </resources>
