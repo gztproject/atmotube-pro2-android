@@ -4,7 +4,8 @@ import com.gztproject.airlibre.MainActivity
 import com.gztproject.airlibre.R
 import com.gztproject.airlibre.core.AirLevel
 import com.gztproject.airlibre.core.Pollutant
-import com.gztproject.airlibre.core.levelLabel
+import com.gztproject.airlibre.core.alertTitle
+import com.gztproject.airlibre.core.metric
 
 import android.Manifest
 import android.app.NotificationChannel
@@ -24,15 +25,19 @@ class AirAlerts(private val context: Context) {
         ensureChannel()
         val open = PendingIntent.getActivity(
             context,
-            REQUEST_OPEN,
+            // One request code per pollutant. With a shared one Android treats the intents as the
+            // same, and the newest alert's metric would replace the one in every other alert.
+            REQUEST_OPEN + pollutant.ordinal,
             Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                // A tap lands on the chart of what the alert is about.
+                putExtra(MainActivity.EXTRA_OPEN_METRIC, pollutant.metric().name)
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_alert)
-            .setContentTitle("${pollutant.label} is ${levelLabel(level)}")
+            .setContentTitle(alertTitle(pollutant, level))
             .setContentText("$valueText ${pollutant.unit}")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
