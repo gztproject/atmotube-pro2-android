@@ -468,12 +468,13 @@ private fun SensorSettings(vm: AppViewModel, connected: Boolean) {
                 var minutes by remember(gnss) { mutableIntStateOf(gnssTimerEditor(gnss)) }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                     Text("Fix every", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    // Fewer minutes between fixes means a fix more often.
                     IconButton(onClick = { minutes = (minutes - 1).coerceAtLeast(1) }) {
-                        Icon(Icons.Outlined.Remove, contentDescription = "Less often")
+                        Icon(Icons.Outlined.Remove, contentDescription = "More often")
                     }
                     Text("$minutes min", style = MaterialTheme.typography.titleSmall)
                     IconButton(onClick = { minutes = (minutes + 1).coerceAtMost(60) }) {
-                        Icon(Icons.Outlined.Add, contentDescription = "More often")
+                        Icon(Icons.Outlined.Add, contentDescription = "Less often")
                     }
                     TextButton(onClick = { controller.setGnssTimer(minutes) }, enabled = minutes != gnssTimerEditor(gnss) && !config.busy) {
                         Text("Apply")
