@@ -25,8 +25,9 @@ class TranslationsTest {
 
     /** Language tag, as in `locales_config.xml`, to its strings. */
     private val translations: Map<String, Map<String, Entry>> =
-        res.listFiles { dir -> dir.isDirectory && dir.name.startsWith("values-") && STRING_FILES.any { File(dir, it).exists() } }!!
+        res.listFiles { dir -> dir.isDirectory && dir.name.startsWith("values-") }!!
             .associate { it.name.removePrefix("values-").replace("-r", "-") to load(it) }
+            .filterValues { it.isNotEmpty() } // values-night and the like hold no text
 
     @Test
     fun everyLanguageHasEveryString() {
@@ -82,7 +83,7 @@ class TranslationsTest {
 
     private fun load(directory: File): Map<String, Entry> {
         val entries = LinkedHashMap<String, Entry>()
-        for (file in STRING_FILES.map { File(directory, it) }.filter { it.exists() }) {
+        for (file in directory.listFiles { file -> file.extension == "xml" }!!.sorted()) {
             for (element in elements(file, "string") + elements(file, "plurals")) {
                 val name = element.getAttribute("name")
                 val entry = if (element.tagName == "plurals") {
@@ -116,7 +117,6 @@ class TranslationsTest {
     }
 
     private companion object {
-        val STRING_FILES = listOf("strings.xml", "phrases.xml")
         val ARGUMENT = Regex("""%(?:(\d+)\$)?[-#+0,(]*\d*(?:\.\d+)?([a-zA-Z])""")
 
         /** The CLDR plural categories Android asks for, by language. */

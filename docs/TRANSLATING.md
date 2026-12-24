@@ -11,9 +11,10 @@ whether a person or a coding agent.
 
 | Path | What it holds |
 | --- | --- |
-| `app/src/main/res/values/strings.xml` | English text of the screens, the notifications and the widget |
+| `app/src/main/res/values/strings.xml` | The app's name and the widget's description in the widget picker |
+| `app/src/main/res/values/strings_screens.xml` | English text of the screens, the notifications and the console |
 | `app/src/main/res/values/phrases.xml` | English text that the app's core composes: names of levels, metrics and modes, and sentences built from readings |
-| `app/src/main/res/values-<language>/` | The same two files for one language, for example `values-sl` |
+| `app/src/main/res/values-<language>/` | The same three files for one language, for example `values-sl` |
 | `app/src/main/res/xml/locales_config.xml` | The languages Android offers in its per-app language setting |
 | `fastlane/metadata/android/<locale>/` | The store listing: `title.txt`, `short_description.txt`, `full_description.txt` |
 | `docs/translations/<language>.md` | Glossary and decisions for one language |
@@ -81,14 +82,14 @@ Plain words, short sentences, the same word for the same thing every time. Keep 
 
 ## Changing a translation
 
-Edit the string in `values-<language>/strings.xml` or `phrases.xml`, then run the checks below.
+Edit the string in its file under `values-<language>/`, then run the checks below.
 
 ## Adding text to the app
 
-1. Add the string to `values/strings.xml`, near the others of its screen, with a comment if it
-   has arguments.
-2. Add its translation to every `values-<language>/strings.xml` in the same change. A string
-   without a translation fails the build's lint check and the unit tests.
+1. Add the string to `values/strings_screens.xml`, near the others of its screen, with a comment
+   if it has arguments.
+2. Add its translation to `strings_screens.xml` in every `values-<language>` folder in the same
+   change. A string without a translation fails the build's lint check and the unit tests.
 3. Read it in code with `stringResource(R.string.…)` or `pluralStringResource(…)` in Compose, and
    with `context.getString(R.string.…)` elsewhere.
 
@@ -100,8 +101,9 @@ has to change together with it.
 
 ## Adding a language
 
-1. Copy `values/strings.xml` and `values/phrases.xml` to `values-<language>/` (`values-de`,
-   `values-pt-rBR`), remove the strings marked `translatable="false"` and translate the rest.
+1. Copy `strings.xml`, `strings_screens.xml` and `phrases.xml` from `values/` to
+   `values-<language>/` (`values-de`, `values-pt-rBR`), remove the strings marked
+   `translatable="false"` and translate the rest. The app's name stays "Air Libre".
 2. Add the language to `res/xml/locales_config.xml`.
 3. Add the plural forms of the language to `PLURAL_FORMS` in
    `app/src/test/java/com/gztproject/airlibre/TranslationsTest.kt`.
